@@ -268,21 +268,30 @@ function ipoStep(next){let active=Object.entries(ipoState).find(([n,x])=>!x.list
 function ipoPurchase(n,next){let d=document.createElement('dialog'),max=holdingCount()<10?Math.floor(cash/10000):0;d.innerHTML=`<h2>${n} IPO購入</h2><p>公募価格 $100.00 ／ 現金 ${fmt(cash)}</p><p>購入可能 ${max}株（保有上限10銘柄）</p><input type="number" min="0" max="${max}" value="${Math.min(1,max)}" step="1" style="width:90%"><p class="ipoCost"></p><button data-action="buy">購入する</button> <button data-action="all">全力購入</button> <button data-action="skip">見送る</button>`;document.body.append(d);let input=d.querySelector('input'),cost=d.querySelector('.ipoCost');function update(){cost.textContent='購入金額 '+fmt((Number(input.value)||0)*10000)}input.oninput=update;update();d.addEventListener('cancel',e=>e.preventDefault());let done=false;d.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(done)return;let q=b.dataset.action==='skip'?0:b.dataset.action==='all'?max:Number(input.value);if(!Number.isInteger(q)||q<0||q>max){cost.textContent='購入数量を確認してください';return}done=true;d.close();d.remove();ipoSpin(n,q,next)});d.showModal()}
 function ipoSpin(n,q,next){
  let r=Math.random()*100,i=0;while(i<5&&r>=ipoResults[i][1])r-=ipoResults[i++][1];
- let [label,prob,rate]=ipoResults[i],d=document.createElement('dialog');d.className='ipoShow';
- const tones=['bad','white','green','gold','rainbow','legend'];
- d.innerHTML=`<h2>${n} 初値発表</h2><div class="ipoMachine"><div class="ipoCaption">IPO SLOT</div><div class="ipoViewport"><div class="ipoReel"></div></div><div class="ipoCaption ipoHint">抽選中…</div><div class="ipoFlash"></div></div><div class="ipoResult" hidden></div><button hidden>決定 ▼</button>`;
- document.body.append(d);d.addEventListener('cancel',e=>e.preventDefault());d.showModal();
- let reel=d.querySelector('.ipoReel'),machine=d.querySelector('.ipoMachine'),hint=d.querySelector('.ipoHint'),result=d.querySelector('.ipoResult'),button=d.querySelector('button');
+ let [label,prob,rate]=ipoResults[i];
+ const colors=['#ff6262','#ffffff','#66ff9c','#ffd45b','#e9aaff','#ffffff'];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let steps=30+i, duration=reduced?0:4000, t0=performance.now();
- // A continuous vertical reel, with the preselected outcome at the final stop.
- for(let j=0;j<=steps+1;j++){let row=document.createElement('div');row.className='ipoRow '+tones[j%6];row.textContent=ipoResults[j%6][0];reel.append(row)}
- function frame(now){let t=duration?Math.min(1,(now-t0)/duration):1;let progress=1-Math.pow(1-t,2.5);reel.style.transform=`translateY(${-steps*progress*64}px)`;if(t<1)requestAnimationFrame(frame);else stop()}
- function stop(){machine.classList.add(tones[i],'ipoStopped');hint.textContent='初値確定！';if(i===5&&!reduced){for(let j=0;j<36;j++){let c=document.createElement('span');c.className='ipoConfetti';c.textContent=j%4===0?'★':'◆';c.style.cssText=`--x:${(j*37)%100}%;--drift:${(j%2?1:-1)*(25+j%7*12)}px;--delay:${j%9*45}ms;--h:${j*47%360}`;machine.append(c)}}setTimeout(reveal,reduced?0:650)}
+ const d=document.createElement('div');d.id='ipoCanvasStage';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',n+' IPO初値発表');
+ d.innerHTML='<canvas width="420" height="440" aria-label="IPOスロット"></canvas><div class="ipoCanvasResult" aria-live="polite"></div><button type="button" hidden>画面タップで次へ ▼</button>';
+ document.body.append(d);const cv=d.querySelector('canvas'),c=cv.getContext('2d'),result=d.querySelector('.ipoCanvasResult'),button=d.querySelector('button');
+ let start=performance.now(),steps=30+i,stopped=false;
+ function box(x,y,w,h,fill,stroke){c.fillStyle=fill;c.fillRect(x,y,w,h);if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.strokeRect(x,y,w,h)}}
+ function text(t,x,y,size,color){c.font='bold '+size+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(t,x,y)}
+ function draw(now,position,done,scale=1){c.clearRect(0,0,420,440);c.save();c.translate(210,220);c.scale(scale,scale);c.translate(-210,-220);if(done&&i===0&&!reduced)c.translate(Math.sin(now/19)*Math.max(0,7-(now-start-4000)/100),0);
+ let glow=done?(i>=4?'hsl('+((now/8)%360)+',100%,70%)':colors[i]):'#e9b74c';c.shadowColor=glow;c.shadowBlur=done?24:8;
+ box(42,25,336,384,'#111820','#d8a943');c.shadowBlur=0;box(52,35,316,364,'#24272e','#ffe39a');box(65,48,290,77,'#080e16','#bd8a36');text('IPO SLOT',210,71,25,'#ffd76b');text(n+' 初値発表',210,103,21,'#fff');
+ box(65,140,290,190,'#080d14','#e5b958');c.save();c.beginPath();c.rect(70,145,280,180);c.clip();let base=Math.floor(position),frac=position-base;
+ for(let j=-2;j<=2;j++){let k=((base+j)%6+6)%6,y=235+(j-frac)*88;let row=ipoResults[k];box(76,y-41,268,82,'#202d39','#52606b');text(row[0],210,y-13,24,colors[k]);text((row[2]>0?'+':'')+row[2]+'%',210,y+19,28,colors[k]);}c.restore();c.strokeStyle=glow;c.lineWidth=4;c.strokeRect(69,191,282,88);
+ for(let j=0;j<12;j++){for(let x of [54,366]){c.fillStyle=done?glow:((j+Math.floor(now/100))%3===0?'#fff3aa':'#a57b32');c.beginPath();c.arc(x,139+j*18,4,0,Math.PI*2);c.fill()}}
+ text(done?'初値確定！':'抽選中…',210,365,24,glow);
+ if(done&&i===5&&!reduced){for(let j=0;j<36;j++){let x=(j*71+now*.025)%420,y=(j*43+now*.12)%440;c.fillStyle='hsl('+j*47%360+',95%,65%)';c.fillRect(x,y,5,9);if(j%4===0)text('★',x,y,15,'#fff6a0')}}c.restore();}
+ function frame(now){let t=reduced?1:Math.min(1,(now-start)/4000);let progress=1-Math.pow(1-t,2.5);draw(now,steps*progress,t===1,reduced?1:Math.min(1,.65+(now-start)/900));if(t<1)requestAnimationFrame(frame);else{stopped=true;setTimeout(reveal,reduced?0:650);}}
  function reveal(){let p=Math.round(10000*(1+rate/100)),spec=ipoSpecs[n];cash-=q*10000;let x={n,k:spec.k,r:0,v:spec.v.slice(),p,q,cost:q?10000:0,track:[[turn,p]],streak:0,peak:q?p/10000:0};S.push(x);initialPrices.push(p);ipoState[n]={...ipoState[n],listed:true,q,rate};if(q)trades.unshift({turn,n,buy:true,q,p:10000,profit:null,ipo:true});note(n+' '+label+' '+rate+'%');render();
- result.hidden=false;result.innerHTML=`<h1 class="ipoRate ${tones[i]}">0%</h1><p>初値 <b class="ipoPrice">$100.00</b> ／ 購入 ${q}株</p><p>初値損益 <strong class="ipoGain">$0.00（0.00%）</strong></p>`;
- let rateEl=result.querySelector('.ipoRate'),priceEl=result.querySelector('.ipoPrice'),gainEl=result.querySelector('.ipoGain'),begin=performance.now();gainEl.style.color=rate<0?'#ff9292':'#8de6a8';
- function count(now){let t=reduced?1:Math.min(1,(now-begin)/800),v=Math.round(rate*t),gain=Math.round((p-10000)*q*t);rateEl.textContent=(v>0?'+':'')+v+'%';priceEl.textContent=fmt(Math.round(10000+(p-10000)*t));gainEl.innerHTML=profitLabel(gain,10000*q||10000);if(t<1)requestAnimationFrame(count);else{rateEl.classList.add('ipoPop');button.hidden=false;button.onclick=()=>{d.close();d.remove();announceTitles(collectTitles(),next)}}}requestAnimationFrame(count);
+
+ result.innerHTML=`<strong class="ipoCanvasRate" style="color:${colors[i]}">0%</strong><div>初値 <b class="ipoCanvasPrice">$100.00</b> ／ 購入 ${q}株</div><div>初値損益 <b class="ipoCanvasGain">$0.00</b></div>`;
+ let begin=performance.now(),rateEl=result.querySelector('.ipoCanvasRate'),priceEl=result.querySelector('.ipoCanvasPrice'),gainEl=result.querySelector('.ipoCanvasGain');
+ function count(now){let t=reduced?1:Math.min(1,(now-begin)/800),v=Math.round(rate*t);draw(now,steps,true);rateEl.textContent=(v>0?'+':'')+v+'%';priceEl.textContent=fmt(Math.round(10000+(p-10000)*t));gainEl.innerHTML=profitLabel(Math.round((p-10000)*q*t),10000*q||10000);if(t<1)requestAnimationFrame(count);else{button.hidden=false;rateEl.animate?.([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});button.onclick=()=>{d.remove();announceTitles(collectTitles(),next)};}}
+ requestAnimationFrame(count);
  }requestAnimationFrame(frame);
 }
 titleRules.push(['AI革命の先駆者','ANTのIPOに参加',()=>ipoState.ANT?.q>0],['宇宙への開拓者','SPCXのIPOに参加',()=>ipoState.SPCX?.q>0],['シンギュラリティ','ANTで伝説のIPO',()=>ipoState.ANT?.q>0&&ipoState.ANT.rate===300],['宇宙の支配者','SPCXで伝説のIPO',()=>ipoState.SPCX?.q>0&&ipoState.SPCX.rate===300],['歴史の証人','歴史的IPO',()=>Object.values(ipoState).some(x=>x.q>0&&x.rate===150)],['宇宙の藻屑','SPCXで公募割れ',()=>ipoState.SPCX?.q>0&&ipoState.SPCX.rate===-20],['AIバブルの被害者','ANTで公募割れ',()=>ipoState.ANT?.q>0&&ipoState.ANT.rate===-20]);
