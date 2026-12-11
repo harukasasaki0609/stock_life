@@ -571,7 +571,17 @@ b.onclick=()=>{if(document.querySelector('dialog[open]'))return;d.innerHTML=`<h2
 d.onchange=()=>{debugDice=Number(d.querySelector('#dbgDice').value);const v=d.querySelector('#dbgTile').value;debugTile=v===''?null:Number(v)};
 d.onclick=e=>{const a=e.target.dataset.act;if(!a)return;if(a==='close'){d.close();return}if(typeof phase==='undefined'||phase!=='ready'||!prepared){alert('サイコロ待機時に操作してください');return}if(a==='valentine'){const selected=d.querySelector('#dbgValentine').value;const k=selected==='random'?pick(['CRWV','NBIS','IREN','IREG']):selected;d.close();valentineStep(()=>{phase='ready';render();autoSave()},k);return}if(a==='rally'){if(rally){alert('クリスマスラリーは発生中です');return}d.close();startRally(()=>{render();autoSave()});autoSave();return}if(a==='moonReset'){if(moon.active){alert('先に地球へ帰還してください');return}moon.used=false;moon.truth=false;moon.months=0;render();autoSave();d.close();return}if(a==='moon'){if(moon.active||moon.used){alert('月面旅行中または発生済みです');return}let x=S.find(x=>x.n==='SPCX');if(!x){if(holdingCount()>=10){alert('SPCX用に保有枠を1つ空けてください');return}x={n:'SPCX',k:ipoSpecs.SPCX.k,r:0,v:ipoSpecs.SPCX.v.slice(),p:10000,q:0,cost:0,track:[[turn,10000]],streak:0,peak:0};S.push(x);initialPrices.push(x.p);ipoState.SPCX={start:turn,listed:true,q:0,rate:0}}if(x.q<50){if(!x.q&&holdingCount()>=10){alert('SPCX用に保有枠を1つ空けてください');return}x.cost=(x.cost*x.q+(50-x.q)*x.p)/50;x.q=50}moon.months=3;d.close();moonInvite(()=>{prepared=true;phase='ready';render();autoSave()});return}if(a==='items'){const count=Object.keys(ITEM_DEFS).filter(id=>acquireItem(id)).length;render();autoSave();d.close();alert(count?count+'種類のアイテムを入手しました。':'未獲得のアイテムはありません。');return}if(a==='cash')cash+=10000000;if(a==='skills')skills=[100,100,100];if(a==='reset'){if(godActive()){alert('先に神イベントを終了してください');return}god.used=false}if(a==='god'){if(god.used){alert('発生済みです');return}god={used:true,months:1};if(environment&&!environment.up)environment=null;if(macro&&!macro.up)macro=null;d.close();render();autoSave();godPopup(true,()=>{});return}if(a==='end'){if(!godActive())return;god.months=0;debugGod='normal';d.close();render();autoSave();godPopup(false,()=>{});return}render();autoSave();d.close()};
 })();
-</script></html><style>
+</script><style id="gameNoSelection">
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body input, body textarea, body [contenteditable]:not([contenteditable="false"]), body [contenteditable]:not([contenteditable="false"]) * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+</style>
+<script id="gameNoSelectionScript">
+(()=>{
+ const editable=e=>e.target instanceof Element && !!e.target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])');
+ for(const type of ['contextmenu','selectstart','dragstart']) document.addEventListener(type,e=>{if(!editable(e))e.preventDefault();},true);
+})();
+</script>
+</html><style>
 #tradeBody:has(.tradeQuantity){max-height:none;overflow:visible}
 #eventWindow:has(.tradeQuantity){padding:10px 12px;max-height:96dvh;box-sizing:border-box}
 #eventWindow:has(.tradeQuantity) #eventTitle{display:none}
