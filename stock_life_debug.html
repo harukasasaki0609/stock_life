@@ -614,13 +614,17 @@ function orderUI(host,p,held,buy,allowed,execute,back,backLabel,draft=null,persi
  const verb=buy?'購入':'売却', normal=Math.max(0,Math.floor(held));
  host.classList.add('orderAmountUI');
  const cap=buy?(allowed?Math.max(0,Math.floor(cash)):0):Math.round(normal*p);
- host.innerHTML=`<p data-preview style="text-align:right;margin:0 0 6px;overflow-wrap:anywhere"></p><div class="qtyInputRow"><label>${verb}金額 ($)</label><input data-budget type="number" inputmode="decimal" min="0" step=".01" max="${cap/100}" value="0"></div><div class="buySlider"><input data-slider type="range" min="0" max="100" step="0.1" value="0" aria-label="${verb}金額の割合"><div class="buyTicks"><span>0%</span><span>50%</span><span>100%</span></div></div><div class="buyPercent">${[10,25,50,100].map(n=>`<button data-percent="${n}">${n}%</button>`).join('')}</div><button data-confirm>${verb}する</button><button data-back>${backLabel}</button>`;
+ host.innerHTML=`<p data-preview style="text-align:right;margin:0 0 6px;overflow-wrap:anywhere"></p><div class="qtyInputRow"><label>${verb}金額 ($)</label><input data-budget type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0"></div><div class="buySlider"><input data-slider type="range" min="0" max="100" step="0.1" value="0" aria-label="${verb}金額の割合"><div class="buyTicks"><span>0%</span><span>50%</span><span>100%</span></div></div><div class="buyPercent">${[10,25,50,100].map(n=>`<button data-percent="${n}">${n}%</button>`).join('')}</div><button data-confirm>${verb}する</button><button data-back>${backLabel}</button>`;
  const input=host.querySelector('[data-budget]'),slider=host.querySelector('[data-slider]'),confirm=host.querySelector('[data-confirm]');let budget=0,done=false,exact=null;
  const clamp=v=>Math.max(0,Math.min(cap,Number.isFinite(v)?Math.round(v):0));
  const quantity=()=>buy?wholeBudget(Math.min(budget,cash),p):exact!==null?exact:budget===cap?normal:Math.min(normal,wholeBudget(budget,p));
  function update(){const q=quantity(),cost=Math.round(q*p),pct=cap?budget/cap*100:0;slider.value=pct;slider.style.setProperty('--fill',pct+'%');host.querySelector('[data-preview]').textContent=verb+'予定 '+qtyText(q)+'株 ／ '+fmt(cost);confirm.disabled=done||!(q>0&&cost>0&&(buy?cost<=cash:q<=normal));if(draft)Object.assign(draft,{value:String(budget/100),all:!buy&&q===normal&&normal>0,exact,budgetMode:true});}
- function set(v,q=null){exact=q;budget=clamp(v);input.value=String(budget/100);update()}
- input.oninput=()=>{exact=null;const raw=Number(input.value);budget=clamp(raw*100);if(raw<0||raw>cap/100||input.value.split('.')[1]?.length>2)input.value=String(budget/100);update()};input.onblur=()=>{input.value=String(budget/100)};
+ function fitInput(){const width=input.clientWidth||140;input.style.fontSize=Math.max(8,Math.min(20,Math.floor((width-12)/(Math.max(1,input.value.length)*.64))))+'px'}
+ function displayBudget(){input.value=fmt(budget).replace('$','');fitInput()}
+ function set(v,q=null){exact=q;budget=clamp(v);displayBudget();update()}
+ input.oninput=()=>{const text=input.value.replace(/,/g,'').trim();if(text===''||text==='.'||/^\d*(?:\.\d*)?$/.test(text)){const raw=Number(text);exact=null;budget=clamp(raw*100);update()}fitInput()};
+ input.onblur=displayBudget;
+
  function percent(n){if(buy)set(Math.floor(cap*n/100));else{const q=Math.floor(normal*n/100);set(Math.round(q*p),q);}}
  slider.disabled=!cap;slider.oninput=()=>percent(Number(slider.value));host.querySelectorAll('[data-percent]').forEach(b=>{b.disabled=!cap;b.onclick=()=>percent(Number(b.dataset.percent))});
  confirm.onclick=()=>{if(done||confirm.disabled)return;const q=quantity();if(q<1||(buy?Math.round(q*p)>cash:q>normal))return;done=true;confirm.disabled=true;execute(q)};host.querySelector('[data-back]').onclick=()=>{if(!done)back()};
