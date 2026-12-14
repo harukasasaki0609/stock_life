@@ -1971,9 +1971,8 @@ function investorPickStock(list = investorEligibleStocks()) {
 
   if (list.length === 1) return list[0];
 
-  const weights = list.map(x => Math.max(1, x.p * x.q));
-
-  return list[weightedIndex(weights)] || list[0];
+  // インベスターデイ専用：対象銘柄ごとに1枠の完全均等抽選。
+  return pick(list);
 }
 
 function investorRollRise() {
