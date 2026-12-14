@@ -79,9 +79,12 @@
 #eventWindow:has(#tradeDetailPanel) #eventTitle{display:none}
 #tradeDetailPanel{padding:0;line-height:1.3;font-size:13px}
 #tradeDetailPanel h3,#tradeDetailPanel p{margin:3px 0}
-#tradeDetailPanel dl{margin:5px 0;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;text-align:center}
-#tradeDetailPanel dt{grid-row:1;font-size:11px}
-#tradeDetailPanel dd{grid-row:2}
+/* 銘柄詳細専用：購入・売却・保有株で共通の等幅5列。 */
+.stockDetailStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-flow:column;gap:2px 0;width:100%;margin:5px 0;padding:0;text-align:center;font-size:13px}
+.stockDetailStats>dt{grid-row:1;min-width:0;margin:0;font-size:11px;white-space:nowrap}
+.stockDetailStats>dd{grid-row:2;min-width:0;margin:0;white-space:nowrap;display:flex;justify-content:center;align-items:baseline}
+/* 狭い画面でもランク＋累計値を一体で表示。文字サイズ・色は既存のまま。 */
+.stockDetailStats>dd .statRank{padding:0 1px}
 #tradeDetailPanel svg:not(.sectorIcon){max-height:22dvh}
 #tradeDetailPanel button{margin:4px 0;min-height:34px;padding:5px}
 
@@ -204,8 +207,6 @@ input{font-size:16px}
 #tradeBack{width:100%;margin:7px 0 0}
 #tradeDetailPanel{padding:8px 0;line-height:1.6}
 #tradeDetailPanel p{margin:6px 0}
-#tradeDetailPanel dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px}
-#tradeDetailPanel dd{margin:0}
  @media(max-height:650px){#tradeBody .compactRow{min-height:46px;padding:1px 0}#eventWindow.compactTrade{max-height:96dvh}#eventWindow.compactTrade #tradeNotice{margin:2px 0}}
 
 
@@ -1194,6 +1195,11 @@ function stockRankBadge(stock, idx) {
   const cls = delta > 0 ? 'plus' : 'minus', sign = delta > 0 ? '+' : '−';
 
   return rankBadge(rank) + '<span class="rankDelta ' + cls + '">（' + sign + Math.abs(delta) + '）</span>';
+}
+
+// 銘柄詳細の5項目を、株価チャートと同じ幅の共通グリッドで表示する。
+function stockDetailStats(stock) {
+  return '<dl class="stockDetailStats">' + stock.v.map((v, i) => '<dt>' + stockStatNames[i] + '</dt><dd>' + stockRankBadge(stock, i) + '</dd>').join('') + '</dl>';
 }
 
 function stockRankLine(stock, short = false) {
@@ -2746,7 +2752,7 @@ function tradeView(mode, notice = '') {
 
     panel.id = 'tradeDetailPanel';
 
-    panel.innerHTML = `<h3>${rarityBadge(s)}<span class="tickerName">${s.n}${sectorMark(s.k)}</span>　${fmt(s.p)}</h3><p>${G[s.k][0]} ／ 保有 ${qtyText(s.q)}株</p>${macroBadge(s.k)}${s.q ? '<p>' + holdingDetails(s) + '</p>' : ''}<dl>${s.v.map((v, j) => '<dt>' + stockStatNames[j] + '</dt><dd>' + stockRankBadge(s, j) + '</dd>').join('')}</dl>${stockChart(s)}<button id="detailBack">一覧に戻る</button>`;
+    panel.innerHTML = `<h3>${rarityBadge(s)}<span class="tickerName">${s.n}${sectorMark(s.k)}</span>　${fmt(s.p)}</h3><p>${G[s.k][0]} ／ 保有 ${qtyText(s.q)}株</p>${macroBadge(s.k)}${s.q ? '<p>' + holdingDetails(s) + '</p>' : ''}${stockDetailStats(s)}${stockChart(s)}<button id="detailBack">一覧に戻る</button>`;
 
     body.append(panel);
 
@@ -6368,7 +6374,7 @@ function renderHoldCompact() {
   el.querySelectorAll('[data-hold-detail]').forEach(b => b.onclick = () => {
     let x = a[+b.dataset.holdDetail];
 
-    popup(x.n + ' 銘柄詳細', `<p>${G[x.k][0]} ／ ${qtyText(x.q)}株</p><p>${holdingDetails(x)}</p><p>${x.v.map((v, j) => ['成長', '安定', '爆発', '財務', '還元'][j] + stockRankBadge(x, j)).join(' ')}</p>${stockChart(x)}`)
+    popup(x.n + ' 銘柄詳細', `<p>${G[x.k][0]} ／ ${qtyText(x.q)}株</p><p>${holdingDetails(x)}</p>${stockDetailStats(x)}${stockChart(x)}`)
   })
 }
 
