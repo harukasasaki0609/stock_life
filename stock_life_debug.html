@@ -717,6 +717,8 @@ const STOCK_LIFE_CONFIG = {
   sectorEndChances: [0, 0, .05, .15, .25, .35, .5, .65, .8, 1] /* 経過月数別終了確率。添字の意味を維持。 */,
   macroStartChance: .08 /* 市場全体イベントの新規発生確率。 */,
   macroEndChance: .2 /* 市場全体イベントの終了確率。 */,
+  minimumSectorEventCandidates: 5 /* 地上の上昇・下落マスの最低セクター候補数。 */,
+  minimumStockNewsCandidates: 5 /* 個別銘柄ニュースの最低銘柄候補数。 */,
   newsSectorWeights: [35, 30, 20, 10, 5] /* 上昇・下落マスのLv抽選ウェイト。 */,
   sectorUpBounds: [[15, 20], [20, 25], [30, 35], [40, 50], [50, 70]] /* 上昇マス Lv1〜5 の変動幅（%）。 */,
   sectorDownBounds: [[10, 15], [15, 20], [25, 30], [30, 40], [40, 60]] /* 下落マス Lv1〜5 の下落幅（正の絶対値）。 */,
@@ -1759,17 +1761,33 @@ function monthDailyView(rows, impact) {
 let specialResult = null;
 
 
-/* 材料抽選・Lv・IPO例外・株価反映。既存の抽選順を維持。 */
-function specialEvent(sector = false, direction = null, k = null) {
-  let held = S.filter(s => s.q);
+/* 保有対象は全件を優先し、不足分だけ未保有対象から重複なしで補充する。 */
+function minimumEventCandidates(held, pool, minimum) {
+  const all = [...new Set(pool)], valid = new Set(all);
+  const candidates = [...new Set(held)].filter(x => valid.has(x));
+  const included = new Set(candidates);
+  const others = all.filter(x => !included.has(x));
 
-  if (!sector && !held.length) {
-    note("保有銘柄がありません。");
-
-    return;
+  while (candidates.length < minimum && others.length) {
+    const i = Math.floor(Math.random() * others.length);
+    candidates.push(others.splice(i, 1)[0]);
   }
 
-  let s = sector ? S.find(x => x.k === k) : pick(held), up = godActive() || (direction === null ? Math.random() < STOCK_LIFE_CONFIG.newsUpLuckChance(skillProgress(skills[2])) : direction), lv = 0, x = Math.random(), weights = STOCK_LIFE_CONFIG.newsSectorWeights;
+  return candidates;
+}
+
+function stockNewsCandidates() {
+  const all = listedStocks();
+  return minimumEventCandidates(all.filter(s => s.q > 0), all, STOCK_LIFE_CONFIG.minimumStockNewsCandidates);
+}
+
+/* 材料抽選・Lv・IPO例外・株価反映。対象確定後の既存抽選順を維持。 */
+function specialEvent(sector = false, direction = null, k = null) {
+  const candidates = sector ? null : stockNewsCandidates();
+
+  if (!sector && !candidates.length) return;
+
+  let s = sector ? S.find(x => x.k === k) : pick(candidates), up = godActive() || (direction === null ? Math.random() < STOCK_LIFE_CONFIG.newsUpLuckChance(skillProgress(skills[2])) : direction), lv = 0, x = Math.random(), weights = STOCK_LIFE_CONFIG.newsSectorWeights;
 
   if (!sector) {
     weights = (up ? goodWeights[rankIndex(s.v[2])] : badWeights[rankIndex(s.v[3])]).map((w, i) => w * (1 + ((up ? STOCK_LIFE_CONFIG.newsLevelLuckUp : STOCK_LIFE_CONFIG.newsLevelLuckDown)[i] - 1) * skillProgress(skills[2])));
@@ -2573,10 +2591,19 @@ function sectorRows(changed, prices) {
 }
 
 
-function relatedSector() {
-  const related = [...new Set(S.filter(s => s.q > 0).map(s => s.k))];
+function groundSectorEventCandidates() {
+  const all = listedStocks();
+  return minimumEventCandidates(all.filter(s => s.q > 0).map(s => s.k), all.map(s => s.k), STOCK_LIFE_CONFIG.minimumSectorEventCandidates);
+}
 
-  return pick(related.length ? related : G.map((_, i) => i));
+function relatedSector() {
+  // 月面旅行の青マスは従来の保有セクター優先抽選をそのまま維持する。
+  if (moon.active || moonBlue) {
+    const related = [...new Set(S.filter(s => s.q > 0).map(s => s.k))];
+    return pick(related.length ? related : G.map((_, i) => i));
+  }
+
+  return pick(groundSectorEventCandidates());
 }
 
 
@@ -2657,7 +2684,8 @@ function landingEvent(restored = false) {
     $('eventImpact').innerHTML = '保有資産変動額：' + animatedMoney(diff, diff > 0);
     $('eventImpact').style.color = diff > 0 ? '#8de6a8' : diff < 0 ? '#ff9696' : '#d0d6dc';
   } else {
-    $('eventImpact').textContent = '総資産変動：' + (diff >= 0 ? '+' : '') + fmt(diff);
+    const unheldGroundSector = (t === 1 || t === 2) && !moon.active && !moonBlue && !S.some(s => s.k === k && s.q > 0);
+    $('eventImpact').textContent = '総資産変動：' + (diff > 0 || (diff === 0 && !unheldGroundSector) ? '+' : '') + fmt(diff);
     $('eventImpact').style.color = '';
   }
 
@@ -2759,7 +2787,7 @@ function tileSectorView() {
 
   const impactLabel = v.impactLabel || '総資産変動：';
 
-  if (Number.isFinite(v.impactCents)) $('eventImpact').innerHTML = impactLabel + animatedMoney(v.impactCents, v.impactLabel ? v.impactCents > 0 : v.impactCents >= 0); else $('eventImpact').textContent = moneyDisplayText(v.impact);
+  if (Number.isFinite(v.impactCents)) $('eventImpact').innerHTML = impactLabel + animatedMoney(v.impactCents, v.impactCents > 0 || (!v.impactLabel && v.impactCents === 0 && v.impact.includes('+$0'))); else $('eventImpact').textContent = moneyDisplayText(v.impact);
 
   $('eventImpact').style.color = impactLabel === '保有資産変動額：' ? v.impactCents > 0 ? '#8de6a8' : v.impactCents < 0 ? '#ff9696' : '#d0d6dc' : '';
 
@@ -7926,7 +7954,7 @@ function titleAction(page) {
 <p>初期資金 $10,000 からスタートし、株式の売買を通じて資産を増やしていくゲームです。</p>
 <p>1ターンに1回サイコロを振り、マップを進みます。ランダムに発生するイベントや止まったマスによって株価が変動するため、売買のタイミングを見極めながら資産を増やしていきましょう。</p>
 <p>1ターンはゲーム内の1ヶ月に相当します。36ターン（3年間）が経過するとゲーム終了となり、最終的な総資産額に応じて評価が決まります。</p>
-<h3>■ マスの種類</h3><h4><canvas class="helpTile" data-tile="0" width="72" height="72" aria-hidden="true"></canvas>売買マス</h4><p>ファンダメンタルに応じて選ばれた3～10銘柄から株を購入したり、保有銘柄を売却したりできます。</p><h4><canvas class="helpTile" data-tile="1" width="72" height="72" aria-hidden="true"></canvas>上昇マス</h4><p>セクターの好材料イベントが発生し、対象銘柄の株価が上昇します。</p><h4><canvas class="helpTile" data-tile="2" width="72" height="72" aria-hidden="true"></canvas>下落マス</h4><p>セクターの悪材料イベントが発生し、対象銘柄の株価が下落します。</p><h4><canvas class="helpTile" data-tile="3" width="72" height="72" aria-hidden="true"></canvas>特殊マス</h4><p>保有銘柄に関する個別ニュースが発生します。</p><h4><canvas class="helpTile" data-tile="4" width="72" height="72" aria-hidden="true"></canvas>勉強マス</h4><p>投資の勉強を行い、プレイヤーのステータスを育成します。</p><p class="helpNote">※株の売却は、サイコロを振る前に通常画面からも行えます。<br>※同時に保有できる銘柄は最大10銘柄です。</p>
+<h3>■ マスの種類</h3><h4><canvas class="helpTile" data-tile="0" width="72" height="72" aria-hidden="true"></canvas>売買マス</h4><p>ファンダメンタルに応じて選ばれた3～10銘柄から株を購入したり、保有銘柄を売却したりできます。</p><h4><canvas class="helpTile" data-tile="1" width="72" height="72" aria-hidden="true"></canvas>上昇マス</h4><p>セクターの好材料イベントが発生し、対象銘柄の株価が上昇します。</p><h4><canvas class="helpTile" data-tile="2" width="72" height="72" aria-hidden="true"></canvas>下落マス</h4><p>セクターの悪材料イベントが発生し、対象銘柄の株価が下落します。</p><p>上昇マス・下落マスでは、保有セクターを中心に、最低${STOCK_LIFE_CONFIG.minimumSectorEventCandidates}セクターの中から対象セクターが抽選されます。保有セクターが${STOCK_LIFE_CONFIG.minimumSectorEventCandidates}未満の場合は、未保有セクターも抽選対象となります。</p><h4><canvas class="helpTile" data-tile="3" width="72" height="72" aria-hidden="true"></canvas>特殊マス</h4><p>個別銘柄の好材料・悪材料ニュースが発生します。保有銘柄を中心に、最低${STOCK_LIFE_CONFIG.minimumStockNewsCandidates}銘柄の中から対象銘柄が抽選されます。保有銘柄が${STOCK_LIFE_CONFIG.minimumStockNewsCandidates}未満の場合は、未保有銘柄も抽選対象となります。</p><p>複数の銘柄やセクターに分散投資することで、株価変動イベントが保有銘柄に影響する機会が増加します。</p><h4><canvas class="helpTile" data-tile="4" width="72" height="72" aria-hidden="true"></canvas>勉強マス</h4><p>投資の勉強を行い、プレイヤーのステータスを育成します。</p><p class="helpNote">※株の売却は、サイコロを振る前に通常画面からも行えます。<br>※同時に保有できる銘柄は最大10銘柄です。</p>
 <h3>■ プレイヤーのステータス</h3>
 <h4>① ファンダメンタル</h4><p>企業の価値を見極める能力。<br>高いほど、株の購入候補数が増加し、高レアリティの銘柄が出現しやすくなります。また、保有銘柄の決算結果が良くなりやすくなります。</p>
 <h4>② テクニカル</h4><p>株価の動きを分析する能力。<br>高いほど、保有銘柄の毎月の通常株価変動において、上昇確率が高くなり、上昇幅が大きく、下落幅が小さくなります。</p>
