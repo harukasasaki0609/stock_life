@@ -711,6 +711,7 @@ const STOCK_LIFE_CONFIG = {
   studyDeltas: [-10, 10, 20, 30] /* 勉強結果の能力変動量。 */,
   studyThresholds: [8, 78, 98] /* 勉強結果の累積境界（%）。 */,
   studyGodThreshold: 70 /* 神の祝福中の勉強結果境界（%）。 */,
+  earningsMonths: [2, 5, 8, 11] /* 四半期決算の発表月（行動終了後）。 */,
   earningsBounds: [[30, 50], [10, 20], [-5, 5], [-20, -10], [-50, -30]] /* 決算5段階の変動幅（超絶〜大爆死）。 */,
   rallySuperEarningsChance: .25 /* ラリー中の超絶決算確率。 */,
   godEndChances: [0, .15, .30, .45, .60, .75, .85, .95, 1] /* 神の祝福終了判定テーブル。 */,
@@ -1094,6 +1095,15 @@ function finish() {
   if (valentineStep(finish)) return;
 
   if (rerollMonthEnd(finish)) return;
+
+  // 決算は行動・月末限定イベントの完了後、資産記録と称号判定より前に実施する。
+  if (isQuarterlyEarningsMonth(turn)) return beginEndOfTurnEarnings();
+
+  finishAfterActions()
+}
+
+function finishAfterActions() {
+  if (finishCheckpoint?.turn === turn) return;
 
   moonMonth();
 
@@ -1788,6 +1798,10 @@ function assetImpactLine(cents, label = '保有資産変動額：') {
   return `<p style="color:${color}">${label}${animatedMoney(cents, cents > 0)}</p>`
 }
 
+function isQuarterlyEarningsMonth(t) {
+  return t > 0 && STOCK_LIFE_CONFIG.earningsMonths.includes((t - 1) % 12 + 1)
+}
+
 function buildQuarterlyEarningsView() {
   const held = [];
 
@@ -1814,6 +1828,29 @@ function buildQuarterlyEarningsView() {
   return { kind: 'earnings', turn, index: -1, groups, defenseHTML: '', applied: true }
 }
 
+/* 月末決算：結果・株価を一括確定してから表示進捗と同時に保存する。 */
+function beginEndOfTurnEarnings() {
+  const pending = monthCheckpoint?.view;
+  if (monthCheckpoint?.turn === turn && pending?.kind === 'earnings' && pending.endOfTurn && pending.applied) {
+    if (!document.querySelector('dialog[open]')) showQuarterlyEarnings(pending);
+    return
+  }
+
+  const view = buildQuarterlyEarningsView() || { kind: 'earnings', turn, index: 0, groups: [], applied: true };
+  view.endOfTurn = true;
+  view.defenseHTML = defenseMessage();
+  // 旧マスや移動・取引の復元分岐より決算を優先させるため、終了済みチェックポイントを破棄。
+  tileCheckpoint = null;
+  moveCheckpoint = null;
+  tradeCheckpoint = null;
+  prepared = false;
+  phase = 'event';
+  render();
+  monthSave('display', view);
+  verifyMonthResult('earnings');
+  showQuarterlyEarnings(view)
+}
+
 function startQuarterlyEarnings(view) {
   if (!view) return monthRun('news');
 
@@ -1826,6 +1863,8 @@ function startQuarterlyEarnings(view) {
 
 function showQuarterlyEarnings(view = monthCheckpoint?.view) {
   if (!view) return monthRun('news');
+
+  if (view.endOfTurn && view.index >= view.groups.length) return finishAfterActions();
 
   if (view.index < 0) return popup('決算発表！', '<p>保有銘柄の四半期決算が発表された！</p>', advanceQuarterlyEarnings);
 
@@ -1842,7 +1881,10 @@ function advanceQuarterlyEarnings() {
 
   if (!view || view.kind !== 'earnings') return monthAdvance('news', true);
 
-  if (view.index < 0) view.index = 0; else if (view.index + 1 < view.groups.length) view.index++; else return monthAdvance('news', true);
+  if (view.index < 0) view.index = 0;
+  else if (view.index + 1 < view.groups.length) view.index++;
+  else if (view.endOfTurn) view.index = view.groups.length;
+  else return monthAdvance('news', true); // 旧版の月初決算セーブの互換性を維持。
 
   monthSave('display', view);
 
@@ -4233,7 +4275,8 @@ function earningsResult(x) {
 
   items.forecast = null;
 
-  return i
+  // 予知済み結果にも発表時点の神の祝福を適用。通常抽選と同じく悪決算・大爆死決算を好決算へ変更。
+  return godActive() && i > 2 ? 1 : i
 }
 
 
@@ -5344,13 +5387,12 @@ function popup(title, body, next) {
 
 
 function extraEvents() {
-  if (turn % 12 === 0 && rally && items.forecast && S.some(x => x.n === items.forecast.n)) return monthPopup('', '<p>サンタクロースの奇跡によって、水晶玉に映し出された未来が塗り替えられた！</p>', 'market');
-
+  // 決算の予知は発表時まで保持する。12月には四半期決算を実施しない。
   monthRun('market')
 }
 
 
-/* 市場環境・大型契約・決算の月次処理 */
+/* 月初の市場環境・大型契約処理（決算は月末へ分離）。 */
 function processExtraEvents() {
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'market') return resumeMonth();
 
@@ -5406,24 +5448,17 @@ function processExtraEvents() {
   }
 
 
-  // Keep existing market/rumor draws and quarterly-price calculation order.
-  const marketDefense = defenseMessage();
-  const earningsView = turn % 12 === 0 ? buildQuarterlyEarningsView() : null;
-  const earningsDefense = defenseMessage();
-  if (earningsView) earningsView.defenseHTML = earningsDefense === marketDefense ? '' : earningsDefense;
-  const defenseHTML = marketDefense + (!earningsView && earningsDefense !== marketDefense ? earningsDefense : '');
+  const defenseHTML = defenseMessage();
 
   render();
 
   if (notices.length || defenseHTML) {
     notices.forEach(n => note(n.replace(/<br>/g, ' ')));
-    const v = { kind: 'market', body: monthPack(notices.map(n => '<p>' + n + '</p>').join('') + defenseHTML), earnings: earningsView, applied: true };
+    const v = { kind: 'market', body: monthPack(notices.map(n => '<p>' + n + '</p>').join('') + defenseHTML), applied: true };
     monthSave('display', v);
     verifyMarketCheckpoint('market');
     monthMarketView(v)
-  } else if (earningsView) startQuarterlyEarnings(earningsView);
-  else if (turn % 12 === 0) monthAdvance('news', true);
-  else monthRun('news')
+  } else monthRun('news')
 }
 
 
@@ -6754,7 +6789,7 @@ function renderNewBanner() {
     $('ipoBanner').after(b)
   }
 
-  b.textContent = [godActive() ? '🌈 GOD BLEESING 神の祝福 継続' + god.months + 'ヶ月目' : '', rally ? '🎄 CHRISTMAS RALLY 上昇幅×1.5 ／ 好決算以上確定' : '', insider ? insider.n + ' 極秘情報：翌月判明' : ''].filter(Boolean).join(' ／ ');
+  b.textContent = [godActive() ? '🌈 GOD BLEESING 神の祝福 継続' + god.months + 'ヶ月目' : '', rally ? '🎄 CHRISTMAS RALLY 上昇幅×1.5' : '', insider ? insider.n + ' 極秘情報：翌月判明' : ''].filter(Boolean).join(' ／ ');
 
   b.hidden = !b.textContent;
 
@@ -6847,7 +6882,7 @@ function startRally(next) {
 
   render();
 
-  return monthRallyIntro(changed, prices, diff, 'クリスマスラリー到来！', newImage(4, 'クリスマスラリー') + '<p>ウォール街に一足早いクリスマスプレゼント！</p><p>市場は楽観ムードに包まれ、投資家たちの買い注文が殺到！今年最後のビッグチャンスをつかもう！</p><div class="godEffects">・全銘柄の株価が急騰！<br>・すべての赤マスが青マスに変化！<br>・株価の上昇幅が1.5倍！<br>・決算結果が必ず好決算以上になる！</div>')
+  return monthRallyIntro(changed, prices, diff, 'クリスマスラリー到来！', newImage(4, 'クリスマスラリー') + '<p>ウォール街に一足早いクリスマスプレゼント！</p><p>市場は楽観ムードに包まれ、投資家たちの買い注文が殺到！今年最後のビッグチャンスをつかもう！</p><div class="godEffects">・全銘柄の株価が急騰！<br>・すべての赤マスが青マスに変化！<br>・株価の上昇幅が1.5倍！</div>')
 }
 
 
