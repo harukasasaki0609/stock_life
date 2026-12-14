@@ -46,6 +46,10 @@
 .moonStockIdentity{white-space:nowrap}
 .moonStockRows .moonNewPrice,.moonStockRows>article.moonStockRow>b{text-align:right}
 @media(max-width:380px){.moonStockRows,.moonStockRows>article.moonStockRow{column-gap:4px}}
+
+.rankDelta{font-size:.72em;font-weight:700;margin-left:2px;vertical-align:baseline}
+.rankDelta.plus{color:#4aa3ff}.rankDelta.minus{color:#ff6b6b}
+.investorStockMeta{margin:6px 0 10px;font-weight:700}.investorOptions{display:grid;gap:8px}.investorOption{text-align:left;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;color:#fff}.investorOptionTitle{display:block;font-weight:700}.investorOptionMeta{display:block;font-size:.92em;opacity:.95;margin-top:3px}.investorOption.disabled{opacity:.45;filter:grayscale(.2)}.investorOption:disabled{cursor:not-allowed}.investorResultBlock{display:grid;gap:8px;padding:4px 0}.investorStatName{font-size:1.1em;font-weight:800}.investorRankRow{display:flex;align-items:center;gap:10px;font-size:1.1em;font-weight:800}.investorArrow{opacity:.85}.investorGlowGreen .window{box-shadow:0 0 0 2px rgba(86,255,132,.28),0 0 32px rgba(86,255,132,.28)}.investorGlowGold .window{box-shadow:0 0 0 2px rgba(255,214,72,.35),0 0 36px rgba(255,214,72,.32)}.investorGlowRainbow .window{box-shadow:0 0 0 2px rgba(255,255,255,.32),0 0 12px rgba(255,99,132,.35),0 0 24px rgba(255,214,72,.28),0 0 40px rgba(96,184,255,.28)}
 </style><style>
 /* CSS 02：既存カスケード順を維持。先頭セレクタ .primeSale */
 .primeSale{max-height:90dvh;overflow:auto;box-sizing:border-box}
@@ -816,13 +820,13 @@ function commitRoundedPrice(stock, base, multiplier) {
 
 
 /* DEBUG専用：発生予約・強制判定の状態（通常版には生成しない） */
-let debugGod = "normal", debugTile = null, debugDice = 0;
+let debugGod = "normal", debugTile = null, debugDice = 0, debugInvestorRise = 0;
 
 
 let debugMonth = {};
 
 
-const debugMonthLabels = { diversify: '分散投資おじさん', rally: 'クリスマスラリー', godStart: '投資の神様降臨', godEnd: '神の祝福終了', insider: '極秘情報入手', rumor: '大型契約の噂', squeeze: 'ショートスクイーズ' };
+const debugMonthLabels = { diversify: '分散投資おじさん', rally: 'クリスマスラリー', godStart: '投資の神様降臨', godEnd: '神の祝福終了', insider: '極秘情報入手', rumor: '大型契約の噂', squeeze: 'ショートスクイーズ', investor: 'インベスターデイ' };
 
 
 function debugForce(key) {
@@ -842,6 +846,12 @@ function debugReserve(key) {
   if (['insider', 'rumor'].includes(key) && (turn >= 35 || (key === 'insider' ? insider : rumor))) return alert('最終月または既存イベント進行中のため予約できません');
 
   if (key === 'squeeze' && !listedStocks().some(x => x.q > 0)) return alert('保有銘柄が必要です');
+
+  if (key === 'investor') {
+    if (turn + 1 >= STOCK_LIFE_CONFIG.maxTurns) return alert('最終ターンには予約できません');
+
+    if (!S.some(x => x.q > 0 && !x.v.every(v => v === 'SS'))) return alert('SS以外のステータスを持つ保有銘柄が必要です');
+  }
 
   if (debugMonth[key] === turn + 1) delete debugMonth[key]; else debugMonth[key] = turn + 1;
 
@@ -1099,7 +1109,7 @@ function finish() {
   // 決算は行動・月末限定イベントの完了後、資産記録と称号判定より前に実施する。
   if (isQuarterlyEarningsMonth(turn)) return beginEndOfTurnEarnings();
 
-  finishAfterActions()
+  startInvestorDay()
 }
 
 function finishAfterActions() {
@@ -1146,6 +1156,50 @@ const rankIndex = v => ['SS', 'S', 'A', 'B', 'C', 'D'].indexOf(v), growth = v =>
 
 function rankBadge(v) {
   return '<span class="statRank rank' + v + '">' + v + '</span>'
+}
+
+const stockStatNames = ['成長力', '安定力', '爆発力', '財務力', '還元力'];
+const stockStatShortNames = ['成', '安', '爆', '財', '還'];
+const stockRankSteps = ['D', 'C', 'B', 'A', 'S', 'SS'];
+
+function stockRankValue(rank) {
+  return Math.max(0, stockRankSteps.indexOf(rank));
+}
+
+function stockBaseRanksByName(name) {
+  for (const [k, g] of G.entries()) {
+    const tickers = g[1].split(' '), idx = tickers.indexOf(name);
+
+    if (idx >= 0) return g[2].split(';')[idx].split(',');
+  }
+
+  if (ipoSpecs[name]?.v) return [...ipoSpecs[name].v];
+
+  return null;
+}
+
+function stockRankDelta(stock, idx) {
+  const base = stockBaseRanksByName(stock.n);
+
+  if (!base || !base[idx]) return 0;
+
+  return stockRankValue(stock.v[idx]) - stockRankValue(base[idx]);
+}
+
+function stockRankBadge(stock, idx) {
+  const rank = stock?.v?.[idx] || 'D', delta = stock ? stockRankDelta(stock, idx) : 0;
+
+  if (!delta) return rankBadge(rank);
+
+  const cls = delta > 0 ? 'plus' : 'minus', sign = delta > 0 ? '+' : '−';
+
+  return rankBadge(rank) + '<span class="rankDelta ' + cls + '">（' + sign + Math.abs(delta) + '）</span>';
+}
+
+function stockRankLine(stock, short = false) {
+  const names = short ? stockStatShortNames : stockStatNames;
+
+  return stock.v.map((v, i) => names[i] + stockRankBadge(stock, i)).join(short ? ' ' : ' ／ ');
 }
 
 function dailyBase() {
@@ -1498,6 +1552,8 @@ case 'diversify':
       return monthMarketView(v);
     case 'earnings':
       return showQuarterlyEarnings(v);
+    case 'investor':
+      return showInvestorDay(v);
     case 'daily':
       return monthDailyView(v.rows, v.impact);
     case 'rally':
@@ -1864,7 +1920,7 @@ function startQuarterlyEarnings(view) {
 function showQuarterlyEarnings(view = monthCheckpoint?.view) {
   if (!view) return monthRun('news');
 
-  if (view.endOfTurn && view.index >= view.groups.length) return finishAfterActions();
+  if (view.endOfTurn && view.index >= view.groups.length) return startInvestorDay();
 
   if (view.index < 0) return popup('決算発表！', '<p>保有銘柄の四半期決算が発表された！</p>', advanceQuarterlyEarnings);
 
@@ -1893,6 +1949,207 @@ function advanceQuarterlyEarnings() {
   showQuarterlyEarnings(view)
 }
 
+function investorEventChance() {
+  return 0.10 + 0.05 * skillProgress(skills[2]);
+}
+
+function investorEligibleStocks() {
+  return S.filter(x => x.q > 0 && x.p > 0 && !x.v.every(v => v === 'SS'));
+}
+
+function investorPickStock(list = investorEligibleStocks()) {
+  if (!list.length) return null;
+
+  if (list.length === 1) return list[0];
+
+  const weights = list.map(x => Math.max(1, x.p * x.q));
+
+  return list[weightedIndex(weights)] || list[0];
+}
+
+function investorRollRise() {
+  let forced = debugMonth.investor === turn ? +debugInvestorRise || 0 : 0;
+  if (forced === 1 || forced === 2 || forced === 3) return forced;
+
+  let r = Math.random();
+
+  return r < .70 ? 1 : r < .95 ? 2 : 3;
+}
+
+function investorResultMeta(actualRise) {
+  if (actualRise >= 3) return { title: '経営戦略超成功！', text: '革新的な経営戦略が歴史的な成果をもたらした！', glow: 'rainbow' };
+
+  if (actualRise >= 2) return { title: '経営戦略大成功！', text: '経営戦略が大きな成果を上げ、企業の競争力が飛躍的に向上した！', glow: 'gold' };
+
+  return { title: '経営戦略成功！', text: '新たな経営戦略が実を結び、企業の競争力が向上した！', glow: 'green' };
+}
+
+function startInvestorDay() {
+  if (turn >= STOCK_LIFE_CONFIG.maxTurns) return finishAfterActions();
+
+  const eligible = investorEligibleStocks();
+
+  if (!eligible.length) return finishAfterActions();
+
+  let trigger = false;
+
+  trigger = debugForce('investor') || Math.random() < investorEventChance();
+
+  if (!trigger) return finishAfterActions();
+
+  const stock = investorPickStock(eligible);
+
+  if (!stock) return finishAfterActions();
+
+  const view = { kind: 'investor', turn, step: 'intro', stock: stock.n, selectedStat: null, rolledRise: null, actualRise: null, beforeRank: null, afterRank: null, resultTitle: '', resultText: '', glow: 'green' };
+
+  tileCheckpoint = null;
+  moveCheckpoint = null;
+  tradeCheckpoint = null;
+  prepared = false;
+  phase = 'event';
+  render();
+  monthSave('display', view);
+  showInvestorDay(view);
+}
+
+function investorStatusOption(stock, idx, disabled) {
+  const wrapClass = `investorOption${disabled ? ' disabled' : ''}`;
+
+  return `<button class="${wrapClass}" data-investor-stat="${idx}" ${disabled ? 'disabled' : ''}><span class="investorOptionTitle">${['積極的な事業拡大', '収益基盤の強化', '革新的な技術開発', '財務体質の改善', '株主還元の拡充'][idx]}</span><span class="investorOptionMeta">${stockStatNames[idx]}：${stockRankBadge(stock, idx)}</span></button>`;
+}
+
+function showInvestorIntro(view) {
+  const stock = S.find(x => x.n === view.stock);
+
+  if (!stock) return finishAfterActions();
+
+  eventType.textContent = 'ランダムイベント';
+  eventType.style.display = '';
+  eventTitle.textContent = 'インベスターデイ';
+  eventArt.style.display = '';
+  eventArt.src = STOCK_LIFE_ART.investor_day;
+  eventArt.alt = 'インベスターデイ';
+  eventText.innerHTML = `<p>保有銘柄<b class="tickerName">${stock.n}</b>${sectorMark(stock.k)}のインベスターデイが開催された！</p><p>CEOが登壇し、今後の経営戦略について発表を行った。</p><p>あなたはどの経営戦略に注目する？</p>`;
+  eventRows.innerHTML = `<div class="investorStockMeta">${rarityBadge(stock)}<b class="tickerName">${stock.n}</b>${sectorMark(stock.k)}　${G[stock.k]?.[0] || ''}</div><div class="investorOptions">${stock.v.map((rank, idx) => investorStatusOption(stock, idx, rank === 'SS')).join('')}</div>`;
+  eventImpact.textContent = '';
+  eventOK.style.display = 'none';
+  eventTrade.style.display = 'none';
+  eventWin.classList.remove('investorGlowGreen', 'investorGlowGold', 'investorGlowRainbow');
+  eventWin.classList.remove('show');
+  eventWin.style.display = 'grid';
+  document.querySelectorAll('[data-investor-stat]').forEach(btn => btn.onclick = () => investorChooseStat(+btn.dataset.investorStat));
+  safeShowDialog(eventWin);
+}
+
+function investorAnimateRanks(view) {
+  const box = $('investorRankChange');
+
+  if (!box) return;
+
+  const seq = [view.beforeRank];
+  let cursor = stockRankValue(view.beforeRank), target = stockRankValue(view.afterRank);
+
+  while (cursor < target) {
+    cursor++;
+    seq.push(stockRankSteps[cursor]);
+  }
+
+  const rankEl = $('investorRankAnimated');
+  if (!rankEl) return;
+
+  rankEl.innerHTML = rankBadge(seq[0]);
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gap = reduce ? 0 : 280;
+
+  seq.slice(1).forEach((rank, idx) => setTimeout(() => {
+    rankEl.innerHTML = rankBadge(rank);
+  }, gap * (idx + 1)));
+}
+
+function showInvestorResult(view) {
+  const stock = S.find(x => x.n === view.stock);
+
+  if (!stock) return finishAfterActions();
+
+  eventType.textContent = '強化結果';
+  eventType.style.display = '';
+  eventTitle.textContent = view.resultTitle;
+  eventArt.style.display = 'none';
+  eventText.innerHTML = `<p>${view.resultText}</p>`;
+  eventRows.innerHTML = `<div class="investorResultBlock"><div class="investorStockMeta">${rarityBadge(stock)}<b class="tickerName">${stock.n}</b>${sectorMark(stock.k)}</div><div class="investorStatName">${stockStatNames[view.selectedStat]}</div><div class="investorRankRow" id="investorRankChange"><span id="investorRankAnimated">${rankBadge(view.beforeRank)}</span><span class="investorArrow">→</span><span>${rankBadge(view.afterRank)}</span></div></div>`;
+  eventImpact.innerHTML = '<span class="tapNext">画面タップで次へ ▼</span>';
+  eventOK.style.display = '';
+  eventOK.textContent = '次へ';
+  eventOK.onclick = investorFinish;
+  eventTrade.style.display = 'none';
+  eventWin.classList.remove('investorGlowGreen', 'investorGlowGold', 'investorGlowRainbow');
+  if (view.glow === 'gold') eventWin.classList.add('investorGlowGold');
+  else if (view.glow === 'rainbow') eventWin.classList.add('investorGlowRainbow');
+  else eventWin.classList.add('investorGlowGreen');
+  eventWin.classList.remove('show');
+  eventWin.style.display = 'grid';
+  safeShowDialog(eventWin);
+  investorAnimateRanks(view);
+}
+
+function showInvestorDay(view = monthCheckpoint?.view) {
+  if (!view || view.kind !== 'investor') return finishAfterActions();
+
+  if (view.step === 'result') showInvestorResult(view); else showInvestorIntro(view);
+}
+
+function investorChooseStat(idx) {
+  const view = monthCheckpoint?.view;
+
+  if (!view || view.kind !== 'investor' || view.step !== 'intro') return;
+
+  const stock = S.find(x => x.n === view.stock);
+
+  if (!stock || stock.v[idx] === 'SS') return;
+
+  if (view.locked) return;
+  view.locked = true;
+
+  const beforeValue = stockRankValue(stock.v[idx]);
+  const rolledRise = investorRollRise();
+  const afterValue = Math.min(stockRankSteps.length - 1, beforeValue + rolledRise);
+  const actualRise = afterValue - beforeValue;
+  const beforeRank = stock.v[idx];
+  const afterRank = stockRankSteps[afterValue];
+
+  stock.v[idx] = afterRank;
+
+  const meta = investorResultMeta(actualRise);
+
+  Object.assign(view, {
+    step: 'result',
+    selectedStat: idx,
+    rolledRise,
+    actualRise,
+    beforeRank,
+    afterRank,
+    resultTitle: meta.title,
+    resultText: meta.text,
+    glow: meta.glow
+  });
+
+  delete view.locked;
+
+  monthSave('display', view);
+  render();
+  showInvestorResult(view);
+}
+
+function investorFinish() {
+  closeDialog(eventWin);
+  eventWin.classList.remove('investorGlowGreen', 'investorGlowGold', 'investorGlowRainbow');
+
+  const fresh = collectTitles();
+
+  if (fresh.length) announceTitles(fresh, finishAfterActions); else finishAfterActions();
+}
 
 
 const studyChoiceImages = [STOCK_LIFE_ART.study_fundamental, STOCK_LIFE_ART.study_technical, STOCK_LIFE_ART.study_luck];
@@ -2489,7 +2746,7 @@ function tradeView(mode, notice = '') {
 
     panel.id = 'tradeDetailPanel';
 
-    panel.innerHTML = `<h3>${rarityBadge(s)}<span class="tickerName">${s.n}${sectorMark(s.k)}</span>　${fmt(s.p)}</h3><p>${G[s.k][0]} ／ 保有 ${qtyText(s.q)}株</p>${macroBadge(s.k)}${s.q ? '<p>' + holdingDetails(s) + '</p>' : ''}<dl>${s.v.map((v, j) => '<dt>' + ['成長力', '安定力', '爆発力', '財務力', '還元力'][j] + '</dt><dd>' + rankBadge(v) + '</dd>').join('')}</dl>${stockChart(s)}<button id="detailBack">一覧に戻る</button>`;
+    panel.innerHTML = `<h3>${rarityBadge(s)}<span class="tickerName">${s.n}${sectorMark(s.k)}</span>　${fmt(s.p)}</h3><p>${G[s.k][0]} ／ 保有 ${qtyText(s.q)}株</p>${macroBadge(s.k)}${s.q ? '<p>' + holdingDetails(s) + '</p>' : ''}<dl>${s.v.map((v, j) => '<dt>' + stockStatNames[j] + '</dt><dd>' + stockRankBadge(s, j) + '</dd>').join('')}</dl>${stockChart(s)}<button id="detailBack">一覧に戻る</button>`;
 
     body.append(panel);
 
@@ -3496,7 +3753,7 @@ function render() {
 
   let a = tab === 'all' ? S : tab === 'market' ? (phase === 'trade' ? offers.filter(isListedStock) : []) : S.filter(s => s.q);
 
-  $('list').innerHTML = '<b>' + (({ all: '全' + S.length + '銘柄', market: '購入候補', hold: '保有株' })[tab] || '') + '</b>' + (tab === 'hold' ? holdingSummary() : '') + (a.length ? '' : '<p>対象銘柄なし</p>') + a.map((s, i) => `<article><div>${rarityBadge(s)}<b class="tickerName">${s.n}${sectorMark(s.k)}</b> ${fmt(s.p)}<br><small>${G[s.k][0]} ／ 保有 ${qtyText(s.q)}株<br>${s.q ? holdingDetails(s) : ''}${s.v.map((v, j) => ['成', '安', '爆', '財', '還'][j] + rankBadge(v)).join(' ')}</small></div>${phase === 'trade' && (tab === 'market' || s.q) ? `<div><input id="q${i}" type="number" min="1" value="1">${tab === 'market' ? `<button data-buy="${i}">買う</button>` : ''}${s.q ? `<button data-sell="${i}">売る</button>` : ''}</div>` : ''}</article>`).join('');
+  $('list').innerHTML = '<b>' + (({ all: '全' + S.length + '銘柄', market: '購入候補', hold: '保有株' })[tab] || '') + '</b>' + (tab === 'hold' ? holdingSummary() : '') + (a.length ? '' : '<p>対象銘柄なし</p>') + a.map((s, i) => `<article><div>${rarityBadge(s)}<b class="tickerName">${s.n}${sectorMark(s.k)}</b> ${fmt(s.p)}<br><small>${G[s.k][0]} ／ 保有 ${qtyText(s.q)}株<br>${s.q ? holdingDetails(s) : ''}${stockRankLine(s, true)}</small></div>${phase === 'trade' && (tab === 'market' || s.q) ? `<div><input id="q${i}" type="number" min="1" value="1">${tab === 'market' ? `<button data-buy="${i}">買う</button>` : ''}${s.q ? `<button data-sell="${i}">売る</button>` : ''}</div>` : ''}</article>`).join('');
 
   $('list').querySelectorAll('[data-buy],[data-sell]').forEach(b => b.onclick = () => {
     if (phase !== 'trade') return;
@@ -3568,7 +3825,7 @@ function render() {
 
   $('itemMenu').disabled = !itemReady();
 
-  if (tab === 'book') $('list').innerHTML = '<b>銘柄図鑑</b>' + S.map(s => `<article><div>${rarityBadge(s)}<span class="tickerName">${s.n}${sectorMark(s.k)}</span> ／ ${G[s.k][0]}<br><small>${s.v.map((v, i) => ['成長', '安定', '爆発', '財務', '還元'][i] + rankBadge(v)).join(' ／ ')}</small></div></article>`).join('');
+  if (tab === 'book') $('list').innerHTML = '<b>銘柄図鑑</b>' + S.map(s => `<article><div>${rarityBadge(s)}<span class="tickerName">${s.n}${sectorMark(s.k)}</span> ／ ${G[s.k][0]}<br><small>${s.v.map((v, i) => ['成長', '安定', '爆発', '財務', '還元'][i] + stockRankBadge(s, i)).join(' ／ ')}</small></div></article>`).join('');
 
   if (tab === 'news') $('list').innerHTML = '<b>経済ニュース</b>' + (logs.filter(x => x.includes('経済ニュース')).map(x => '<p>' + x + '</p>').join('') || '<p>まだニュースはありません。</p>');
 
@@ -4793,7 +5050,7 @@ function resumeFinish() {
 
 
 function saveCapture() {
-  return { diversify, hack, finishCheckpoint, debugMonth, tileCheckpoint: phase === 'event' ? tileCheckpoint : null, monthCheckpoint, moveCheckpoint: phase === 'moving' ? moveCheckpoint : null, S, cash, turn, pos, skills, history, logs, trades, initialPrices, phase, msg, environment, macro, rumor, divTotal, earned, prepared, ipoState, insider, rally, god, endingPeak, achievementState, moon, items, tradeCheckpoint: phase === 'event' && tradeCheckpoint ? { kind: tradeCheckpoint, offers: offers.map(x => x.n), draft: tradeDraft, listMode: tradeListMode } : null };
+  return { diversify, hack, finishCheckpoint, debugMonth, debugInvestorRise, tileCheckpoint: phase === 'event' ? tileCheckpoint : null, monthCheckpoint, moveCheckpoint: phase === 'moving' ? moveCheckpoint : null, S, cash, turn, pos, skills, history, logs, trades, initialPrices, phase, msg, environment, macro, rumor, divTotal, earned, prepared, ipoState, insider, rally, god, endingPeak, achievementState, moon, items, tradeCheckpoint: phase === 'event' && tradeCheckpoint ? { kind: tradeCheckpoint, offers: offers.map(x => x.n), draft: tradeDraft, listMode: tradeListMode } : null };
 }
 
 
@@ -6063,7 +6320,8 @@ titleRules.push(
   ['握力ゴリラ', '含み損50%以上の銘柄を12ヶ月連続保有', () => Object.values(achievementState.deep).some(n => n >= 12)],
   ['モメンタムチンパンジー', '3ヶ月以内に100%以上上昇した銘柄を購入', () => achievementState.momentum],
   ['不屈の投資家', '最終3ヶ月以内に総資産が初期値未満から超過に転じる', () => achievementState.recovery],
-  ['ダブルバガーハンター', '取得単価の2倍を達成', () => achievementState.double]);
+  ['ダブルバガーハンター', '取得単価の2倍を達成', () => achievementState.double],
+  ['企業育成の達人', '1銘柄の全ステータスをSSにする', () => S.some(x => x.v.every(v => v === 'SS'))]);
 
 
 function collectTitles() {
@@ -6110,7 +6368,7 @@ function renderHoldCompact() {
   el.querySelectorAll('[data-hold-detail]').forEach(b => b.onclick = () => {
     let x = a[+b.dataset.holdDetail];
 
-    popup(x.n + ' 銘柄詳細', `<p>${G[x.k][0]} ／ ${qtyText(x.q)}株</p><p>${holdingDetails(x)}</p><p>${x.v.map((v, j) => ['成長', '安定', '爆発', '財務', '還元'][j] + rankBadge(v)).join(' ')}</p>${stockChart(x)}`)
+    popup(x.n + ' 銘柄詳細', `<p>${G[x.k][0]} ／ ${qtyText(x.q)}株</p><p>${holdingDetails(x)}</p><p>${x.v.map((v, j) => ['成長', '安定', '爆発', '財務', '還元'][j] + stockRankBadge(x, j)).join(' ')}</p>${stockChart(x)}`)
   })
 }
 
@@ -7312,6 +7570,8 @@ function titleAction(page) {
 
         debugMonth = d.debugMonth || {};
 
+        debugInvestorRise = +d.debugInvestorRise || 0;
+
         tileCheckpoint = d.tileCheckpoint || null;
 
         monthCheckpoint = d.monthCheckpoint || null;
@@ -8353,7 +8613,7 @@ titleHome();
   b.onclick = () => {
     if (document.querySelector('dialog[open]')) return;
 
-    d.innerHTML = `<h2 tabindex="-1" autofocus style="outline:none">DEBUG MODE</h2><p id="dbgState"></p><p>次のサイコロ・到着マス</p><select id="dbgDice">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n || '通常'}</option>`).join('')}</select><select id="dbgTile"><option value="">通常</option>${['売買', '上昇', '下落', '特殊', '勉強'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select><p><label>全称号獲得モード：<select id="dbgTitles"><option value="off">OFF</option><option value="on">ON</option></select></label></p><p>次月セクター環境 <select id="dbgSector">${G.map((g, k) => `<option value="${k}">${g[0]}</option>`).join('')}</select><button data-act="windUp">追い風</button><button data-act="windDown">逆風</button><button data-act="windEnd">終了</button><button data-act="windCancel">予約取消</button></p><p>次月ハッキング強制判定 <select onchange="hackDebug=[this.value]"><option value="">通常</option><option value="rumor">噂</option><option value="safe">被害なし</option><option value="defend">防衛成功</option><option value="loss10">10%喪失</option><option value="loss25">25%喪失</option><option value="loss50">50%喪失</option><option value="loss100">100%喪失</option></select></p><p><button data-act="items">全アイテムを入手</button></p><p><button data-act="cash">現金 +$100,000</button> <button data-act="skills">能力値100</button></p><p><button data-act="god">神イベントを今すぐ発生</button> <button data-act="end">今すぐ終了</button></p><p><button data-act="reset">神イベント発生履歴リセット</button></p><p><button data-act="rally">クリスマスラリーを今すぐ発生</button></p><p><button data-act="moon">月面旅行を今すぐ発生</button></p><p><button data-act="valentine">バレンタインイベントを今すぐ発生</button></p><p><label>登場キャラクター <select id="dbgValentine"><option value="random">ランダム</option><option value="IREN">IRENちゃん</option><option value="NBIS">NBISさん</option><option value="CRWV">CRWVちゃん</option><option value="IREG">IREG様</option></select></label></p><p><button data-act="moonReset">月面旅行発生履歴リセット</button></p><hr><p>次月の通常処理で強制発生（再押下で取消）</p>${Object.entries(debugMonthLabels).map(([k, v]) => `<p><button data-act="reserve:${k}">${debugMonth[k] === turn + 1 ? '予約済：' : '次月：'}${v}</button></p>`).join('')}<p><small>ラリーは11月に予約。スクイーズは次月に通常の対象銘柄がある場合のみ発生。</small></p><p><button data-act="close">閉じる</button></p><small>操作はプレイ中・サイコロ待機時のみ。通常版とは別セーブ。</small>`;
+    d.innerHTML = `<h2 tabindex="-1" autofocus style="outline:none">DEBUG MODE</h2><p id="dbgState"></p><p>次のサイコロ・到着マス</p><select id="dbgDice">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n || '通常'}</option>`).join('')}</select><select id="dbgTile"><option value="">通常</option>${['売買', '上昇', '下落', '特殊', '勉強'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select><p><label>全称号獲得モード：<select id="dbgTitles"><option value="off">OFF</option><option value="on">ON</option></select></label></p><p>次月セクター環境 <select id="dbgSector">${G.map((g, k) => `<option value="${k}">${g[0]}</option>`).join('')}</select><button data-act="windUp">追い風</button><button data-act="windDown">逆風</button><button data-act="windEnd">終了</button><button data-act="windCancel">予約取消</button></p><p>次月ハッキング強制判定 <select onchange="hackDebug=[this.value]"><option value="">通常</option><option value="rumor">噂</option><option value="safe">被害なし</option><option value="defend">防衛成功</option><option value="loss10">10%喪失</option><option value="loss25">25%喪失</option><option value="loss50">50%喪失</option><option value="loss100">100%喪失</option></select></p><p><button data-act="items">全アイテムを入手</button></p><p><button data-act="cash">現金 +$100,000</button> <button data-act="skills">能力値100</button></p><p><button data-act="god">神イベントを今すぐ発生</button> <button data-act="end">今すぐ終了</button></p><p><button data-act="reset">神イベント発生履歴リセット</button></p><p><button data-act="rally">クリスマスラリーを今すぐ発生</button></p><p><button data-act="moon">月面旅行を今すぐ発生</button></p><p><button data-act="valentine">バレンタインイベントを今すぐ発生</button></p><p><label>登場キャラクター <select id="dbgValentine"><option value="random">ランダム</option><option value="IREN">IRENちゃん</option><option value="NBIS">NBISさん</option><option value="CRWV">CRWVちゃん</option><option value="IREG">IREG様</option></select></label></p><p><button data-act="moonReset">月面旅行発生履歴リセット</button></p><p><label>インベスターデイ上昇量 <select id="dbgInvestorRise"><option value="0">通常抽選</option><option value="1">1ランク上昇</option><option value="2">2ランク上昇</option><option value="3">3ランク上昇</option></select></label></p><hr><p>次月の通常処理で強制発生（再押下で取消）</p>${Object.entries(debugMonthLabels).map(([k, v]) => `<p><button data-act="reserve:${k}">${debugMonth[k] === turn + 1 ? '予約済：' : '次月：'}${v}</button></p>`).join('')}<p><small>ラリーは11月に予約。スクイーズは次月に通常の対象銘柄がある場合のみ発生。</small></p><p><button data-act="close">閉じる</button></p><small>操作はプレイ中・サイコロ待機時のみ。通常版とは別セーブ。</small>`;
 
     d.querySelector('#dbgTitles').value = debugTitleMode ? 'on' : 'off';
 
@@ -8364,6 +8624,9 @@ titleHome();
     const state = d.querySelector('#dbgState');
 
     state.textContent = typeof turn === 'number' ? `月: ${turn} / 神: ${god.months}ヶ月 / 発生済: ${god.used} / 月面: ${moon.active ? moon.index + "/18" : moon.used ? "発生済" : "未発生"}` : 'ゲーム開始前';
+
+    const investorRise = d.querySelector('#dbgInvestorRise');
+    if (investorRise) investorRise.value = String(debugInvestorRise || 0);
 
     d.showModal();
 
@@ -8428,6 +8691,8 @@ titleHome();
     }
 
     if (a.startsWith('reserve:')) {
+      debugInvestorRise = Number(d.querySelector('#dbgInvestorRise')?.value || 0);
+
       debugReserve(a.slice(8));
 
       d.close();
