@@ -2175,22 +2175,22 @@ function investorFinish(d, view) {
 
 /* 企業クイズ：監査済CSVの修正後の列を使用。Noは固定ID。 */
 const QUIZ_QUESTIONS = [
-{"id":1,"sector":"半導体","ticker":"NVDA","question":"1999年に登場した初代GeForceは？","options":["GeForce 256","GeForce 2","RIVA TNT2","GeForce 3"],"correct":0,"answer":"GeForce 256","explanation":"NVIDIAが1999年に発売した初代GeForceはGeForce 256です。"},
-{"id":2,"sector":"半導体","ticker":"NVDA","question":"1995年発売の初期のマルチメディアプロセッサは？","options":["TNT2","NV10","RIVA 128","NV1"],"correct":3,"answer":"NV1","explanation":"NV1はNVIDIAが1995年に発売した初期のマルチメディアプロセッサです。"},
+{"id":1,"sector":"半導体","ticker":"NVDA","question":"NVIDIAが1999年に発売した初代GeForceは？","options":["GeForce 256","GeForce 2","RIVA TNT2","GeForce 3"],"correct":0,"answer":"GeForce 256","explanation":"NVIDIAが1999年に発売した初代GeForceはGeForce 256です。"},
+{"id":2,"sector":"半導体","ticker":"NVDA","question":"NVIDIAが1995年に発売した初期のマルチメディアプロセッサは？","options":["TNT2","NV10","RIVA 128","NV1"],"correct":3,"answer":"NV1","explanation":"NV1はNVIDIAが1995年に発売した初期のマルチメディアプロセッサです。"},
 {"id":3,"sector":"半導体","ticker":"TSM","question":"TSMCの創業者は？","options":["パット・ゲルシンガー","リサ・スー","ジェンスン・フアン","モリス・チャン"],"correct":3,"answer":"モリス・チャン","explanation":"TSMCを創業したのはモリス・チャンです。"},
 {"id":4,"sector":"半導体","ticker":"TSM","question":"TSMCが創業した年は？","options":["1977年","1997年","2007年","1987年"],"correct":3,"answer":"1987年","explanation":"TSMCは1987年に創業しました。"},
 {"id":5,"sector":"半導体","ticker":"AVGO","question":"現在のBroadcomの前身Avagoが2016年に買収した企業は？","options":["Altera","ATI","旧Broadcom","Xilinx"],"correct":2,"answer":"旧Broadcom","explanation":"Avagoは2016年に旧Broadcomを買収し、現在のBroadcomにつながりました。"},
-{"id":6,"sector":"半導体","ticker":"AVGO","question":"2023年に買収を完了した仮想化ソフト企業は？","options":["Red Hat","Citrix","VMware","Splunk"],"correct":2,"answer":"VMware","explanation":"Broadcomは2023年に仮想化ソフト企業VMwareの買収を完了しました。"},
-{"id":7,"sector":"半導体","ticker":"AMD","question":"2006年に買収したGPUメーカーは？","options":["3dfx","ATI","NVIDIA","Matrox"],"correct":1,"answer":"ATI","explanation":"AMDは2006年にGPUメーカーのATIを買収しました。"},
-{"id":8,"sector":"半導体","ticker":"AMD","question":"サーバー向けCPUのブランドは？","options":["EPYC","Xeon","Snapdragon","Core"],"correct":0,"answer":"EPYC","explanation":"EPYCはAMDのサーバー向けCPUブランドです。"},
-{"id":9,"sector":"半導体","ticker":"INTC","question":"1971年に発表したマイクロプロセッサは？","options":["Pentium","80286","8086","4004"],"correct":3,"answer":"4004","explanation":"4004はIntelが1971年に発表したマイクロプロセッサです。"},
+{"id":6,"sector":"半導体","ticker":"AVGO","question":"Broadcomが2023年に買収を完了した仮想化ソフトウェア企業は？","options":["Red Hat","Citrix","VMware","Splunk"],"correct":2,"answer":"VMware","explanation":"Broadcomは2023年に仮想化ソフト企業VMwareの買収を完了しました。"},
+{"id":7,"sector":"半導体","ticker":"AMD","question":"AMDが2006年に買収したGPUメーカーは？","options":["3dfx","ATI","NVIDIA","Matrox"],"correct":1,"answer":"ATI","explanation":"AMDは2006年にGPUメーカーのATIを買収しました。"},
+{"id":8,"sector":"半導体","ticker":"AMD","question":"AMDのサーバー向けCPUのブランドは？","options":["EPYC","Xeon","Snapdragon","Core"],"correct":0,"answer":"EPYC","explanation":"EPYCはAMDのサーバー向けCPUブランドです。"},
+{"id":9,"sector":"半導体","ticker":"INTC","question":"Intelが1971年に発表したマイクロプロセッサは？","options":["Pentium","80286","8086","4004"],"correct":3,"answer":"4004","explanation":"4004はIntelが1971年に発表したマイクロプロセッサです。"},
 {"id":10,"sector":"半導体","ticker":"INTC","question":"Intelの創業者の一人でムーアの法則で知られる人物は？","options":["ロバート・メトカーフ","ゴードン・ムーア","スティーブ・ウォズニアック","ジャック・キルビー"],"correct":1,"answer":"ゴードン・ムーア","explanation":"ムーアの法則で知られるゴードン・ムーアはIntelの共同創業者です。"},
 {"id":11,"sector":"ネオクラウド","ticker":"NBIS","question":"Nebius Groupの旧社名は？","options":["Baidu","Nokia","Yandex N.V.","Ericsson"],"correct":2,"answer":"Yandex N.V.","explanation":"Nebius Groupの旧社名はYandex N.V.です。"},
 {"id":12,"sector":"ネオクラウド","ticker":"NBIS","question":"Nebius Groupの自動運転・配送ロボット事業の名称は？","options":["Zoox","Avride","Cruise","Waymo"],"correct":1,"answer":"Avride","explanation":"AvrideはNebius Groupの自動運転・配送ロボット事業の名称です。"},
 {"id":13,"sector":"ネオクラウド","ticker":"IREN","question":"IRENの旧社名は？","options":["Infinite Energy","Iris Energy","Island Energy","Iron Energy"],"correct":1,"answer":"Iris Energy","explanation":"IRENは以前Iris Energyという社名でした。"},
-{"id":14,"sector":"ネオクラウド","ticker":"IREN","question":"Childressデータセンターがある米国の州は？","options":["アリゾナ州","テキサス州","ネバダ州","オレゴン州"],"correct":1,"answer":"テキサス州","explanation":"Childressデータセンターは米国テキサス州にあります。"},
+{"id":14,"sector":"ネオクラウド","ticker":"IREN","question":"IRENのChildressデータセンターがある米国の州は？","options":["アリゾナ州","テキサス州","ネバダ州","オレゴン州"],"correct":1,"answer":"テキサス州","explanation":"IRENのChildressデータセンターは米国テキサス州にあります。"},
 {"id":15,"sector":"ネオクラウド","ticker":"CRWV","question":"CoreWeaveが2018年に株式会社化された際の社名は？","options":["Pacific Mining Corporation","Core Mining Corporation","Crypto Cloud Corporation","Atlantic Crypto Corporation"],"correct":3,"answer":"Atlantic Crypto Corporation","explanation":"CoreWeaveの2018年の株式会社化時の正式名称はAtlantic Crypto Corporationでした。"},
-{"id":16,"sector":"ネオクラウド","ticker":"CRWV","question":"2025年のIPO公開価格は？","options":["60ドル","40ドル","30ドル","50ドル"],"correct":1,"answer":"40ドル","explanation":"CoreWeaveの2025年のIPO公開価格は1株40ドルでした。"},
+{"id":16,"sector":"ネオクラウド","ticker":"CRWV","question":"CoreWeaveの2025年のIPO公開価格は？","options":["60ドル","40ドル","30ドル","50ドル"],"correct":1,"answer":"40ドル","explanation":"CoreWeaveの2025年のIPO公開価格は1株40ドルでした。"},
 {"id":17,"sector":"ネオクラウド","ticker":"HUT","question":"Hut 8と2023年に経営統合した企業は？","options":["US Bitcoin Corp","Bitdeer","CleanSpark","Bitfarms"],"correct":0,"answer":"US Bitcoin Corp","explanation":"Hut 8は2023年にUS Bitcoin Corpと経営統合しました。"},
 {"id":18,"sector":"ネオクラウド","ticker":"HUT","question":"Hut 8という名前の由来は？","options":["ドイツの研究所","米国の宇宙基地","英国の暗号解読施設","カナダの水力発電所"],"correct":2,"answer":"英国の暗号解読施設","explanation":"Hut 8という社名は英国の暗号解読施設に由来します。"},
 {"id":19,"sector":"ネオクラウド","ticker":"BTDR","question":"Bitdeer創業者ジハン・ウーが共同創業した企業は？","options":["Circle","Kraken","Bitmain","Coinbase"],"correct":2,"answer":"Bitmain","explanation":"Bitdeer創業者のジハン・ウーはBitmainの共同創業者でもあります。"},
@@ -2199,7 +2199,7 @@ const QUIZ_QUESTIONS = [
 {"id":22,"sector":"大型テック","ticker":"MSFT","question":"Microsoftが2016年に買収したビジネスSNSは？","options":["Slack","LinkedIn","Pinterest","Reddit"],"correct":1,"answer":"LinkedIn","explanation":"Microsoftは2016年にビジネスSNSのLinkedInを買収しました。"},
 {"id":23,"sector":"大型テック","ticker":"GOOGL","question":"Googleの検索エンジンの初期の名称は？","options":["AltaVista","WebCrawler","Excite","BackRub"],"correct":3,"answer":"BackRub","explanation":"Googleの検索エンジンは初期にはBackRubと呼ばれていました。"},
 {"id":24,"sector":"大型テック","ticker":"GOOGL","question":"Googleが2006年に買収した動画サービスは？","options":["YouTube","Dailymotion","Twitch","Vimeo"],"correct":0,"answer":"YouTube","explanation":"Googleは2006年に動画サービスYouTubeを買収しました。"},
-{"id":25,"sector":"大型テック","ticker":"AAPL","question":"1984年に発表したGUI搭載パソコンの名称は？","options":["Apple I","Power Mac G3","iMac","Macintosh"],"correct":3,"answer":"Macintosh","explanation":"MacintoshはAppleが1984年に発表したGUI搭載パソコンです。"},
+{"id":25,"sector":"大型テック","ticker":"AAPL","question":"Appleが1984年に発表したGUI搭載パソコンの名称は？","options":["Apple I","Power Mac G3","iMac","Macintosh"],"correct":3,"answer":"Macintosh","explanation":"MacintoshはAppleが1984年に発表したGUI搭載パソコンです。"},
 {"id":26,"sector":"大型テック","ticker":"AAPL","question":"Appleの共同創業者でApple Iの設計を担った人物は？","options":["スティーブ・ウォズニアック","ラリー・ペイジ","ポール・アレン","ビル・ゲイツ"],"correct":0,"answer":"スティーブ・ウォズニアック","explanation":"Appleの共同創業者スティーブ・ウォズニアックはApple Iの設計を担いました。"},
 {"id":27,"sector":"大型テック","ticker":"AMZN","question":"Amazonの設立時の社名は？","options":["BookMall","Blue River","Relentless","Cadabra"],"correct":3,"answer":"Cadabra","explanation":"Amazonの設立時の社名はCadabraでした。"},
 {"id":28,"sector":"大型テック","ticker":"AMZN","question":"Amazonで最初に販売された本のテーマは？","options":["宇宙旅行","人工知能・認知科学","料理","株式投資"],"correct":1,"answer":"人工知能・認知科学","explanation":"Amazonで最初に販売された本は人工知能・認知科学をテーマとしたものでした。"},
@@ -2213,18 +2213,18 @@ const QUIZ_QUESTIONS = [
 {"id":36,"sector":"ソフトウェア","ticker":"APP","question":"AppLovinの広告収益化プラットフォームの名称は？","options":["Audience Network","MAX","Unity Ads","AdSense"],"correct":1,"answer":"MAX","explanation":"MAXはAppLovinの広告収益化プラットフォームです。"},
 {"id":37,"sector":"ソフトウェア","ticker":"DDOG","question":"Datadogの共同創業者の一人は？","options":["アレックス・カープ","オリヴィエ・ポメル","マーク・ベニオフ","フランク・スルートマン"],"correct":1,"answer":"オリヴィエ・ポメル","explanation":"オリヴィエ・ポメルはDatadogの共同創業者の一人です。"},
 {"id":38,"sector":"ソフトウェア","ticker":"DDOG","question":"DatadogのDogStatsDは何を扱う仕組み？","options":["画像生成","動画圧縮","メトリクスなどの収集","暗号通貨決済"],"correct":2,"answer":"メトリクスなどの収集","explanation":"DogStatsDはメトリクスなどを収集するための仕組みです。"},
-{"id":39,"sector":"ソフトウェア","ticker":"SOUN","question":"SoundHoundが展開する音声AIプラットフォームは？","options":["Dialogflow","SiriKit","Houndify","Alexa Skills Kit"],"correct":2,"answer":"Houndify","explanation":"HoundifyはSoundHoundが展開する音声AIプラットフォームです。"},
+{"id":39,"sector":"ソフトウェア","ticker":"SOUN","question":"SoundHoundが開発者向けに提供する音声AIプラットフォームの名称は？","options":["Dialogflow","SiriKit","Houndify","Alexa Skills Kit"],"correct":2,"answer":"Houndify","explanation":"HoundifyはSoundHoundが開発者向けに提供する音声AIプラットフォームです。"},
 {"id":40,"sector":"ソフトウェア","ticker":"SOUN","question":"SoundHoundの初期の消費者向けサービスで扱ったものは？","options":["翻訳書籍","楽曲の認識","動画編集","地図検索"],"correct":1,"answer":"楽曲の認識","explanation":"SoundHoundの初期の消費者向けサービスは楽曲の認識を扱っていました。"},
-{"id":41,"sector":"宇宙","ticker":"RKLB","question":"Electronロケットが初めて打ち上げられた国は？","options":["アメリカ","オーストラリア","カナダ","ニュージーランド"],"correct":3,"answer":"ニュージーランド","explanation":"Electronロケットの初打ち上げはニュージーランドで行われました。"},
-{"id":42,"sector":"宇宙","ticker":"RKLB","question":"Electron初打ち上げのミッション名は？","options":["First Step","It's a Test","To the Moon","Hello Space"],"correct":1,"answer":"It's a Test","explanation":"Electronの初打ち上げミッションはIt's a Testと呼ばれました。"},
-{"id":43,"sector":"宇宙","ticker":"ASTS","question":"2022年に打ち上げた実証衛星の名称は？","options":["Starlink 3","Landsat 9","OneWeb 3","BlueWalker 3"],"correct":3,"answer":"BlueWalker 3","explanation":"AST SpaceMobileは2022年に実証衛星BlueWalker 3を打ち上げました。"},
-{"id":44,"sector":"宇宙","ticker":"ASTS","question":"BlueWalker 3が通信実証の対象とした端末は？","options":["無線LANルーターのみ","一般的なスマートフォン","専用衛星電話のみ","固定電話のみ"],"correct":1,"answer":"一般的なスマートフォン","explanation":"BlueWalker 3は一般的なスマートフォンを対象に通信実証を行いました。"},
+{"id":41,"sector":"宇宙","ticker":"RKLB","question":"Rocket LabのElectronロケットが初めて打ち上げられた国は？","options":["アメリカ","オーストラリア","カナダ","ニュージーランド"],"correct":3,"answer":"ニュージーランド","explanation":"Electronロケットの初打ち上げはニュージーランドで行われました。"},
+{"id":42,"sector":"宇宙","ticker":"RKLB","question":"Rocket LabのElectronロケットの初打ち上げミッションの名称は？","options":["First Step","It's a Test","To the Moon","Hello Space"],"correct":1,"answer":"It's a Test","explanation":"Electronの初打ち上げミッションはIt's a Testと呼ばれました。"},
+{"id":43,"sector":"宇宙","ticker":"ASTS","question":"AST SpaceMobileが2022年に打ち上げた実証衛星の名称は？","options":["Starlink 3","Landsat 9","OneWeb 3","BlueWalker 3"],"correct":3,"answer":"BlueWalker 3","explanation":"AST SpaceMobileは2022年に実証衛星BlueWalker 3を打ち上げました。"},
+{"id":44,"sector":"宇宙","ticker":"ASTS","question":"AST SpaceMobileのBlueWalker 3が通信実証の対象とした端末は？","options":["無線LANルーターのみ","一般的なスマートフォン","専用衛星電話のみ","固定電話のみ"],"correct":1,"answer":"一般的なスマートフォン","explanation":"BlueWalker 3は一般的なスマートフォンを対象に通信実証を行いました。"},
 {"id":45,"sector":"宇宙","ticker":"PL","question":"Planet Labsの小型地球観測衛星の名称は？","options":["Dragon","Starship","BlueWalker","Dove"],"correct":3,"answer":"Dove","explanation":"DoveはPlanet Labsの小型地球観測衛星の名称です。"},
 {"id":46,"sector":"宇宙","ticker":"PL","question":"Planet Labsの共同創業者たちが勤務していた米国の宇宙機関は？","options":["NOAA","FDA","SEC","NASA"],"correct":3,"answer":"NASA","explanation":"Planet Labsの共同創業者たちは米国の宇宙機関NASAに勤務していました。"},
 {"id":47,"sector":"宇宙","ticker":"RDW","question":"Redwireが2020年に買収した宇宙製造企業は？","options":["Rocket Lab","Planet Labs","Made In Space","Intuitive Machines"],"correct":2,"answer":"Made In Space","explanation":"Redwireは2020年に宇宙製造企業Made In Spaceを買収しました。"},
-{"id":48,"sector":"宇宙","ticker":"RDW","question":"Made In Spaceが国際宇宙ステーションで実証した技術は？","options":["光ファイバー敷設","風力発電","3Dプリンティング","海底掘削"],"correct":2,"answer":"3Dプリンティング","explanation":"Made In Spaceは国際宇宙ステーションで3Dプリンティング技術を実証しました。"},
-{"id":49,"sector":"宇宙","ticker":"LUNR","question":"2024年に月面へ到達した着陸機の愛称は？","options":["Peregrine","Orion","Odysseus","Viking"],"correct":2,"answer":"Odysseus","explanation":"Odysseusは2024年に月面へ到達した着陸機の愛称です。"},
-{"id":50,"sector":"宇宙","ticker":"LUNR","question":"2024年のIM-1ミッションで使用した着陸機の系列名は？","options":["Falcon 9","Crew Dragon","Nova-C","Electron"],"correct":2,"answer":"Nova-C","explanation":"2024年のIM-1ミッションにはNova-C系列の月着陸機が使用されました。"},
+{"id":48,"sector":"宇宙","ticker":"RDW","question":"Redwireが買収したMade In Spaceが国際宇宙ステーションで実証した技術は？","options":["光ファイバー敷設","風力発電","3Dプリンティング","海底掘削"],"correct":2,"answer":"3Dプリンティング","explanation":"Made In Spaceは国際宇宙ステーションで3Dプリンティング技術を実証しました。"},
+{"id":49,"sector":"宇宙","ticker":"LUNR","question":"Intuitive Machinesが2024年に月面着陸させた着陸機の愛称は？","options":["Peregrine","Orion","Odysseus","Viking"],"correct":2,"answer":"Odysseus","explanation":"OdysseusはIntuitive Machinesが2024年のIM-1ミッションで月面に着陸させた着陸機の愛称です。"},
+{"id":50,"sector":"宇宙","ticker":"LUNR","question":"Intuitive Machinesが2024年のIM-1ミッションで使用した月着陸機の系列名は？","options":["Falcon 9","Crew Dragon","Nova-C","Electron"],"correct":2,"answer":"Nova-C","explanation":"Intuitive Machinesは2024年のIM-1ミッションでNova-C系列の月着陸機を使用しました。"},
 {"id":51,"sector":"仮想通貨","ticker":"COIN","question":"Coinbaseの共同創業者の一人は？","options":["ジャック・ドーシー","ブライアン・アームストロング","マイケル・セイラー","ジハン・ウー"],"correct":1,"answer":"ブライアン・アームストロング","explanation":"ブライアン・アームストロングはCoinbaseの共同創業者の一人です。"},
 {"id":52,"sector":"仮想通貨","ticker":"COIN","question":"Coinbaseが2021年にNASDAQへ上場した方法は？","options":["従来型IPO","株式交換","直接上場","SPAC合併"],"correct":2,"answer":"直接上場","explanation":"Coinbaseは2021年に直接上場という方法でNASDAQへ上場しました。"},
 {"id":53,"sector":"仮想通貨","ticker":"HOOD","question":"Robinhoodの共同創業者の一人は？","options":["ラリー・フィンク","ブライアン・アームストロング","ケン・グリフィン","ヴラッド・テネフ"],"correct":3,"answer":"ヴラッド・テネフ","explanation":"ヴラッド・テネフはRobinhoodの共同創業者の一人です。"},
@@ -2232,7 +2232,7 @@ const QUIZ_QUESTIONS = [
 {"id":55,"sector":"仮想通貨","ticker":"CRCL","question":"Circleが発行する代表的なドル連動ステーブルコインは？","options":["DAI","USDC","USDT","PYUSD"],"correct":1,"answer":"USDC","explanation":"USDCはCircleが発行する代表的な米ドル連動ステーブルコインです。"},
 {"id":56,"sector":"仮想通貨","ticker":"CRCL","question":"Circleが2018年にCoinbaseと共同で立ち上げたコンソーシアムは？","options":["Hyperledger","Centre","OpenAI","Linux Foundation"],"correct":1,"answer":"Centre","explanation":"Circleは2018年にCoinbaseと共同でCentreを立ち上げました。"},
 {"id":57,"sector":"仮想通貨","ticker":"MSTR","question":"MicroStrategyが初めてビットコイン購入を発表した年は？","options":["2020年","2018年","2017年","2022年"],"correct":0,"answer":"2020年","explanation":"MicroStrategyが初めてビットコイン購入を発表したのは2020年です。"},
-{"id":58,"sector":"仮想通貨","ticker":"MSTR","question":"2020年8月発表の最初のビットコイン購入金額は？","options":["2億5000万ドル","1億ドル","5000万ドル","5億ドル"],"correct":0,"answer":"2億5000万ドル","explanation":"MicroStrategyが2020年8月に発表した最初のビットコイン購入額は2億5000万ドルでした。"},
+{"id":58,"sector":"仮想通貨","ticker":"MSTR","question":"MicroStrategyが2020年8月に発表した最初のビットコイン購入金額は？","options":["2億5000万ドル","1億ドル","5000万ドル","5億ドル"],"correct":0,"answer":"2億5000万ドル","explanation":"MicroStrategyが2020年8月に発表した最初のビットコイン購入額は2億5000万ドルでした。"},
 {"id":59,"sector":"仮想通貨","ticker":"MARA","question":"Marathon Digital Holdingsになる前の社名は？","options":["Marathon Cloud Group","Marathon Energy Group","Marathon Patent Group","Marathon Capital Markets"],"correct":2,"answer":"Marathon Patent Group","explanation":"Marathon Digital Holdingsの前の社名はMarathon Patent Groupでした。"},
 {"id":60,"sector":"仮想通貨","ticker":"MARA","question":"MARAが2024年に社名を変更する以前の社名は？","options":["Marathon Petroleum","Marathon Oil","Marathon Digital Holdings","Marathon Asset Management"],"correct":2,"answer":"Marathon Digital Holdings","explanation":"MARAが2024年に社名を変更する以前はMarathon Digital Holdingsという名称でした。"},
 {"id":61,"sector":"エネルギー","ticker":"XOM","question":"ExxonとMobilが合併した年は？","options":["1999年","2005年","1995年","1989年"],"correct":0,"answer":"1999年","explanation":"ExxonとMobilは1999年に合併しました。"},
@@ -2240,15 +2240,15 @@ const QUIZ_QUESTIONS = [
 {"id":63,"sector":"エネルギー","ticker":"CVX","question":"Chevronが2001年に合併した石油会社は？","options":["BP","Texaco","Mobil","Shell"],"correct":1,"answer":"Texaco","explanation":"Chevronは2001年に石油会社Texacoと合併しました。"},
 {"id":64,"sector":"エネルギー","ticker":"CVX","question":"1984年にChevron Corporationへ改称した企業の当時の社名は？","options":["Standard Oil of New York","Standard Oil Company of California","Standard Oil of Ohio","Standard Oil of New Jersey"],"correct":1,"answer":"Standard Oil Company of California","explanation":"Standard Oil Company of Californiaは1984年にChevron Corporationへ改称しました。"},
 {"id":65,"sector":"エネルギー","ticker":"COP","question":"ConocoPhillipsが誕生した合併の年は？","options":["1992年","2002年","2012年","1999年"],"correct":1,"answer":"2002年","explanation":"ConocoPhillipsは2002年の合併によって誕生しました。"},
-{"id":66,"sector":"エネルギー","ticker":"COP","question":"2012年に分離した下流事業の会社は？","options":["Marathon Oil","Occidental","Valero","Phillips 66"],"correct":3,"answer":"Phillips 66","explanation":"Phillips 66は2012年にConocoPhillipsから分離した下流事業の会社です。"},
+{"id":66,"sector":"エネルギー","ticker":"COP","question":"ConocoPhillipsが2012年に分離した下流事業の会社は？","options":["Marathon Oil","Occidental","Valero","Phillips 66"],"correct":3,"answer":"Phillips 66","explanation":"Phillips 66は2012年にConocoPhillipsから分離した下流事業の会社です。"},
 {"id":67,"sector":"エネルギー","ticker":"SLB","question":"2022年にSLBへとブランドを変更する前の名称は？","options":["Weatherford","Schlumberger","Baker Hughes","Halliburton"],"correct":1,"answer":"Schlumberger","explanation":"Schlumbergerは2022年にSLBへとブランドを変更しました。"},
-{"id":68,"sector":"エネルギー","ticker":"SLB","question":"Schlumberger創業者の兄弟が開発した石油探査技術は？","options":["電気検層","衛星測位","地熱発電","海水淡水化"],"correct":0,"answer":"電気検層","explanation":"Schlumberger兄弟が開発した電気検層では地層の電気抵抗を測定します。"},
+{"id":68,"sector":"エネルギー","ticker":"SLB","question":"Schlumbergerを創業した兄弟が開発した石油探査技術は？","options":["電気検層","衛星測位","地熱発電","海水淡水化"],"correct":0,"answer":"電気検層","explanation":"Schlumberger兄弟が開発した電気検層では地層の電気抵抗を測定します。"},
 {"id":69,"sector":"エネルギー","ticker":"KMI","question":"Kinder Morganの主要インフラは？","options":["パイプライン","原子炉","太陽光パネル","洋上風車"],"correct":0,"answer":"パイプライン","explanation":"パイプラインの運営はKinder Morganの主要事業です。"},
 {"id":70,"sector":"エネルギー","ticker":"KMI","question":"Kinder Morganの共同創業者の一人は？","options":["ジョン・ヘス","ティルマン・ファーティッタ","リチャード・キンダー","リー・レイモンド"],"correct":2,"answer":"リチャード・キンダー","explanation":"リチャード・キンダーは1997年に設立されたKinder Morganの共同創業者です。"},
 {"id":71,"sector":"金融","ticker":"BRK.B","question":"バークシャー・ハサウェイの前身の主な事業は？","options":["銀行業","保険業","繊維業","鉄道業"],"correct":2,"answer":"繊維業","explanation":"バークシャー・ハサウェイの前身は主に繊維業を営んでいました。"},
 {"id":72,"sector":"金融","ticker":"BRK.B","question":"バークシャー傘下の自動車保険会社は？","options":["GEICO","Allstate","State Farm","Progressive"],"correct":0,"answer":"GEICO","explanation":"GEICOはバークシャー・ハサウェイ傘下の自動車保険会社です。"},
 {"id":73,"sector":"金融","ticker":"JPM","question":"2008年にJPMorgan Chaseが買収した証券会社は？","options":["Morgan Stanley","Lehman Brothers","Bear Stearns","Merrill Lynch"],"correct":2,"answer":"Bear Stearns","explanation":"JPMorgan Chaseは2008年に証券会社Bear Stearnsを買収しました。"},
-{"id":74,"sector":"金融","ticker":"JPM","question":"2000年にChase Manhattanと合併した企業は？","options":["J.P. Morgan & Co.","Goldman Sachs","Wells Fargo","Citigroup"],"correct":0,"answer":"J.P. Morgan & Co.","explanation":"Chase Manhattanは2000年にJ.P. Morgan & Co.と合併しました。"},
+{"id":74,"sector":"金融","ticker":"JPM","question":"現在のJPMorgan Chaseの成立につながった2000年の合併で、Chase Manhattanの相手企業は？","options":["J.P. Morgan & Co.","Goldman Sachs","Wells Fargo","Citigroup"],"correct":0,"answer":"J.P. Morgan & Co.","explanation":"Chase Manhattanは2000年にJ.P. Morgan & Co.と合併しました。"},
 {"id":75,"sector":"金融","ticker":"V","question":"Visaの前身となったカードの名称は？","options":["MoneyCard","Universal Card","AmericanCard","BankAmericard"],"correct":3,"answer":"BankAmericard","explanation":"BankAmericardはVisaの前身となったカードです。"},
 {"id":76,"sector":"金融","ticker":"V","question":"Visaが株式を新規公開した年は？","options":["2005年","1998年","2008年","2002年"],"correct":2,"answer":"2008年","explanation":"Visaが株式を新規公開したのは2008年です。"},
 {"id":77,"sector":"金融","ticker":"GS","question":"Goldman Sachsが創業した年は？","options":["1969年","1939年","1909年","1869年"],"correct":3,"answer":"1869年","explanation":"Goldman Sachsは1869年に創業しました。"},
@@ -2256,7 +2256,7 @@ const QUIZ_QUESTIONS = [
 {"id":79,"sector":"金融","ticker":"BLK","question":"BlackRockが展開するETFブランドは？","options":["iShares","SPDR","Invesco","Vanguard"],"correct":0,"answer":"iShares","explanation":"iSharesはBlackRockが展開するETFブランドです。"},
 {"id":80,"sector":"金融","ticker":"BLK","question":"BlackRockの投資リスク管理基盤の名称は？","options":["FactSet","Aladdin","Gotham","Bloomberg Terminal"],"correct":1,"answer":"Aladdin","explanation":"AladdinはBlackRockの投資リスク管理基盤です。"},
 {"id":81,"sector":"不動産","ticker":"PLD","question":"Prologisが主に扱う不動産は？","options":["ホテル","映画館","物流施設","病院"],"correct":2,"answer":"物流施設","explanation":"Prologisが主に扱う不動産は物流施設です。"},
-{"id":82,"sector":"不動産","ticker":"PLD","question":"2011年に旧ProLogisと合併した企業は？","options":["Simon Property","AMB Property","Vornado Realty","Equity Residential"],"correct":1,"answer":"AMB Property","explanation":"2011年に旧ProLogisとAMB Propertyが合併しました。"},
+{"id":82,"sector":"不動産","ticker":"PLD","question":"現在のPrologisの成立につながった2011年の合併で、旧ProLogisの相手企業は？","options":["Simon Property","AMB Property","Vornado Realty","Equity Residential"],"correct":1,"answer":"AMB Property","explanation":"2011年に旧ProLogisとAMB Propertyが合併しました。"},
 {"id":83,"sector":"不動産","ticker":"AMT","question":"2021年末のAmerican Towerの中心的な保有・運営資産は？","options":["ショッピングモール","通信塔","高級ホテル","物流倉庫"],"correct":1,"answer":"通信塔","explanation":"2021年末のAmerican Towerの資産ポートフォリオの中心は通信塔でした。"},
 {"id":84,"sector":"不動産","ticker":"AMT","question":"American Towerが2021年に買収したデータセンター企業は？","options":["Digital Realty","QTS","CoreSite","Equinix"],"correct":2,"answer":"CoreSite","explanation":"American Towerは2021年12月にCoreSiteの買収を完了しました。"},
 {"id":85,"sector":"不動産","ticker":"O","question":"Realty Incomeが最初に取得した物件のテナントは？","options":["スターバックス","ケンタッキー","タコベル","マクドナルド"],"correct":2,"answer":"タコベル","explanation":"Realty Incomeが最初に取得した物件のテナントはタコベルでした。"},
@@ -2282,11 +2282,11 @@ const QUIZ_QUESTIONS = [
 {"id":105,"sector":"ヘルスケア","ticker":"ISRG","question":"Intuitive Surgicalの代表的な手術支援ロボットは？","options":["Michelangelo","da Vinci","Galileo","Newton"],"correct":1,"answer":"da Vinci","explanation":"da VinciはIntuitive Surgicalの代表的な手術支援システムです。"},
 {"id":106,"sector":"ヘルスケア","ticker":"ISRG","question":"Intuitive Surgicalが創業した年は？","options":["1985年","2005年","2015年","1995年"],"correct":3,"answer":"1995年","explanation":"Intuitive Surgicalの事業の始まりは1995年です。"},
 {"id":107,"sector":"ヘルスケア","ticker":"JNJ","question":"Johnson & Johnsonを創業したJohnson兄弟は何人？","options":["2人","4人","3人","5人"],"correct":2,"answer":"3人","explanation":"Robert Wood、James Wood、Edward MeadのJohnson兄弟3人が創業しました。"},
-{"id":108,"sector":"ヘルスケア","ticker":"JNJ","question":"2023年に分離した一般消費者向けヘルスケア企業は？","options":["Haleon","Organon","Viatris","Kenvue"],"correct":3,"answer":"Kenvue","explanation":"Johnson & Johnsonは2023年にKenvueの分離を完了しました。"},
-{"id":109,"sector":"ヘルスケア","ticker":"PFE","question":"Pfizer創業初期に成功した薬は何のための薬？","options":["寄生虫駆除薬","解熱剤","咳止め薬","睡眠薬"],"correct":0,"answer":"寄生虫駆除薬","explanation":"Pfizerが創業初期に成功した薬は寄生虫駆除薬です。"},
+{"id":108,"sector":"ヘルスケア","ticker":"JNJ","question":"Johnson & Johnsonが2023年に分離した一般消費者向けヘルスケア企業は？","options":["Haleon","Organon","Viatris","Kenvue"],"correct":3,"answer":"Kenvue","explanation":"Johnson & Johnsonは2023年にKenvueの分離を完了しました。"},
+{"id":109,"sector":"ヘルスケア","ticker":"PFE","question":"Pfizerが創業初期に成功を収めた医薬品の用途は？","options":["寄生虫駆除薬","解熱剤","咳止め薬","睡眠薬"],"correct":0,"answer":"寄生虫駆除薬","explanation":"Pfizerが創業初期に成功した薬は寄生虫駆除薬です。"},
 {"id":110,"sector":"ヘルスケア","ticker":"PFE","question":"Pfizerが2000年に合併した企業は？","options":["Warner-Lambert","Allergan","Baxalta","Celgene"],"correct":0,"answer":"Warner-Lambert","explanation":"Pfizerは2000年にWarner-Lambertと合併しました。"},
 {"id":111,"sector":"量子コンピューター","ticker":"IONQ","question":"IonQが創業時から採用してきた量子計算方式は？","options":["光量子","イオントラップ","超伝導","シリコンスピン"],"correct":1,"answer":"イオントラップ","explanation":"IonQは創業時からイオントラップ方式を採用してきました。"},
-{"id":112,"sector":"量子コンピューター","ticker":"IONQ","question":"IonQの共同創業者の一人は？","options":["クリストファー・モンロー","ジェフ・ベゾス","ドワン・ジョンソン","チャド・リゲッティ"],"correct":0,"answer":"クリストファー・モンロー","explanation":"クリストファー・モンローはIonQの共同創業者の一人です。"},
+{"id":112,"sector":"量子コンピューター","ticker":"IONQ","question":"IonQの共同創業者の一人は？","options":["クリストファー・モンロー","ジェフ・ベゾス","ピーター・ショア","チャド・リゲッティ"],"correct":0,"answer":"クリストファー・モンロー","explanation":"クリストファー・モンローはIonQの共同創業者の一人です。"},
 {"id":113,"sector":"量子コンピューター","ticker":"RGTI","question":"Rigettiが開発する量子コンピューターの方式は？","options":["中性原子","超伝導","イオントラップ","光量子"],"correct":1,"answer":"超伝導","explanation":"Rigettiは超伝導方式の量子コンピューターを開発しています。"},
 {"id":114,"sector":"量子コンピューター","ticker":"RGTI","question":"Rigettiの量子プロセッサの名称の一つは？","options":["Ankaa","Sycamore","Hummingbird","Eagle"],"correct":0,"answer":"Ankaa","explanation":"AnkaaはRigettiの量子プロセッサの名称の一つです。"},
 {"id":115,"sector":"量子コンピューター","ticker":"LAES","question":"SEALSQの量子時代に向けた主要技術分野は？","options":["量子アニーリング","耐量子暗号","量子望遠鏡","核融合"],"correct":1,"answer":"耐量子暗号","explanation":"耐量子暗号はSEALSQの量子時代に向けた主要技術分野です。"},
@@ -2308,8 +2308,8 @@ const QUIZ_QUESTIONS = [
 {"id":131,"sector":"サイバーセキュリティ","ticker":"CRWD","question":"CrowdStrikeのセキュリティ基盤の名称は？","options":["Falcon","Prisma","FortiGate","Singularity"],"correct":0,"answer":"Falcon","explanation":"FalconはCrowdStrikeのサイバーセキュリティ基盤です。"},
 {"id":132,"sector":"サイバーセキュリティ","ticker":"CRWD","question":"CrowdStrikeの共同創業者の一人は？","options":["ジョージ・カーツ","ケン・シー","ニール・ズーク","ジェイ・チャウドリー"],"correct":0,"answer":"ジョージ・カーツ","explanation":"ジョージ・カーツはCrowdStrikeの共同創業者です。"},
 {"id":133,"sector":"サイバーセキュリティ","ticker":"PANW","question":"Palo Alto Networksの創業者は？","options":["ケン・シー","ジョージ・カーツ","ラリー・エリソン","ニール・ズーク"],"correct":3,"answer":"ニール・ズーク","explanation":"ニール・ズークはPalo Alto Networksの創業者です。"},
-{"id":134,"sector":"サイバーセキュリティ","ticker":"PANW","question":"2025年にCortex Cloudへと進化したクラウドセキュリティ製品の名称は？","options":["FortiGuard","Falcon","Zscaler Internet Access","Prisma Cloud"],"correct":3,"answer":"Prisma Cloud","explanation":"Prisma Cloudは2025年にCortex Cloudへと進化したクラウドセキュリティ製品です。"},
-{"id":135,"sector":"サイバーセキュリティ","ticker":"FTNT","question":"共同創業者Ken XieとMichael Xieの関係は？","options":["親子","大学の同級生","いとこ","兄弟"],"correct":3,"answer":"兄弟","explanation":"Fortinetの共同創業者Ken XieとMichael Xieは兄弟です。"},
+{"id":134,"sector":"サイバーセキュリティ","ticker":"PANW","question":"Palo Alto Networksのクラウドセキュリティ製品で、2025年にCortex Cloudへと進化した製品の名称は？","options":["FortiGuard","Falcon","Zscaler Internet Access","Prisma Cloud"],"correct":3,"answer":"Prisma Cloud","explanation":"Prisma Cloudは2025年にCortex Cloudへと進化したクラウドセキュリティ製品です。"},
+{"id":135,"sector":"サイバーセキュリティ","ticker":"FTNT","question":"Fortinetの共同創業者であるKen XieとMichael Xieの関係は？","options":["親子","大学の同級生","いとこ","兄弟"],"correct":3,"answer":"兄弟","explanation":"Fortinetの共同創業者Ken XieとMichael Xieは兄弟です。"},
 {"id":136,"sector":"サイバーセキュリティ","ticker":"FTNT","question":"Ken XieがFortinet以前に創業した企業は？","options":["FireEye","McAfee","NetScreen","Symantec"],"correct":2,"answer":"NetScreen","explanation":"Ken XieはFortinet以前にNetScreenを創業しました。"},
 {"id":137,"sector":"サイバーセキュリティ","ticker":"ZS","question":"Zscalerの創業者は？","options":["ケン・シー","ジョージ・カーツ","ニール・ズーク","ジェイ・チャウドリー"],"correct":3,"answer":"ジェイ・チャウドリー","explanation":"ジェイ・チャウドリーはZscalerの創業者です。"},
 {"id":138,"sector":"サイバーセキュリティ","ticker":"ZS","question":"ZscalerのZPAが主に提供するものは？","options":["動画配信","オンライン決済","プライベートアプリへの安全なアクセス","画像認識"],"correct":2,"answer":"プライベートアプリへの安全なアクセス","explanation":"ZPAはプライベートアプリへの安全なアクセスを提供するサービスです。"},
@@ -2317,19 +2317,19 @@ const QUIZ_QUESTIONS = [
 {"id":140,"sector":"サイバーセキュリティ","ticker":"S","question":"SentinelOneが2021年に上場した取引所は？","options":["ロンドン証券取引所","東京証券取引所","NYSE","NASDAQ"],"correct":2,"answer":"NYSE","explanation":"SentinelOneは2021年にNYSE（ニューヨーク証券取引所）へ上場しました。"},
 {"id":141,"sector":"防衛","ticker":"LMT","question":"Lockheedと合併して1995年にLockheed Martinを作った企業は？","options":["Boeing","Martin Marietta","General Dynamics","Raytheon"],"correct":1,"answer":"Martin Marietta","explanation":"LockheedとMartin Mariettaは1995年3月に統合し、Lockheed Martinとなりました。"},
 {"id":142,"sector":"防衛","ticker":"LMT","question":"Lockheedの民間航空機L-1011の愛称は？","options":["TriStar","Superjet","Jumbo Jet","Dreamliner"],"correct":0,"answer":"TriStar","explanation":"TriStarはLockheedの民間航空機L-1011の愛称です。"},
-{"id":143,"sector":"防衛","ticker":"RTX","question":"2020年に航空宇宙事業をRaytheonと統合した企業は？","options":["Boeing","United Technologies","Northrop Grumman","General Electric"],"correct":1,"answer":"United Technologies","explanation":"2020年4月、United Technologiesの航空宇宙事業とRaytheonが統合しました。"},
+{"id":143,"sector":"防衛","ticker":"RTX","question":"現在のRTXの成立につながった2020年の統合で、Raytheonと航空宇宙事業を統合した企業は？","options":["Boeing","United Technologies","Northrop Grumman","General Electric"],"correct":1,"answer":"United Technologies","explanation":"2020年4月、United Technologiesの航空宇宙事業とRaytheonが統合しました。"},
 {"id":144,"sector":"防衛","ticker":"RTX","question":"RTX傘下の航空機エンジン企業は？","options":["Rolls-Royce","Pratt & Whitney","CFM International","Safran"],"correct":1,"answer":"Pratt & Whitney","explanation":"Pratt & WhitneyはRTX傘下の航空機エンジン企業です。"},
 {"id":145,"sector":"防衛","ticker":"NOC","question":"Northropが1994年に買収した企業は？","options":["Martin Marietta","Rockwell","McDonnell Douglas","Grumman"],"correct":3,"answer":"Grumman","explanation":"Northropは1994年にGrummanを買収し改名しました。"},
-{"id":146,"sector":"防衛","ticker":"NOC","question":"GrummanがNASAのアポロ計画で製造したものは？","options":["月着陸船","宇宙服","サターンVの第1段","月面車"],"correct":0,"answer":"月着陸船","explanation":"GrummanはNASAのアポロ計画の月着陸船を設計・製造しました。"},
+{"id":146,"sector":"防衛","ticker":"NOC","question":"Northrop Grummanの前身の一つであるGrummanがNASAのアポロ計画で製造したものは？","options":["月着陸船","宇宙服","サターンVの第1段","月面車"],"correct":0,"answer":"月着陸船","explanation":"GrummanはNASAのアポロ計画の月着陸船を設計・製造しました。"},
 {"id":147,"sector":"防衛","ticker":"GD","question":"General Dynamics傘下のビジネスジェット企業は？","options":["Gulfstream","Bombardier","Dassault","Embraer"],"correct":0,"answer":"Gulfstream","explanation":"GulfstreamはGeneral Dynamics傘下のビジネスジェット企業です。"},
 {"id":148,"sector":"防衛","ticker":"GD","question":"General Dynamics傘下で造船を担う企業の一つは？","options":["Mitsubishi Heavy Industries","Newport News Shipbuilding","Fincantieri","Bath Iron Works"],"correct":3,"answer":"Bath Iron Works","explanation":"Bath Iron WorksはGeneral Dynamics傘下で造船を担う企業の一つです。"},
 {"id":149,"sector":"防衛","ticker":"AVAV","question":"AeroVironmentの創業者は？","options":["ポール・マクレディ","イゴール・シコルスキー","ケリー・ジョンソン","バート・ルータン"],"correct":0,"answer":"ポール・マクレディ","explanation":"ポール・マクレディはAeroVironmentの創業者です。"},
-{"id":150,"sector":"防衛","ticker":"AVAV","question":"創業者が設計に携わり1977年にクレーマー賞を受賞した人力飛行機は？","options":["Gossamer Condor","Wright Flyer","Spirit of St. Louis","Solar Impulse"],"correct":0,"answer":"Gossamer Condor","explanation":"Gossamer Condorはポール・マクレディが設計に携わった人力飛行機で、1977年にクレーマー賞を受賞しました。"},
+{"id":150,"sector":"防衛","ticker":"AVAV","question":"AeroVironmentの創業者が設計に携わり、1977年にクレーマー賞を受賞した人力飛行機は？","options":["Gossamer Condor","Wright Flyer","Spirit of St. Louis","Solar Impulse"],"correct":0,"answer":"Gossamer Condor","explanation":"Gossamer Condorはポール・マクレディが設計に携わった人力飛行機で、1977年にクレーマー賞を受賞しました。"},
 {"id":151,"sector":"メモリ・ストレージ","ticker":"MU","question":"Micronが創業した場所は？","options":["大学の研究室","歯科医院の地下室","自動車修理工場","農場の倉庫"],"correct":1,"answer":"歯科医院の地下室","explanation":"Micronは歯科医院の地下室で創業しました。"},
 {"id":152,"sector":"メモリ・ストレージ","ticker":"MU","question":"Micronが創業した米国の州は？","options":["オレゴン州","カリフォルニア州","テキサス州","アイダホ州"],"correct":3,"answer":"アイダホ州","explanation":"Micronの創業地は米国アイダホ州です。"},
 {"id":153,"sector":"メモリ・ストレージ","ticker":"SNDK","question":"SanDiskの創業時の社名は？","options":["StarDisk","SmartDisk","SeaDisk","SunDisk"],"correct":3,"answer":"SunDisk","explanation":"SanDiskは1988年にSunDisk Corporationとして設立され、1995年に改名しました。"},
 {"id":154,"sector":"メモリ・ストレージ","ticker":"SNDK","question":"SanDiskが2016年に買収された相手は？","options":["Western Digital","Intel","Micron","Seagate"],"correct":0,"answer":"Western Digital","explanation":"Western Digitalは2016年5月にSanDiskの買収を完了しました。"},
-{"id":155,"sector":"メモリ・ストレージ","ticker":"SKHY","question":"2001年にHynix Semiconductorへ改名する前の社名は？","options":["LG Electronics","Hyundai Electronics","Daewoo Electronics","Samsung Electronics"],"correct":1,"answer":"Hyundai Electronics","explanation":"Hyundai Electronicsは2001年にHynix Semiconductorへと改名しました。"},
+{"id":155,"sector":"メモリ・ストレージ","ticker":"SKHY","question":"現在のSK hynixが2001年にHynix Semiconductorへ改名する前の社名は？","options":["LG Electronics","Hyundai Electronics","Daewoo Electronics","Samsung Electronics"],"correct":1,"answer":"Hyundai Electronics","explanation":"Hyundai Electronicsは2001年にHynix Semiconductorへと改名しました。"},
 {"id":156,"sector":"メモリ・ストレージ","ticker":"SKHY","question":"SK hynixが買収したIntelのNAND事業から生まれた企業は？","options":["Kingston","SanDisk","Kioxia","Solidigm"],"correct":3,"answer":"Solidigm","explanation":"SolidigmはSK hynixによるIntelのNAND事業買収の第1段階が完了した2021年12月に発足しました。"},
 {"id":157,"sector":"メモリ・ストレージ","ticker":"STX","question":"Seagateが1980年に発売した5.25インチHDDは？","options":["ST-506","IBM 350","DiskOnKey","Zip Drive"],"correct":0,"answer":"ST-506","explanation":"ST-506はSeagateが1980年に発売した5.25インチHDDです。"},
 {"id":158,"sector":"メモリ・ストレージ","ticker":"STX","question":"Seagateが2006年に買収したHDDメーカーは？","options":["Quantum Computing Inc.","SanDisk","Hitachi GST","Maxtor"],"correct":3,"answer":"Maxtor","explanation":"Seagateは2006年5月にHDDメーカーMaxtorを買収しました。"},
@@ -2337,10 +2337,10 @@ const QUIZ_QUESTIONS = [
 {"id":160,"sector":"メモリ・ストレージ","ticker":"WDC","question":"Western Digitalが2012年に日立から買収したHDD事業は一般に何と呼ばれていた？","options":["HGST","Quantum","Fujitsu Storage","Maxtor"],"correct":0,"answer":"HGST","explanation":"Western Digitalは2012年3月にHGSTのHDD事業を買収しました。取引時の法人名はViviti Technologiesです。"},
 {"id":161,"sector":"光通信","ticker":"MRVL","question":"Marvellが2021年に買収した光通信関連企業は？","options":["Xilinx","Altera","Mellanox","Inphi"],"correct":3,"answer":"Inphi","explanation":"Marvellは2021年4月に光通信関連企業Inphiの買収を完了しました。"},
 {"id":162,"sector":"光通信","ticker":"MRVL","question":"Marvellが2018年に買収した半導体企業は？","options":["Cavium","Broadcom","Qualcomm","NVIDIA"],"correct":0,"answer":"Cavium","explanation":"Marvellは2018年に半導体企業Caviumを買収しました。"},
-{"id":163,"sector":"光通信","ticker":"LITE","question":"Lumentumが2015年に分離した企業は？","options":["JDS Uniphase","Ciena","Coherent","Broadcom"],"correct":0,"answer":"JDS Uniphase","explanation":"Lumentumは2015年8月にJDS Uniphaseから独立しました。"},
+{"id":163,"sector":"光通信","ticker":"LITE","question":"Lumentumが2015年に分離・独立した際の親会社は？","options":["JDS Uniphase","Ciena","Coherent","Broadcom"],"correct":0,"answer":"JDS Uniphase","explanation":"Lumentumは2015年8月にJDS Uniphaseから独立しました。"},
 {"id":164,"sector":"光通信","ticker":"LITE","question":"Lumentumが2018年に買収した光通信企業は？","options":["Oclaro","Inphi","Mellanox","Finisar"],"correct":0,"answer":"Oclaro","explanation":"Lumentumは2018年12月に光通信企業Oclaroの買収を完了しました。"},
-{"id":165,"sector":"光通信","ticker":"COHR","question":"2022年に旧Coherentを買収した会社は？","options":["Ciena","Lumentum","II-VI","Corning"],"correct":2,"answer":"II-VI","explanation":"2022年に旧Coherentを買収した企業はII-VIです。"},
-{"id":166,"sector":"光通信","ticker":"COHR","question":"II-VIという旧社名の由来は？","options":["設立月と日","最初の株価","創業者の人数","周期表の元素の族"],"correct":3,"answer":"周期表の元素の族","explanation":"II-VIという旧社名は周期表の元素の族に由来しています。"},
+{"id":165,"sector":"光通信","ticker":"COHR","question":"現在のCoherentの成立につながった2022年の買収で、旧Coherentを買収した会社は？","options":["Ciena","Lumentum","II-VI","Corning"],"correct":2,"answer":"II-VI","explanation":"2022年に旧Coherentを買収した企業はII-VIです。"},
+{"id":166,"sector":"光通信","ticker":"COHR","question":"現在のCoherentの旧社名II-VIの由来は？","options":["設立月と日","最初の株価","創業者の人数","周期表の元素の族"],"correct":3,"answer":"周期表の元素の族","explanation":"現在のCoherentの旧社名II-VIは、周期表の元素の族に由来しています。"},
 {"id":167,"sector":"光通信","ticker":"AAOI","question":"Applied Optoelectronicsが手掛ける光通信製品は？","options":["DRAM","光トランシーバー","磁気テープ","液晶テレビ"],"correct":1,"answer":"光トランシーバー","explanation":"Applied Optoelectronicsはデータセンター向けなどの光トランシーバーを製造しています。"},
 {"id":168,"sector":"光通信","ticker":"AAOI","question":"Applied Optoelectronicsが創業した年は？","options":["2017年","1997年","1987年","2007年"],"correct":1,"answer":"1997年","explanation":"Applied Optoelectronicsは1997年にテキサス州で設立されました。"},
 {"id":169,"sector":"光通信","ticker":"POET","question":"POET Technologiesの独自光集積基盤の名称は？","options":["EyeQ","EPYC","Optical Interposer","DogStatsD"],"correct":2,"answer":"Optical Interposer","explanation":"Optical InterposerはPOET Technologiesの独自光集積基盤です。"},
@@ -2353,7 +2353,7 @@ const QUIZ_QUESTIONS = [
 {"id":176,"sector":"バイオテック","ticker":"HIMS","question":"Hims & Hersが2021年に上場した方法は？","options":["SPAC合併","直接上場","株式分割","従来型IPO"],"correct":0,"answer":"SPAC合併","explanation":"Hims & Hersは2021年1月にSPACのOaktree Acquisition Corp.と合併して上場しました。"},
 {"id":177,"sector":"バイオテック","ticker":"RXRX","question":"Recursionが創薬に活用する代表的なデータは？","options":["気象レーダー","株価時系列","地震波データ","細胞画像などの表現型データ"],"correct":3,"answer":"細胞画像などの表現型データ","explanation":"Recursionは細胞画像などの表現型データと機械学習を創薬に活用しています。"},
 {"id":178,"sector":"バイオテック","ticker":"RXRX","question":"Recursionの創業年は？","options":["2023年","2018年","2013年","2003年"],"correct":2,"answer":"2013年","explanation":"Recursionは2013年11月に設立されました。"},
-{"id":179,"sector":"バイオテック","ticker":"CRSP","question":"Vertexと共同開発した遺伝子編集治療薬が2023年に初承認された国は？","options":["アメリカ","イギリス","スイス","ドイツ"],"correct":1,"answer":"イギリス","explanation":"VertexとCRISPR Therapeuticsが共同開発した遺伝子編集治療薬は2023年にイギリスで初承認されました。"},
+{"id":179,"sector":"バイオテック","ticker":"CRSP","question":"CRISPR TherapeuticsとVertexが共同開発した遺伝子編集治療薬が2023年に世界で初めて承認された国は？","options":["アメリカ","イギリス","スイス","ドイツ"],"correct":1,"answer":"イギリス","explanation":"VertexとCRISPR Therapeuticsが共同開発した遺伝子編集治療薬は2023年にイギリスで初承認されました。"},
 {"id":180,"sector":"バイオテック","ticker":"CRSP","question":"CRISPR Therapeuticsの共同創業者でノーベル化学賞を受賞した人物は？","options":["カリコー・カタリン","エマニュエル・シャルパンティエ","山中伸弥","ジェニファー・ダウドナ"],"correct":1,"answer":"エマニュエル・シャルパンティエ","explanation":"エマニュエル・シャルパンティエはCRISPR Therapeuticsの共同創業者で、ノーベル化学賞を受賞しました。"},
 {"id":181,"sector":"ソフトウェア（IPO）","ticker":"ANT","question":"Anthropicが開発した生成AIの名称は？","options":["Grok","Copilot","Claude","Gemini"],"correct":2,"answer":"Claude","explanation":"ClaudeはAnthropicが開発した生成AIの名称です。"},
 {"id":182,"sector":"ソフトウェア（IPO）","ticker":"ANT","question":"Anthropicが創業した年は？","options":["2011年","2024年","2016年","2021年"],"correct":3,"answer":"2021年","explanation":"Anthropicは2021年に創業しました。"},
@@ -2367,7 +2367,7 @@ const QUIZ_REWARDS = ['journal','textbook','chart','coin','report','prophecy','s
 const QUIZ_BY_ID = new Map(QUIZ_QUESTIONS.map(q => [q.id,q]));
 const QUIZ_INTRO = ['投資家の皆さん、クイズチャレンジのお時間です！あなたの知識が試される時ですよ。','これから3問クイズを出題します。見事全問正解できれば、素敵な賞品をプレゼントしますので頑張ってくださいね！'];
 const QUIZ_PROMPTS = ['それでは、第1問です！','続いて、第2問です！','さあ、運命の最終問題です！'];
-const QUIZ_SUCCESS = ['正解です！幸先の良いスタートですね。','お見事です！賞品まであと一歩ですね。','大正解です！おめでとうございます！見事、全問正解を達成しました！'];
+const QUIZ_SUCCESS = ['正解です！幸先の良いスタートですね。','お見事です！賞品まであと一歩ですね。','大正解です！'];
 const QUIZ_FAILURE = '残念、不正解です……。今回のチャレンジはここまでです。';
 let quizUsed = [];
 function quizRemaining() { const seen = new Set(quizUsed); return QUIZ_QUESTIONS.filter(q => !seen.has(q.id)); }
@@ -2440,7 +2440,7 @@ function showQuiz(view) {
   if(view.step==='intro'){
     QUIZ_INTRO.forEach(t=>quizText(body,'p',t));next=()=>quizNextQuestion(view,'intro');
   } else if(view.step==='reward'){
-    quizText(body,'p',QUIZ_SUCCESS[2]);quizText(body,'p','それでは、こちらの賞品をお受け取りください。');
+    quizText(body,'p','おめでとうございます！見事、全問正解を達成しました！');quizText(body,'p','それでは、こちらの賞品をお受け取りください。');
     if(view.reward){quizText(body,'b',ITEM_DEFS[view.reward].name+'を手に入れた！','quizReward');quizText(body,'p',ITEM_DEFS[view.reward].desc);}
     next=()=>quizFinish(view);
   } else {
@@ -9668,4 +9668,21 @@ dialog[autofocus]:focus{outline:none}
 #eventWindow.initialPortfolio:not(.compactTrade) #tradeActions button[data-mode="buy"]{width:100%;flex:1 1 100%}
 
 #eventWindow.initialPortfolio:not(.compactTrade) #eventOK{margin:8px 0 0}
+
+/* 個別銘柄ニュース専用：結果カードとタップ案内を同一画面に収める。セクター・勉強・売買画面には適用しない。 */
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld){box-sizing:border-box;padding:clamp(8px,2.4vw,14px);max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));margin-block:auto;inset-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventTitle{margin:4px 0 6px;line-height:1.25;overflow-wrap:anywhere}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventRows{max-height:none;overflow:visible}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX{margin:0 0 6px;padding:6px;overflow:visible}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX .artReveal{margin:0 auto 5px;width:fit-content;max-width:100%}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX .eventArt{width:auto;max-width:100%;height:auto;max-height:min(27dvh,240px);aspect-ratio:16/9;object-fit:contain;margin:0 auto}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX strong{display:block;line-height:1.3;overflow-wrap:anywhere}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventRows p{margin:4px 0;line-height:1.35;overflow-wrap:anywhere}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .sectorHeld{grid-template-columns:minmax(0,1fr)}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .sectorHeld article{padding:5px 7px;overflow-wrap:anywhere}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventImpact{margin:6px 0;line-height:1.3;overflow-wrap:anywhere}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventOK{margin:4px 0 0}
+#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld).tapContinue::after{margin-top:6px}
+@media(max-height:550px){#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld){font-size:15px;padding:8px}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX .eventArt{max-height:19dvh}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventTitle{font-size:clamp(18px,5vw,24px)}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventType{font-size:15px}}
+@media(max-height:450px){#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld){font-size:13px;padding:7px}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX .eventArt{max-height:14dvh}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .specialFX{padding:4px}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .sectorHeld article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;padding:4px}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .sectorHeld article b{font-size:18px}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) .sectorHeld article small{grid-column:1/-1}#eventWindow:not(.sectorCompact):has(#eventRows > .specialFX + .sectorHeld) #eventTitle{margin:3px 0 4px}}
 </style>
