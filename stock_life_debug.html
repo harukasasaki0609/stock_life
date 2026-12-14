@@ -1729,7 +1729,7 @@ function specialVisual(includeImpact = true) {
   if (!r) return '';
 
   let icons = { rocket: '🚀　🔴', ai: '◈　AGI　◈', squeeze: '↗　↗　🚀', dc: '▥ ▥ ▥ ▥', gold: '✦ ★ ✦', crash: '⚠　緊急速報　⚠', coin: '＄ ＄ ＄', rise: '▁ ▃ ▅ ▇', fall: '▇ ▅ ▃ ▁' };
-  let impact = includeImpact ? `<b>イベント資産影響 ${animatedMoney(r.impact, r.impact > 0)}</b>` : '';
+  let impact = includeImpact ? `<b>イベント資産影響 ${animatedMoney(r.impact)}</b>` : '';
 
   return `<section class="specialFX ${r.effect}">${eventArt(r.up ? (r.lv >= 3 ? 3 : 1) : (r.lv >= 3 ? 4 : 2))}<strong>${r.description ? sectorNewsName(G.findIndex(g => g[0] === r.key)) : r.key}　${r.description ? `Lv.${r.lv + 1} ` : ''}${r.headline}！</strong><p${r.description ? ' class="sectorDescription"' : ''}>${r.description || (r.up ? '市場に買い注文が集まっています。' : '市場に売り注文が集まっています。')}</p>${impact}</section>`;
 }
@@ -1765,7 +1765,7 @@ function stockMoveColor(pct) {
 }
 
 function stockMoveText(pct) {
-  return (pct > 0 ? '+' : '') + pct.toFixed(1) + '%'
+  return (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct).toFixed(1) + '%'
 }
 
 function stockMoveRows(entries, emptyText = '対象銘柄なし') {
@@ -1774,7 +1774,7 @@ function stockMoveRows(entries, emptyText = '対象銘柄なし') {
   return entries.map(entry => {
     const pct = Number.isFinite(entry.pct) ? entry.pct : actualMovePct(entry.before, entry.after);
 
-    return `<article><strong>${entry.n}${sectorMark(entry.k)}</strong><b style="color:${stockMoveColor(pct)}">${stockMoveText(pct)}</b><small>${fmt(entry.before)} → ${fmt(entry.after)}</small></article>`
+    return `<article><strong>${entry.n}${sectorMark(entry.k)}</strong><b data-stock-move="${pct}" style="color:${stockMoveColor(pct)}">${stockMoveText(pct)}</b><small>${fmt(entry.before).replace(/</g, '&lt;')} → ${fmt(entry.after).replace(/</g, '&lt;')}</small></article>`
   }).join('')
 }
 
@@ -1811,10 +1811,10 @@ function buildQuarterlyEarningsView() {
     return { result, title: meta.title, text: meta.text, artKey: meta.artKey, rows, impact: rows.reduce((sum, entry) => sum + entry.impact, 0) }
   }).filter(Boolean);
 
-  return { kind: 'earnings', index: -1, groups, defenseHTML: '' }
+  return { kind: 'earnings', turn, index: -1, groups, defenseHTML: '', applied: true }
 }
 
-function startQuarterlyEarnings(view = buildQuarterlyEarningsView()) {
+function startQuarterlyEarnings(view) {
   if (!view) return monthRun('news');
 
   monthSave('display', view);
@@ -2050,7 +2050,8 @@ function landingEvent(restored = false) {
 
     $('eventRows').innerHTML = sectorRows(sectorChanged, prices);
   } else if (t === 3) {
-    const target = changed[0] ? { n: changed[0].s.n, k: changed[0].s.k, before: prices[S.indexOf(changed[0].s)], after: changed[0].s.p, pct: changed[0].p } : null;
+    const stock = S.find(x => x.n === specialResult?.key);
+    const target = stock ? { n: stock.n, k: stock.k, before: prices[S.indexOf(stock)], after: stock.p } : null;
 
     $('eventRows').innerHTML = specialVisual(false) + stockMoveSection(target ? [target] : [], '対象銘柄なし');
   }
@@ -2078,7 +2079,7 @@ function landingEvent(restored = false) {
   $('eventOK').textContent = t === 0 ? '取引を終了する' : '決定 ▼';
 
   if (t === 1 || t === 2 || t === 3) {
-    tileCheckpoint = { turn, t, k, applied: true, body: tilePack($('eventRows').innerHTML), impact: $('eventImpact').innerHTML, impactCents: diff, impactLabel: t === 3 ? '保有資産変動額：' : '総資産変動：', title: msg };
+    tileCheckpoint = { turn, t, k, applied: true, body: tilePack($('eventRows').innerHTML), impact: $('eventImpact').textContent, impactCents: diff, ...(t === 3 ? { impactLabel: '保有資産変動額：' } : {}), title: msg };
 
     autoSave();
 
@@ -2165,7 +2166,7 @@ function tileSectorView() {
 
   const impactLabel = v.impactLabel || '総資産変動：';
 
-  if (Number.isFinite(v.impactCents)) $('eventImpact').innerHTML = impactLabel + animatedMoney(v.impactCents, v.impactCents > 0); else $('eventImpact').innerHTML = moneyDisplayText(v.impact);
+  if (Number.isFinite(v.impactCents)) $('eventImpact').innerHTML = impactLabel + animatedMoney(v.impactCents, v.impactLabel ? v.impactCents > 0 : v.impactCents >= 0); else $('eventImpact').textContent = moneyDisplayText(v.impact);
 
   $('eventImpact').style.color = impactLabel === '保有資産変動額：' ? v.impactCents > 0 ? '#8de6a8' : v.impactCents < 0 ? '#ff9696' : '#d0d6dc' : '';
 
@@ -2183,6 +2184,7 @@ function tileSectorView() {
     if (!d.open) return;
 
     d.close();
+    $('eventImpact').style.color = '';
 
     tileCheckpoint = null;
 
@@ -5086,7 +5088,7 @@ function animateEventNumbers(root, delay = 0) {
   const nodes = [];
 
 
-  const pattern = ['moonStock', 'cosmoMonthly', 'itemResult'].includes(root.dataset.countKind) ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])|[+−-]?\d+(?:\.\d+)?%/g : root.id === 'dailyWindow' || root.id === 'eventWindow' ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])|[+−-]?\d+\.\d+%/g : root.classList.contains('rallyGainWindow') ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])|[+−-]?\d+\.\d+%/g : (root.dataset.countKind === 'dividend' || root.dataset.countKind === 'moonResource') ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])/g : /[+−-]?\d+\.\d+%/g;
+  const pattern = ['moonStock', 'cosmoMonthly', 'itemResult', 'earnings'].includes(root.dataset.countKind) ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])|[+−-]?\d+(?:\.\d+)?%/g : root.id === 'dailyWindow' || root.id === 'eventWindow' ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])|[+−-]?\d+\.\d+%/g : root.classList.contains('rallyGainWindow') ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])|[+−-]?\d+\.\d+%/g : (root.dataset.countKind === 'dividend' || root.dataset.countKind === 'moonResource') ? /[+−-]?(?:<\$0\.01|\$[\d,]+(?:\.\d{2})?)(?![\d,.])/g : /[+−-]?\d+\.\d+%/g;
 
 
   for (const el of root.querySelectorAll(selectors)) {
@@ -5132,11 +5134,12 @@ function animateEventNumbers(root, delay = 0) {
 
         span.className = 'eventCount';
 
-        const glow = root.dataset.countKind === 'itemResult' ? '#8de6a8' : negative ? '#ff7777' : !money && value >= 100 ? '#d899ff' : !money && value >= 50 ? '#ffd66b' : '#8de6a8';
+        const glowValue = text.parentElement.hasAttribute('data-stock-move') ? Math.abs(Number(text.parentElement.dataset.stockMove)) : value;
+        const glow = root.dataset.countKind === 'itemResult' ? '#8de6a8' : negative ? '#ff7777' : !money && glowValue >= 100 ? '#d899ff' : !money && glowValue >= 50 ? '#ffd66b' : '#8de6a8';
 
         span.style.setProperty('--countGlow', glow);
 
-        if (!negative && ((!money && value >= 100) || root.dataset.countKind === 'moonResource' || root.dataset.countKind === 'moonStock')) span.classList.add('rainbow');
+        if (!negative && ((!money && glowValue >= 100) || root.dataset.countKind === 'moonResource' || root.dataset.countKind === 'moonStock')) span.classList.add('rainbow');
 
         const decimals = money ? 2 : root.dataset.countKind === 'itemResult' ? (original.split('.')[1]?.replace('%', '').length || 0) : (original.split('.')[1]?.length ?? 1) - 1;
 
@@ -5333,7 +5336,7 @@ function popup(title, body, next) {
   } else if (d.dataset.countKind === 'moonStock') {
     animateEventNumbers(d, d.querySelector('.artReveal') ? 950 : 0)
   } else if (title.includes('定期配当金') || title === '市場ニュース' || /極秘情報は本物|まさかのガセ|ショートスクイーズ/.test(title) || isEarningsPopupTitle(title)) {
-    d.dataset.countKind = title.includes('定期配当金') ? 'dividend' : 'news';
+    d.dataset.countKind = isEarningsPopupTitle(title) ? 'earnings' : title.includes('定期配当金') ? 'dividend' : 'news';
 
     animateEventNumbers(d, d.querySelector('.artReveal') ? 950 : 0)
   }
@@ -5349,71 +5352,83 @@ function extraEvents() {
 
 /* 市場環境・大型契約・決算の月次処理 */
 function processExtraEvents() {
-  if (turn % 12 === 0 && !god.active) stopGod();
+  if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'market') return resumeMonth();
 
-  const notices = [];
+  let notices = [];
 
-  if (macro && !macro.active && macro.duration > 0 && macro.key !== 'christmasRally') {
-    macro.active = true;
+  if (macro) {
+    if (Math.random() < STOCK_LIFE_CONFIG.macroEndChance) {
+      notices.push('🌐 ' + macro.title + ' 終了');
 
-    note(macro.startTitle || macro.title + '発生');
+      macro = null
+    }
+  } else if (Math.random() < STOCK_LIFE_CONFIG.macroStartChance) {
+    let up = godActive() || Math.random() < .5;
 
-    notices.push(`<p>🌐 ${macro.title}：${macro.startText}</p>`)
+    macro = { up, title: pick(up ? ['FRB利下げ', '金融緩和', '世界経済の好景気', 'インフレ沈静化', '大規模減税'] : ['FRB利上げ', '金融引き締め', '世界同時不況', 'インフレ再燃', '貿易戦争']) };
+
+    notices.push('🌐 ' + macro.title + '：セクター別の株価変動幅補正が発生')
   }
 
-  if (macro.active && macro.duration > 0 && --macro.duration === 0) {
-    note(macro.endTitle || macro.title + '終了');
 
-    notices.push(`<p>🌐 ${macro.title}：${macro.endText}</p>`)
-  }
+  if (rumor && !isListedStock(S.find(x => x.n === rumor.n))) rumor = null;
 
   if (rumor) {
-    if (!rumor.active && rumor.delay > 0 && --rumor.delay === 0) {
-      rumor.active = true;
+    if (turn >= rumor.due) {
+      let x = S.find(x => x.n === rumor.n), r = Math.random(), success = .30 + .30 * skillProgress(skills[2]);
 
-      note('大型契約の噂');
+      if (godActive() && r >= success + .30) r = 0;
 
-      notices.push(`<p>📰 ${rumor.n}：大型契約の噂が流れている。</p>`)
-    }
+      if (r < success) {
+        change(x, rnd(15, 35));
 
-    if (rumor.active && rumor.resolveIn > 0 && --rumor.resolveIn === 0) {
-      const x = S.find(v => v.n === rumor.n);
+        notices.push(x.n + '：大型契約成立！');
 
-      if (x) {
-        const ok = rnd(0, 1) < rumorSuccessChance(x), old = x.p, r = defenseRate(x, ok ? rnd(35, 60) : -rnd(20, 35));
+        rumor = null
+      } else if (r < success + .30) {
+        rumor.due = turn + 1;
 
-        commitRoundedPrice(x, old, 1 + r / 100);
+        notices.push(x.n + '：交渉継続')
+      } else {
+        change(x, -rnd(8, 25));
 
-        recordPrice(x);
+        notices.push(x.n + '：交渉決裂');
 
-        note(ok ? `${x.n} 大型契約成立` : `${x.n} 交渉決裂`);
-
-        notices.push(`<p>📰 ${x.n}：${ok ? '大型契約成立！' : '交渉決裂'}</p>`)
+        rumor = null
       }
-
-      rumor = null;
     }
+  } else if (turn < STOCK_LIFE_CONFIG.maxTurns && (debugForce('rumor') || Math.random() < STOCK_LIFE_CONFIG.rumorChance)) {
+    let x = pick(listedStocks());
+
+    rumor = { n: x.n, due: turn + Math.floor(rnd(1, 4)) };
+
+    notices.push('📰 ' + x.n + '：大型契約を交渉中との噂')
   }
 
+
+  // Keep existing market/rumor draws and quarterly-price calculation order.
+  const marketDefense = defenseMessage();
   const earningsView = turn % 12 === 0 ? buildQuarterlyEarningsView() : null;
-  const defenseHTML = defenseMessage();
+  const earningsDefense = defenseMessage();
+  if (earningsView) earningsView.defenseHTML = earningsDefense === marketDefense ? '' : earningsDefense;
+  const defenseHTML = marketDefense + (!earningsView && earningsDefense !== marketDefense ? earningsDefense : '');
 
-  if (earningsView) earningsView.defenseHTML = defenseHTML; else if (defenseHTML) notices.push(defenseHTML);
+  render();
 
-  if (notices.length) {
-    const v = { kind: 'market', body: monthPack(notices.join('')), next: earningsView ? 'earnings' : 'news', earnings: earningsView, applied: true };
-
+  if (notices.length || defenseHTML) {
+    notices.forEach(n => note(n.replace(/<br>/g, ' ')));
+    const v = { kind: 'market', body: monthPack(notices.map(n => '<p>' + n + '</p>').join('') + defenseHTML), earnings: earningsView, applied: true };
     monthSave('display', v);
-
-    verifyMonthResult('market');
-
+    verifyMarketCheckpoint('market');
     monthMarketView(v)
-  } else if (earningsView) startQuarterlyEarnings(earningsView); else monthRun('news')
+  } else if (earningsView) startQuarterlyEarnings(earningsView);
+  else if (turn % 12 === 0) monthAdvance('news', true);
+  else monthRun('news')
 }
 
 
 function monthMarketView(v) {
-  popup('市場ニュース', monthUnpack(v.body), () => v.next === 'earnings' && v.earnings ? startQuarterlyEarnings(v.earnings) : monthAdvance('news', true))
+  popup('市場ニュース', monthUnpack(v.body), () => v.earnings ? startQuarterlyEarnings(v.earnings) : monthAdvance('news', true))
 }
 
 
@@ -6853,9 +6868,8 @@ function fixedNews(x, rate, title, text, i, next) {
   render();
 
   const show = monthCheckpoint ? (title, body) => monthPopup(title, body, title === 'ショートスクイーズ発生！' ? 'daily' : 'squeeze', true) : (title, body) => popup(title, body, () => announceTitles(collectTitles(), next));
-  const pct = actualMovePct(old, x.p), impact = (x.p - old) * x.q;
 
-  show(title, newImage(i, title) + `<p>${text}</p>${stockMoveSection([{ n: x.n, k: x.k, before: old, after: x.p, pct }])}${assetImpactLine(impact)}` + defenseMessage())
+  show(title, newImage(i, title) + `<p>${text}</p><article><div>${x.n}${sectorMark(x.k)}<br>${fmt(old)} → ${fmt(x.p)}</div><b>${rate > 0 ? '+' : ''}${((x.p / old - 1) * 100).toFixed(1)}%</b></article><p>保有資産変動：${profitLabel((x.p - old) * x.q, old * x.q)}</p>` + defenseMessage())
 }
 
 
