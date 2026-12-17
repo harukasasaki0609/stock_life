@@ -892,7 +892,7 @@ function levRedeem(x){
 }
 function levApply(x,rate,downTile=false){
   if(!isLev(x)||!isListedStock(x))return;
-  const m=levMultipliers(), r=defenseRate(x,rate*(rate>=0?m.up:m.down),downTile),old=x.p;
+  const m=levMultipliers(), r=tarotFinalRate(defenseRate(x,rate*(rate>=0?m.up:m.down),downTile)),old=x.p;
   if(r<=-100){levRedeem(x);return;}
   x.p=Math.max(1,Math.round(old*(1+r/100)));recordPrice(x);
 }
@@ -911,9 +911,9 @@ function heldStockGroups(){
   return [...new Set(held.map(x=>levBase(x)?.n))].map(n=>held.filter(x=>levBase(x)?.n===n)).filter(a=>a.length);
 }
 function directTargetMultiplier(x,m){
-  if(!isLev(x))return m;
+  if(!isLev(x))return tarotPriceActive()?1+tarotFinalRate((m-1)*100)/100:m;
   const rate=(m-1)*100, rates=levMultipliers();
-  return 1+rate*(rate>=0?rates.up:rates.down)/100;
+  return 1+tarotFinalRate(rate*(rate>=0?rates.up:rates.down))/100;
 }
 // 再上場は予定ターンに達した銘柄だけを処理する。通知の消化と価格の確定は独立。
 function levRelistStock(x){
@@ -955,7 +955,7 @@ function levDarkView(){
 }
 
 function commitRoundedPrice(stock, base, multiplier) {
-  stock.p = Math.max(STOCK_LIFE_CONFIG.minRoundedPriceCents, Math.round(base * multiplier));
+  stock.p = Math.max(STOCK_LIFE_CONFIG.minRoundedPriceCents, Math.round(base * (tarotPriceActive()?1+tarotFinalRate((multiplier-1)*100)/100:multiplier)));
 
   recordPrice(stock);
 }
@@ -1053,6 +1053,115 @@ function skillProgress(value) {
 }
 
 
+/* タロット占い：カードID・月末チェックポイント・効果期間を一体管理する。 */
+const TAROT_CARDS = [
+['0','愚者','THE FOOL','特殊','無謀な旅','全保有株式を売却し、全資金でランダムに通常銘柄の株式を購入する。',7,5,'00_fool'],
+['I','魔術師','THE MAGICIAN','A','才能の開花','ゲーム終了まで、ファンダメンタルズとテクニカルによる補正効果が1.3倍になる。',4,5.5,'01_magician'],
+['II','女教皇','THE HIGH PRIESTESS','B','叡智の導き','ゲーム終了まで、悪決算・大爆死決算の発生確率が25%減少する。',5,5,'02_high_priestess'],
+['III','女帝','THE EMPRESS','S','豊穣の祝福','全銘柄の還元力がSSになり、ゲーム終了まで配当金が5倍になる。',2,5,'03_empress'],
+['IV','皇帝','THE EMPEROR','A','強国の礎','6ヶ月間、全銘柄の株価下落を無効化する。',2.5,4.5,'04_emperor'],
+['V','法王','THE HIEROPHANT','B','知識の継承','全プレイヤーステータスが20上昇する。',5,5,'05_hierophant'],
+['VI','恋人','THE LOVERS','A','運命の出会い','好きな通常銘柄を1種類選び、総資産の20%相当の株式を獲得する。',4,5.5,'06_lovers'],
+['VII','戦車','THE CHARIOT','A','勝利への進軍','6ヶ月間、全下落マスが上昇マスに変わる。',3,4.5,'07_chariot'],
+['VIII','力','STRENGTH','A','獅子の咆哮','ゲーム終了まで、株価上昇幅が1.1倍になる。',3.5,5,'08_strength'],
+['IX','隠者','THE HERMIT','B','賢者の洞察','ゲーム終了まで、プレイヤーステータスと銘柄ステータスの低下を無効化する。',5,5,'09_hermit'],
+['X','運命の輪','WHEEL OF FORTUNE','特殊','運命の賭け','3ヶ月後、現金残高が50%の確率で2倍、50%の確率で半分になる。',6,5,'10_wheel_of_fortune'],
+['XI','正義','JUSTICE','特殊','均衡の天秤','全保有銘柄の評価額が均等になるように保有株数を調整する。',7,5,'11_justice'],
+['XII','吊るされた男','THE HANGED MAN','C','忍耐の時','6ヶ月間、株式の購入・売却が一切できなくなる。',9,4.5,'12_hanged_man'],
+['XIII','死神','DEATH','D','衰退の始まり','全銘柄の全ステータスが2ランク低下する。',4,2,'13_death'],
+['XIV','節制','TEMPERANCE','B','穏やかな恵み','ゲーム終了まで、毎月配当金を受け取れるようになる。',4,4,'14_temperance'],
+['XV','悪魔','THE DEVIL','D','悪魔の呪縛','6ヶ月間、全銘柄の株価上昇を無効化する。',3,1.5,'15_devil'],
+['XVI','塔','THE TOWER','D','破滅の塔','全保有銘柄の株価が75%下落する。',3,1.5,'16_tower'],
+['XVII','星','THE STAR','S','天運の導き','ラックが最大値になり、ゲーム終了までラックによる補正効果が2倍になる。',3,7,'17_star'],
+['XVIII','月','THE MOON','C','幻惑の月','6ヶ月間、ラックによる補正効果が逆効果になる。',11,5.5,'18_moon'],
+['XIX','太陽','THE SUN','SS','栄光の太陽','全保有銘柄の株価が300%上昇する。',2,5,'19_sun'],
+['XX','審判','JUDGEMENT','B','復活の聖鐘','発動中の全マイナス効果を解除し、全保有銘柄の含み損を解消する。低下したプレイヤーステータスと銘柄ステータスを初期値まで回復する。',6,6,'20_judgement'],
+['XXI','世界','THE WORLD','SS','完全なる世界','全プレイヤーステータスが最大値になり、全銘柄の全ステータスがSSになる。ゲーム終了まで、株価上昇幅が2倍になる。',1,3,'21_world']
+].map(([num,name,en,rank,effect,desc,normal,special,file],id)=>Object.freeze({id,num,name,en,rank,effect,desc,normal,special,file,kind:rank==='特殊'?'special':['C','D'].includes(rank)?'bad':'good'}));
+const TAROT_TIMED=[4,7,12,15,18], TAROT_PERMANENT=[1,2,3,8,9,14,17,21];
+const TAROT_PATH='assets/tarot/';
+function tarotDebugOptions(debugReturn,forced){return {debugReturn:!!debugReturn,forced:forced??null};}
+function tarotForcedCard(v){return v.forced??null;}
+function tarotDebugReturn(v){return !!v.debugReturn;}
+function tarotDebugValid(v,a){return v?.kind!=='tarot'||v.forced==null||Number.isInteger(v.forced)&&!!TAROT_CARDS[v.forced];}
+const tarotTradeMessage='「忍耐の時」の効果により、株式の購入・売却はできません。';
+function newTarot(initial=null){return {normalAccepted:false,normalRefused:false,specialAccepted:false,specialRefused:false,encounters:0,card:null,cardTurn:null,checked:0,effects:[],wheel:null,initial:initial?initial.slice():null,ipoRanks:{},pendingTitles:[],expired:[],moonTurn:null};}
+let tarot=newTarot();
+function tarotActive(id,t=turn){return tarot.effects.some(e=>e.id===id&&t>=e.start&&(e.end===null||t<e.end));}
+function tarotTradeLocked(){return tarotActive(12);}
+function tarotPriceActive(){return [4,8,15,21].some(id=>tarotActive(id));}
+function tarotFinalRate(r){if(r<0&&tarotActive(4)||r>0&&tarotActive(15))return 0;if(r>0){if(tarotActive(21))return r*2;if(tarotActive(8))return r*1.1;}return r;}
+function tarotLuckFactor(){return tarotActive(18)?-1:tarotActive(17)?2:1;}
+function tarotSkill(i){const p=skillProgress(skills[i]);return i===2?p*tarotLuckFactor():p*(tarotActive(1)?1.3:1);}
+function tarotWeights(w){return w.map(v=>Math.max(0,v));}
+function tarotEarningsWeights(f){let w=STOCK_LIFE_CONFIG.earningsWeights(f);if(tarotActive(1))w=tarotWeights(w);if(tarotActive(2)){w=w.slice();let moved=(w[3]+w[4])*.25;w[3]*=.75;w[4]*=.75;w[2]+=moved;}return w;}
+function tarotProbabilities(special,luck,t=turn){const key=special?'special':'normal',p=skillProgress(luck),delta={SS:1,S:2,A:2,B:0,'特殊':0,C:-3,D:-2},sum={};for(const c of TAROT_CARDS)sum[c.rank]=(sum[c.rank]||0)+c[key];const w=TAROT_CARDS.map(c=>c.id===10&&t>33?0:c[key]*(1+delta[c.rank]*p/sum[c.rank]));const total=w.reduce((a,b)=>a+b,0);return w.map(v=>v/total);}
+function tarotEligibility(t=turn){if(t<1||t>35||moon.active||tarot.moonTurn===t||tarot.card!==null||tarot.normalAccepted||tarot.specialAccepted||tarot.specialRefused||tarot.encounters>=2)return null;const special=S.some(x=>x.n==='PLTR'&&x.q>=1);return special?'special':tarot.normalRefused?null:'normal';}
+function tarotTitle(name){if(!earned.some(x=>x.name===name)){const x={name,turn};earned.push(x);tarot.pendingTitles.push(x);}}
+function tarotSyncRanks(){for(const x of S.filter(isLev)){const b=levBase(x);if(b)x.v=b.v.slice();}}
+function tarotRanks(fn){for(const x of ordinaryStocks())x.v=x.v.map((v,i)=>fn(v,i,x.n));for(const [n,s] of Object.entries(ipoSpecs))if(!S.some(x=>x.n===n))tarot.ipoRanks[n]=(tarot.ipoRanks[n]||s.v).map((v,i)=>fn(v,i,n));tarotSyncRanks();}
+function tarotSetEffect(id){if(!TAROT_TIMED.includes(id)&&!TAROT_PERMANENT.includes(id))return;tarot.effects=tarot.effects.filter(e=>e.id!==id);tarot.effects.push({id,start:turn+1,end:TAROT_TIMED.includes(id)?turn+7:null});}
+function tarotEffectRows(){const rows=tarot.effects.filter(e=>e.end===null||e.end>turn).map(e=>({id:e.id,label:e.end===null?'ゲーム終了まで':'残り'+(e.end-Math.max(turn,e.start))+'ヶ月',future:turn<e.start}));if(tarot.wheel&&!tarot.wheel.done)rows.push({id:10,label:'発動まで残り'+Math.max(0,tarot.wheel.due-turn)+'ヶ月'});return rows;}
+function tarotEffectsHTML(){return tarotEffectRows().map(e=>`<p>${TAROT_CARDS[e.id].effect}：${e.label}${e.future?'（翌月から）':''}<br><small>${TAROT_CARDS[e.id].desc}</small></p>`).join('')||'<p>発動中のタロット効果はありません。</p>';}
+function tarotRenderEffects(){for(const e of tarotEffectRows()){const b=document.createElement('button');b.className=TAROT_CARDS[e.id].kind==='bad'?'bad':'good';b.textContent=TAROT_CARDS[e.id].effect+'　'+e.label+(e.future?'（翌月から）':'');b.onclick=()=>popup(TAROT_CARDS[e.id].effect,'<p>'+TAROT_CARDS[e.id].desc+'</p><p>'+e.label+'</p>');$('environmentBanner').append(b);}}
+function tarotExpire(next){const e=tarot.effects.find(e=>e.end!==null&&e.end<=turn);if(!e)return false;tarot.effects=tarot.effects.filter(x=>x!==e);tarot.expired.push(e.id);autoSave();tarotExpiryView(next);return true;}
+function tarotExpiryView(next){if(!tarot.expired.length){next();return;}const id=tarot.expired[0];popup('タロット占い','<p>「'+TAROT_CARDS[id].effect+'」の効果が終了しました。</p>',()=>{tarot.expired.shift();autoSave();tarotExpiryView(next);});}
+function tarotTrade(x,buy,q,ledger,reason){if(q<=0)return;executeTrade(x,buy,q,ledger);trades[0].reason=reason;}
+function tarotFool(){const ledger={cash:BigInt(cash)};for(const x of S.filter(x=>x.q>0))tarotTrade(x,false,x.q,ledger,'愚者');const pool=ordinaryStocks().filter(x=>isListedStock(x)&&BigInt(x.p)<=ledger.cash);const count=Math.min(pool.length,1+Math.floor(Math.random()*10));const chosen=[];for(let i=0;i<count;i++)chosen.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);const weights=chosen.map(()=>1+Math.floor(Math.random()*10000));const sum=weights.reduce((a,b)=>a+b,0);const budget=ledger.cash;let bought=0;chosen.forEach((x,i)=>{const q=integerDown((budget*BigInt(weights[i])/BigInt(sum))/BigInt(x.p));if(q>0&&tradeNumbers(x.p,x.q,true,q,ledger.cash)){tarotTrade(x,true,q,ledger,'愚者');bought++;}});if(!bought&&chosen.length){const x=pick(chosen),q=integerDown(ledger.cash/BigInt(x.p));if(q&&tradeNumbers(x.p,x.q,true,q,ledger.cash))tarotTrade(x,true,q,ledger,'愚者');}cash=Number(ledger.cash);}
+function tarotJustice(){const held=S.filter(x=>x.q>0);if(held.length<2)return;const budget=exactTradeSum(held)/BigInt(held.length),targets=held.map(x=>({x,q:integerDown(budget/BigInt(x.p))})),ledger={cash:BigInt(cash)};for(const {x,q} of targets)if(x.q>q)tarotTrade(x,false,x.q-q,ledger,'正義');for(const {x,q} of targets)if(x.q<q)tarotTrade(x,true,q-x.q,ledger,'正義');cash=Number(ledger.cash);}
+function tarotLoverPool(){return ordinaryStocks().filter(x=>isListedStock(x)&&(x.q>0||holdingCount()<STOCK_LIFE_CONFIG.maxHoldings));}
+function tarotGift(v,n){if(v.applied)return;const x=tarotLoverPool().find(x=>x.n===n),budget=BigInt(v.gift),q=x?integerDown(budget/BigInt(x.p)):0;let remainder=budget;if(q>0&&x){const next=x.q+q,added=BigInt(q)*BigInt(x.p);if(Number.isFinite(next)&&next>x.q){x.cost=x.cost*(x.q/next)+x.p*(q/next);x.q=next;trades.unshift({turn,n:x.n,buy:true,q,p:x.p,profit:null,reason:'恋人'});remainder-=added;v.giftResult={n:x.n,q,cash:Number(remainder)};}}if(!v.giftResult)v.giftResult={n:null,q:0,cash:Number(remainder)};cash=Number(BigInt(cash)+remainder);v.applied=true;v.step='giftResult';note('運命の出会い');tarotSave(v);render();showTarot(v);}
+function tarotDirect(x,rate){const r=defenseRate(x,rate,false);x.p=Math.max(1,Math.round(x.p*(1+r/100)));recordPrice(x);}
+function tarotApply(v){if(v.applied)return;if(v.id===6){if(v.gift===undefined)v.gift=Math.round(total()*.2);v.step='lover';tarotSave(v);if(!tarotLoverPool().length)return tarotGift(v,null);return showTarot(v);}const id=v.id,before=total();tarotSetEffect(id);switch(id){case 0:tarotFool();break;case 3:tarotRanks((r,i)=>i===4?'SS':r);break;case 5:skills=skills.map(x=>Math.min(100,x+20));break;case 10:tarot.wheel={due:turn+3,done:false};break;case 11:tarotJustice();break;case 13:if(!tarotActive(9))tarotRanks(r=>stockRankSteps[Math.max(0,stockRankValue(r)-2)]);break;case 16:S.filter(x=>x.q>0).forEach(x=>tarotDirect(x,-75));break;case 17:skills[2]=100;break;case 19:S.filter(x=>x.q>0).forEach(x=>tarotDirect(x,300));break;case 20:if(environment&&!environment.up)environment=null;if(macro&&!macro.up)macro=null;tarot.effects=tarot.effects.filter(e=>TAROT_CARDS[e.id].kind!=='bad');for(const x of S.filter(x=>x.q>0&&x.p<x.cost)){x.p=Math.ceil(x.cost);recordPrice(x);}skills=skills.map((x,i)=>Math.max(x,tarot.initial?.[i]??x));tarotRanks((r,i,n)=>stockRankSteps[Math.max(stockRankValue(r),stockRankValue(stockBaseRanksByName(n)[i]))]);break;case 21:skills=[100,100,100];tarotRanks(()=> 'SS');break;}v.applied=true;v.impact=total()-before;v.defense=defenseMessage();v.step='applied';note('タロット：'+TAROT_CARDS[id].effect);tarotSave(v);render();}
+function tarotSave(v){monthSave('display',v);}
+function tarotCurrent(v,step){return monthCheckpoint?.view===v&&v.step===step;}
+function tarotBegin(kind,debugReturn=false,forced=null){const v={kind:'tarot',turn,type:kind,step:'intro',id:null,position:null,applied:false,...tarotDebugOptions(debugReturn,forced)};tileCheckpoint=null;moveCheckpoint=null;tradeCheckpoint=null;prepared=false;tarot.encounters++;tarotSave(v);render();showTarot(v);}
+function tarotFinish(v){if(monthCheckpoint?.view!==v)return;const d=$('tarotWindow');if(d){d.close();d.remove();}if(tarotDebugReturn(v)){monthCheckpoint=null;phase='ready';prepared=true;const fresh=[...tarot.pendingTitles,...collectTitles()];tarot.pendingTitles=[];render();autoSave();announceTitles(fresh);return;}finalizeTurnAfterQuiz();}
+function tarotWheelResult(v,success){if(v.applied)return;const before=cash;cash=success?cash*2:Math.round(cash/2);const result={success,before,after:cash};tarot.wheel={...(tarot.wheel||{due:turn}),done:true,...result};v.result=result;v.applied=true;v.step='wheel';tarotSave(v);render();showTarot(v);}
+function tarotEncounterChance(kind){return kind==='special'?.10:kind==='normal'?.03:0;}
+function tarotMonthEnd(){if(tarot.wheel&&!tarot.wheel.done&&tarot.wheel.due<=turn){const v={kind:'tarot',turn,step:'wheel',applied:false};tileCheckpoint=null;moveCheckpoint=null;tradeCheckpoint=null;prepared=false;tarotWheelResult(v,Math.random()<.5);return true;}if(tarot.checked===turn)return false;tarot.checked=turn;const kind=tarotEligibility();if(kind&&Math.random()<tarotEncounterChance(kind)){tarotBegin(kind);return true;}return false;}
+function tarotPick(v,i){if(!tarotCurrent(v,'choose'))return;v.position=i;v.id=tarotForcedCard(v)??weightedIndex(tarotProbabilities(v.type==='special',skills[2],turn));v.step='revealing';tarot.card=v.id;tarot.cardTurn=turn;if(v.id===21)tarotTitle('ザ・ワールド');if(v.id===6)v.gift=Math.round(total()*.2);tarotSave(v);tarotAnimate(v);}
+const tarotImages=new Map();
+function tarotLoad(name){const url=TAROT_PATH+name;if(tarotImages.has(url))return tarotImages.get(url);const promise=new Promise(resolve=>{let attempt=0;function tryLoad(){const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ok)resolve(im.src);else if(attempt++===0)tryLoad();else resolve(null);};const timer=setTimeout(()=>end(false),3500);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;}tryLoad();});tarotImages.set(url,promise);promise.then(x=>{if(!x)tarotImages.delete(url);});return promise;}
+function tarotDialog(){let d=$('tarotWindow');if(!d){d=document.createElement('dialog');d.id='tarotWindow';d.oncancel=e=>e.preventDefault();document.body.append(d);}if(!d.open)d.showModal();return d;}
+function tarotImageHTML(name,alt,cls=''){return `<img class="${cls}" src="${TAROT_PATH+name}" alt="${alt}" onerror="this.onerror=null;this.style.display='none';if(this.previousElementSibling?.classList.contains('tarotArtFallback'))this.previousElementSibling.hidden=false">`;}
+function tarotResultHTML(c){return `<div class="tarotName">${c.num}　${c.name}<small>${c.en}</small></div><b class="tarotEffect ${c.kind}">${c.effect}</b><p>${c.desc}</p><p>${c.kind==='good'?'……よかったね。':c.kind==='special'?'……面白い運命だね。':'……僕を恨まないでね。'}</p>`;}
+function tarotResult(v){if(!tarotCurrent(v,'revealing'))return;v.step='revealed';if(v.id===6){tarotSave(v);showTarot(v);}else{tarotApply(v);showTarot(v);}}
+function showTarot(v){const d=tarotDialog();d.onclick=null;d.className='tarotPanel';const c=TAROT_CARDS[v.id];let html='<h2>タロット占い</h2>';const btn=(a,t)=>`<button type="button" data-tarot="${a}">${t}</button>`;
+if(v.step==='intro'||v.step==='refused'){const special=v.type==='special';html+=tarotImageHTML(special?'fortune_pltr.jpeg':'fortune_hood.jpeg','タロット占い','tarotIntroArt')+`<p>${v.step==='refused'?(special?'……そっか。またね。':'……そう。'):(special?'……君か。僕が占ってあげる。':'……運命を知りたい？')}</p>`+(v.step==='intro'?'<p>タロット占いを受けますか？</p><div class="tarotChoices">'+btn('yes','はい')+btn('no','いいえ')+'</div>':btn('finish','画面タップで次へ ▼'));tarotLoad('back.webp');}
+else if(v.step==='choose'||v.step==='revealing'){html+='<p>……好きなカードを1枚選んで。</p><div class="tarotStage"><div class="tarotHalo"></div><div class="tarotParticles"></div><div class="tarotFlash"></div>'+[0,1,2].map(i=>`<button class="tarotCard" data-tarot="${i}" aria-label="${['左','中央','右'][i]}のカードを選ぶ"><span class="tarotFlip"><span class="tarotFace tarotBack">✦${tarotImageHTML('back.webp','')}</span><span class="tarotFace tarotFront">✦</span></span></button>`).join('')+'</div><p class="tarotHint">カードをタップ</p>';}
+else if(v.step==='revealed'||v.step==='applied'){html+='<p>……これが、君の運命。</p><div class="tarotResultArt"><span class="tarotArtFallback" hidden>'+c.num+'　'+c.name+'</span>'+tarotImageHTML(c.file+'.webp',c.name)+'</div>'+tarotResultHTML(c)+(v.step==='applied'&&v.impact?'<p>総資産変動：'+(v.impact>0?'+':'')+fmt(v.impact)+'</p>':'')+(v.defense||'')+btn(v.step==='revealed'?'apply':'finish','画面タップで次へ ▼');}
+else if(v.step==='lover'||v.step==='loverConfirm'){html+='<p>……君は、どの銘柄を選ぶ？</p><p>獲得可能額：'+fmt(v.gift)+'</p>';if(v.step==='loverConfirm'){const x=tarotLoverPool().find(x=>x.n===v.selected);html+=x?`<p>${x.n}${sectorMark(x.k)}　${fmt(x.p)}<br>獲得予定 ${qtyText(wholeBudget(v.gift,x.p))}株</p>`:'';html+=btn('gift','獲得する')+btn('back','一覧に戻る');}else{html+='<select aria-label="セクター" class="tarotSector"><option value="-1">すべてのセクター</option>'+G.map((g,k)=>`<option value="${k}">${g[0]}</option>`).join('')+'</select><div class="compactList longList tarotLoverList"></div>';}}
+else if(v.step==='giftResult'){const r=v.giftResult;html+='<p>……大切にしてね。</p><p>'+(r.n?r.n+' '+qtyText(r.q)+'株を獲得<br>':'')+'現金 '+fmt(r.cash)+' を獲得</p>'+btn('finish','画面タップで次へ ▼');}
+else if(v.step==='wheel'){const r=v.result;html='<h2>運命の賭け</h2><p>'+ (r.success?'……運命は、君に味方したね。':'……残念。これも運命だよ。')+'</p><p>'+(r.success?'現金残高が2倍になった！':'現金残高が半分になった……。')+'</p><p>'+fmt(r.before)+' → '+fmt(r.after)+'</p><p>'+(r.success?'＋':'−')+fmt(Math.abs(r.after-r.before))+'（'+(r.success?'＋100%':'−50%')+'）</p>'+btn('finish','画面タップで次へ ▼');}
+d.innerHTML=html;d.scrollTop=0;const step=v.step;for(const b of d.querySelectorAll('[data-tarot]'))b.onclick=e=>{e.stopPropagation();if(!tarotCurrent(v,step))return;const a=b.dataset.tarot;if(a==='yes'){tarot[v.type==='special'?'specialAccepted':'normalAccepted']=true;if(v.type==='special')tarotTitle('運命の寵児');v.step='choose';tarotSave(v);showTarot(v);}else if(a==='no'){tarot[v.type==='special'?'specialRefused':'normalRefused']=true;v.step='refused';tarotSave(v);showTarot(v);}else if(a==='finish')tarotFinish(v);else if(a==='apply'){tarotApply(v);if(v.step==='applied')showTarot(v);}else if(a==='gift')tarotGift(v,v.selected);else if(a==='back'){v.step='lover';tarotSave(v);showTarot(v);}else if(/^\d$/.test(a))tarotPick(v,+a);};
+if(['refused','revealed','applied','giftResult','wheel'].includes(step))d.onclick=e=>{if(e.target.closest('button')||!tarotCurrent(v,step))return;d.querySelector('[data-tarot]')?.click();};
+if(step==='lover'){const list=d.querySelector('.tarotLoverList'),select=d.querySelector('select');const fill=()=>{const pool=tarotLoverPool().filter(x=>+select.value===-1||x.k===+select.value);list.innerHTML=pool.map(x=>`<article class="compactRow holdingProfitRow"><div class="stockIdentity">${rarityBadge(x)}<div><b class="tickerName">${x.n}${sectorMark(x.k)}</b><small>${fmt(x.p)}</small></div></div><button data-gift="${x.n}">選ぶ</button></article>`).join('');list.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{if(!tarotCurrent(v,'lover'))return;v.selected=b.dataset.gift;v.step='loverConfirm';tarotSave(v);showTarot(v);});};select.value=String(v.filter??-1);select.onchange=()=>{v.filter=+select.value;tarotSave(v);fill();};fill();if(!tarotLoverPool().length)tarotGift(v,null);}
+if(step==='revealing')tarotAnimate(v);}
+async function tarotAnimate(v){if(!tarotCurrent(v,'revealing'))return;const d=$('tarotWindow'),cards=[...d.querySelectorAll('.tarotCard')];if(!cards.length){showTarot(v);return;}if(d.dataset.animating===String(v.id)+':'+turn)return;d.dataset.animating=String(v.id)+':'+turn;cards.forEach(b=>b.disabled=true);const c=TAROT_CARDS[v.id],selected=cards[v.position],stage=d.querySelector('.tarotStage');d.querySelector('.tarotHint').textContent='カードをめくっています…';const [back,front]=await Promise.all([tarotLoad('back.webp'),tarotLoad(c.file+'.webp')]);if(!tarotCurrent(v,'revealing')||!d.isConnected)return;if(back)for(const b of cards){const im=b.querySelector('.tarotBack img');if(im){im.src=back;im.style.display='';}}if(front){const im=new Image();im.src=front;im.alt=c.name;selected.querySelector('.tarotFront').replaceChildren(im);}else selected.querySelector('.tarotFront').textContent=c.num+' '+c.name;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){delete d.dataset.animating;tarotResult(v);return;}const palette={SS:'#f9e2ff',S:'#ffd55b',A:'#60a5ff',B:'#fff',特殊:'#b777ff',C:'#ff5959',D:'#ac213b'},color=palette[c.rank];const halo=d.querySelector('.tarotHalo'),parts=d.querySelector('.tarotParticles'),flash=d.querySelector('.tarotFlash'),sparks=[];for(let i=0;i<(c.rank==='SS'?36:c.rank==='S'?20:8);i++){const el=document.createElement('span');el.textContent=i%3?'✧':'✦';el.style.color=c.rank==='SS'?['#ffe693','#e5b0ff','#b9e9ff','#fff8ed','#a5ffd7'][i%5]:color;parts.append(el);sparks.push(el);}const start=performance.now();let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(watchdog);document.removeEventListener('visibilitychange',vis);delete d.dataset.animating;tarotResult(v);};const vis=()=>{if(document.hidden)finish();};const watchdog=setTimeout(finish,2500);document.addEventListener('visibilitychange',vis);const part=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),smooth=x=>x*x*(3-2*x);function frame(now){if(done||!tarotCurrent(v,'revealing'))return;const t=(now-start)/1000,f=smooth(part(t,0,.3)),flip=smooth(part(t,.3,.9)),move=smooth(part(t,.9,1.3)),flare=Math.sin(Math.PI*part(t,1.23,1.85)),dx=stage.clientWidth/2-(selected.offsetLeft+selected.offsetWidth/2),scale=Math.min(2.05,(stage.clientHeight-12)/selected.offsetHeight);selected.style.zIndex=5;selected.style.transform=`translateX(${dx*move}px) scale(${1+(scale-1)*move})`;selected.querySelector('.tarotFlip').style.transform=`rotateY(${180*flip}deg)`;selected.style.filter=`drop-shadow(0 0 ${4+10*f+13*flare}px ${t<.6?'#d8c4ff':color})`;for(const b of cards)if(b!==selected)b.style.opacity=String(1-.73*f-.27*move);halo.style.background=c.rank==='SS'?'conic-gradient(#b962ff,#637dff,#6dfbff,#72ffaf,#fff18b,#ff839f,#b962ff)':color;halo.style.opacity=t<.9?'0':String(.2*move+.58*flare);flash.style.background=c.rank==='D'?'radial-gradient(ellipse,#180009cc 0%,#a0002944 45%,transparent 80%)':'radial-gradient(ellipse,'+color+' 0%,transparent 72%)';flash.style.opacity=t<1.23?'0':String((c.rank==='SS'?.48:c.rank==='S'?.36:c.rank==='D'?.5:.2)*flare);if(t>=.9)d.querySelector('p').textContent='……これが、君の運命。';sparks.forEach((el,i)=>{const u=part(t,1.28+(i%5)*.035,2.03),dist=(60+i*37%125)*u,ang=i*2.39996;el.style.opacity=String(Math.sin(Math.PI*u));el.style.transform=`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px)`;});if(c.rank==='D'&&t>=1.3&&t<1.6)stage.style.transform=`translateX(${Math.sin(t*95)*3}px)`;if(t<1.85)requestAnimationFrame(frame);else finish();}requestAnimationFrame(frame);}
+function validTarotSave(d){
+  const v=d.monthCheckpoint?.view;
+  if(d.tarot===undefined)return v?.kind!=='tarot';
+  const a=d.tarot,validId=id=>Number.isInteger(id)&&id>=0&&id<TAROT_CARDS.length, validTurn=t=>Number.isInteger(t)&&t>=0&&t<=36;
+  if(!a||typeof a!=='object'||!tarotDebugValid(v,a)||!['normalAccepted','normalRefused','specialAccepted','specialRefused'].every(k=>typeof a[k]==='boolean')||!Array.isArray(a.effects)||!Array.isArray(a.pendingTitles)||!Array.isArray(a.expired)||!Number.isInteger(a.encounters)||a.encounters<0||!validTurn(a.checked)||a.checked>d.turn||a.card!==null&&!validId(a.card)||a.cardTurn!==null&&(!validTurn(a.cardTurn)||a.cardTurn>d.turn)||a.moonTurn!==null&&(!validTurn(a.moonTurn)||a.moonTurn>d.turn))return false;
+  if(a.initial!==null&&(!Array.isArray(a.initial)||a.initial.length!==3||!a.initial.every(x=>Number.isFinite(x)&&x>=0&&x<=100)))return false;
+  if(!a.ipoRanks||typeof a.ipoRanks!=='object'||!Object.entries(a.ipoRanks).every(([n,r])=>Object.hasOwn(ipoSpecs,n)&&Array.isArray(r)&&r.length===5&&r.every(x=>stockRankSteps.includes(x))))return false;
+  if(new Set(a.effects.map(e=>e.id)).size!==a.effects.length||!a.effects.every(e=>e&&validId(e.id)&&Number.isInteger(e.start)&&e.start>=1&&e.start<=37&&(TAROT_TIMED.includes(e.id)?Number.isInteger(e.end)&&e.end===e.start+6:TAROT_PERMANENT.includes(e.id)&&e.end===null)))return false;
+  if(!a.expired.every(id=>TAROT_TIMED.includes(id))||!a.pendingTitles.every(x=>x&&['運命の寵児','ザ・ワールド'].includes(x.name)&&validTurn(x.turn)))return false;
+  if(a.wheel!==null){const w=a.wheel;if(!w||!Number.isInteger(w.due)||w.due<1||w.due>39||typeof w.done!=='boolean'||w.done&&(!Number.isFinite(w.before)||w.before<0||!Number.isFinite(w.after)||w.after<0||typeof w.success!=='boolean'))return false;}
+  if(v?.kind==='tarot'){
+    if(!['intro','refused','choose','revealing','revealed','applied','lover','loverConfirm','giftResult','wheel'].includes(v.step)||v.turn!==d.turn)return false;
+    if(v.step==='wheel')return v.applied===true&&a.wheel?.done===true&&v.result?.before===a.wheel.before&&v.result?.after===a.wheel.after&&v.result?.success===a.wheel.success;
+    if(!['normal','special'].includes(v.type)||typeof v.applied!=='boolean')return false;
+    if(['revealing','revealed','applied','lover','loverConfirm','giftResult'].includes(v.step)&&(!validId(v.id)||v.id!==a.card||!Number.isInteger(v.position)||v.position<0||v.position>2))return false;
+    if(['lover','loverConfirm','giftResult'].includes(v.step)&&(v.id!==6||!Number.isFinite(v.gift)||v.gift<0))return false;
+    if(v.step==='loverConfirm'&&!d.S.some(x=>x.n===v.selected&&!isLev(x)))return false;
+    if(v.step==='giftResult'&&(!v.giftResult||!Number.isFinite(v.giftResult.q)||!Number.isFinite(v.giftResult.cash)))return false;
+    if(['applied','giftResult'].includes(v.step)!==v.applied)return false;
+  }
+  return true;
+}
+
 /* 05 抽選・初期能力・購入候補 */
 function weightedIndex(w) {
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
@@ -1081,7 +1190,7 @@ function initialSkills() {
 
 
 function candidateCount() {
-  return STOCK_LIFE_CONFIG.candidateCounts[Math.floor(Math.max(0, Math.min(100, skills[0])) / 10)]
+  const n=STOCK_LIFE_CONFIG.candidateCounts[Math.floor(Math.max(0, Math.min(100, skills[0])) / 10)];return tarotActive(1)?Math.min(10,3+Math.round((n-3)*1.3)):n
 }
 
 
@@ -1091,6 +1200,7 @@ let finishCheckpoint = null;
 /* 06 新規ゲーム初期化／資産・株価共通処理 */
 function init() {
   quizUsed = [];
+  tarot = newTarot();
   diversify = newDiversify();
 
   hack = newHack();
@@ -1160,6 +1270,7 @@ function init() {
   tab = 'status';
 
   skills = initialSkills();
+  tarot.initial=skills.slice();
 
   history = [cash];
 
@@ -1269,7 +1380,7 @@ function listedStocks() {
 
 /* 購入候補抽選（空グループの重みを除外。乱数順維持） */
 function draw(urOnly = false) {
-  let pool = listedStocks().filter(x => !isLev(x) && (!urOnly || x.r === 0)), out = [], f = skillProgress(skills[0]), w = STOCK_LIFE_CONFIG.rarityWeights(f);
+  let pool = listedStocks().filter(x => !isLev(x) && (!urOnly || x.r === 0)), out = [], f = tarotSkill(0), w = tarotWeights(STOCK_LIFE_CONFIG.rarityWeights(f));
 
   while (pool.length && out.length < candidateCount()) {
     let groups = w.map((_, i) => pool.filter(x => x.r === i)), r = weightedIndex(w.map((v, i) => groups[i].length ? v : 0)), x = pick(groups[r]);
@@ -1285,10 +1396,12 @@ function draw(urOnly = false) {
 /* ターン終了：月面帰還 → バレンタイン → ダイス期限 → 月次実績・称号 → 保存・再開 */
 function finish() {
   if (finishCheckpoint?.turn === turn) return;
+  if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'tarot') return showTarot(monthCheckpoint.view);
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'quiz') return showQuiz(monthCheckpoint.view);
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'investor') return showInvestorDay(monthCheckpoint.view);
 
   if (moon.active && moon.index >= 18) {
+    tarot.moonTurn=turn;
     if (turn < STOCK_LIFE_CONFIG.maxTurns) return moonReturn();
 
     moon.active = false;
@@ -1312,6 +1425,7 @@ function finish() {
 
 function finalizeTurnAfterQuiz() {
   if (finishCheckpoint?.turn === turn) return;
+  if(tarotMonthEnd())return;
 
   moonMonth();
 
@@ -1331,7 +1445,8 @@ function finalizeTurnAfterQuiz() {
 
   if (phase === 'end') note('ゲーム終了！ 最終資産 ' + fmt(total()));
 
-  const fresh = collectTitles();
+  const fresh = [...tarot.pendingTitles,...collectTitles()];
+  tarot.pendingTitles=[];
 
   tileCheckpoint = null;
 
@@ -1421,7 +1536,7 @@ function dailyBase() {
 }
 
 function dailyRate(v, held = false) {
-  const t = held ? skillProgress(skills[1]) : 0, up = Math.random() < STOCK_LIFE_CONFIG.dailyUpChance(t), base = dailyBase();
+  const t = held ? tarotSkill(1) : 0, up = Math.random() < STOCK_LIFE_CONFIG.dailyUpChance(t), base = dailyBase();
 
   return up ? Math.max(1, Math.min(10, base * growth(v[0]) * STOCK_LIFE_CONFIG.dailyRiseMultiplier(t))) : -Math.max(1, Math.min(10, base * stability(v[1]) * STOCK_LIFE_CONFIG.dailyFallMultiplier(t)))
 }
@@ -1451,7 +1566,7 @@ function sectorWeights() {
 
 
 function sectorWindChance() {
-  return godActive() ? 1 : STOCK_LIFE_CONFIG.sectorWindLuckChance(skillProgress(skills[2]))
+  return godActive() ? 1 : STOCK_LIFE_CONFIG.sectorWindLuckChance(tarotSkill(2))
 }
 
 
@@ -1653,9 +1768,11 @@ function monthRun(stage) {
 
   switch (stage) {    
 case 'month':
+      if(tarot.expired.length)return tarotExpiryView(()=>monthRun('month'));
+      if(tarotExpire(()=>monthRun('month')))return;
       return monthPopup(Math.ceil(turn / 12) + '年目　' + calendarMonth(turn) + '月', '<img class="monthArt" src="' + monthArtData[calendarMonth(turn)-1] + '" alt="' + calendarMonth(turn) + '月のイラスト">', 'dividend');
     case 'dividend':
-      return turn % 3 === 0 ? payDividends(() => monthRun('cosmo')) : monthRun('cosmo');
+      return (turn % 3 === 0 || tarotActive(14)) ? payDividends(() => monthRun('cosmo')) : monthRun('cosmo');
     case 'cosmo':
       return cosmoMonthly(() => monthRun('god'));
     case 'god':
@@ -1761,6 +1878,8 @@ case 'diversify':
       return showInvestorDay(v);
     case 'quiz':
       return showQuiz(v);
+    case 'tarot':
+      return showTarot(v);
     case 'daily':
       return monthDailyView(v.rows, v.impact);
     case 'rally':
@@ -1796,7 +1915,7 @@ function beginTurn() {
 
 
 function payDividends(next) {
-  const dividends = S.filter(s => !isLev(s) && s.q && yieldRate(s.v[4]) > 0).map(s => ({ s, rate: yieldRate(s.v[4]), amount: Math.round(s.p * s.q * yieldRate(s.v[4]) / 400) }));
+  const dividends = S.filter(s => !isLev(s) && s.q && yieldRate(s.v[4]) > 0).map(s => ({ s, rate: yieldRate(s.v[4]), amount: Math.round(s.p * s.q * yieldRate(s.v[4]) / 400 * (tarotActive(3)?5:1)) }));
 
   const amount = dividends.reduce((a, d) => a + d.amount, 0);
 
@@ -1812,7 +1931,7 @@ function payDividends(next) {
 
   render();
 
-  monthPopup('定期配当金 — ' + gameDate(turn), dividends.map(d => `<article><div>${d.s.n} ／ ${d.s.q}株<br><small>年間配当利回り ${d.rate}% ／ 今回 ${d.rate / 4}%</small></div><b>${animatedMoney(d.amount, true)}</b></article>`).join('') + '<p>' + (!dividends.length ? '配当対象の保有銘柄はありません。<br>' : '') + '配当金合計：' + animatedMoney(amount, true) + '</p>', 'cosmo', true)
+  monthPopup('定期配当金 — ' + gameDate(turn), dividends.map(d => `<article><div>${d.s.n} ／ ${d.s.q}株<br><small>年間配当利回り ${d.rate}% ／ 今回 ${d.rate / 4 * (tarotActive(3)?5:1)}%</small></div><b>${animatedMoney(d.amount, true)}</b></article>`).join('') + '<p>' + (!dividends.length ? '配当対象の保有銘柄はありません。<br>' : '') + '配当金合計：' + animatedMoney(amount, true) + '</p>', 'cosmo', true)
 }
 
 
@@ -1886,7 +2005,7 @@ function dailyEvent() {
     levLinked(s,r);
     r = defenseRate(s, r);
 
-    s.p = Math.max(1, Math.min(Math.floor(old * (1 + .10 * f)), Math.max(Math.ceil(old * (1 - .10 * f)), Math.round(old * (1 + r / 100)))));
+    s.p = tarotPriceActive()?Math.max(1,Math.round(old*(1+tarotFinalRate(Math.min(10*f,Math.max(-10*f,r)))/100))):Math.max(1, Math.min(Math.floor(old * (1 + .10 * f)), Math.max(Math.ceil(old * (1 - .10 * f)), Math.round(old * (1 + r / 100)))));
 
     recordPrice(s);
 
@@ -1978,10 +2097,10 @@ function specialEvent(sector = false, direction = null, k = null) {
 
   if (!sector && !candidates.length) return;
 
-  let s = sector ? S.find(x => x.k === k) : pick(candidates), up = godActive() || (direction === null ? Math.random() < STOCK_LIFE_CONFIG.newsUpLuckChance(skillProgress(skills[2])) : direction), lv = 0, x = Math.random(), weights = STOCK_LIFE_CONFIG.newsSectorWeights;
+  let s = sector ? S.find(x => x.k === k) : pick(candidates), up = godActive() || (direction === null ? Math.random() < STOCK_LIFE_CONFIG.newsUpLuckChance(tarotSkill(2)) : direction), lv = 0, x = Math.random(), weights = STOCK_LIFE_CONFIG.newsSectorWeights;
 
   if (!sector) {
-    weights = (up ? goodWeights[rankIndex(s.v[2])] : badWeights[rankIndex(s.v[3])]).map((w, i) => w * (1 + ((up ? STOCK_LIFE_CONFIG.newsLevelLuckUp : STOCK_LIFE_CONFIG.newsLevelLuckDown)[i] - 1) * skillProgress(skills[2])));
+    weights = tarotWeights((up ? goodWeights[rankIndex(s.v[2])] : badWeights[rankIndex(s.v[3])]).map((w, i) => w * (1 + ((up ? STOCK_LIFE_CONFIG.newsLevelLuckUp : STOCK_LIFE_CONFIG.newsLevelLuckDown)[i] - 1) * tarotSkill(2))));
   }
 
   x *= weights.reduce((a, b) => a + b, 0);
@@ -2181,7 +2300,7 @@ function advanceQuarterlyEarnings() {
 }
 
 function investorEventChance() {
-  return 0.10 + 0.05 * skillProgress(skills[2]);
+  return 0.10 + 0.05 * tarotSkill(2);
 }
 
 function investorEligibleStocks() {
@@ -2705,7 +2824,7 @@ function studyChoice() {
 
     let e = pick(studyData[i][j]), before = skills[i];
 
-    skills[i] = Math.max(0, Math.min(100, before + STOCK_LIFE_CONFIG.studyDeltas[j]));
+    skills[i] = Math.max(tarotActive(9)?before:0, Math.min(100, before + STOCK_LIFE_CONFIG.studyDeltas[j]));
 
     let delta = skills[i] - before, signed = (delta > 0 ? "+" : "") + delta;
 
@@ -2818,7 +2937,7 @@ function landingEvent(restored = false) {
 
   debugTile = null;
 
-  if (t === 2 && (godActive() || rally)) t = 1;
+  if (t === 2 && (godActive() || rally || tarotActive(7))) t = 1;
 
   let k = (t === 1 || t === 2) ? relatedSector() : Math.floor(rnd(0, G.length)), a = S.filter(s => s.k === k);
 
@@ -3109,7 +3228,7 @@ function holdingCount() {
 
 
 function canBuy(s) {
-  return isListedStock(s) && (!isLev(s)||turn>=LEV_CONFIG.firstTurn) && !freeTrade && (s.q > 0 || holdingCount() < STOCK_LIFE_CONFIG.maxHoldings)
+  return !tarotTradeLocked() && isListedStock(s) && (!isLev(s)||turn>=LEV_CONFIG.firstTurn) && !freeTrade && (s.q > 0 || holdingCount() < STOCK_LIFE_CONFIG.maxHoldings)
 }
 
 
@@ -3214,7 +3333,8 @@ function tradeView(mode, notice = '') {
 
   if (moon.active && mode === 'sell') mode = 'hold';
 
-  $('tradeActions').querySelector('[data-mode="sell"]').disabled = moon.active;
+  $('tradeActions').querySelector('[data-mode="sell"]').disabled = moon.active || tarotTradeLocked();
+  $('tradeActions').querySelector('[data-mode="buy"]').disabled = tarotTradeLocked();
 
 
   if (freeTrade && mode === 'buy') mode = 'sell';
@@ -3223,7 +3343,7 @@ function tradeView(mode, notice = '') {
 
   $('tradeCash').textContent = '所持金：' + fmt(cash) + ' ／ 保有 ' + holdingCount() + '/10銘柄';
 
-  $('tradeNotice').textContent = notice;
+  $('tradeNotice').textContent = tarotTradeLocked()?tarotTradeMessage:notice;
 
 
   $('tradeActions').hidden = mode !== 'menu';
@@ -3293,6 +3413,7 @@ function tradeView(mode, notice = '') {
   if (freeTrade) $('tradeBack').textContent = '売却を終了する';
 
   body.querySelectorAll('[data-execute]').forEach(b => b.onclick = () => {
+    if(tarotTradeLocked()){ $('tradeNotice').textContent=tarotTradeMessage;return;}
     if (phase !== 'event' || !$('eventWindow').open || (!freeTrade && turn === 0 && mode === 'sell')) return;
 
     const i = Number(b.dataset.execute), s = a[i], buy = mode === 'buy';
@@ -4299,6 +4420,7 @@ function render() {
 
   $('list').querySelectorAll('[data-buy],[data-sell]').forEach(b => b.onclick = () => {
     if (phase !== 'trade') return;
+    if(tarotTradeLocked()){popup('忍耐の時','<p>'+tarotTradeMessage+'</p>');return;}
 
     let buy = b.hasAttribute('data-buy'), i = Number(buy ? b.dataset.buy : b.dataset.sell), s = a[i], q = Number($('q' + i).value);
 
@@ -4431,6 +4553,7 @@ function render() {
 
 
 function openFreeTrade(mode) {
+  if(tarotTradeLocked())return popup('忍耐の時','<p>'+tarotTradeMessage+'</p>');
   if (moon.active) return;
 
   $('eventWindow').classList.remove('sectorCompact');
@@ -4594,7 +4717,7 @@ const primeArt = STOCK_LIFE_ART.prime_sale;
 function primeWeight(id, luck) {
   const [, rate, w] = PRIME_CONFIG[id];
 
-  return w * (1 + (PRIME_MAX[rate] - 1) * Math.max(0, Math.min(100, luck)) / 100)
+  return Math.max(0,w * (1 + (PRIME_MAX[rate] - 1) * Math.max(0, Math.min(100, luck)) / 100 * tarotLuckFactor()))
 }
 
 
@@ -4920,7 +5043,7 @@ function darkVipAllowed() {
 }
 
 function vipAffordable(x) {
-  return (!darkVipAllowed() || isLev(x)) && isListedStock(x) && (!isLev(x)||turn>=LEV_CONFIG.firstTurn) && (x.q > 0 || holdingCount() < STOCK_LIFE_CONFIG.maxHoldings) && cash >= x.p
+  return !tarotTradeLocked() && (!darkVipAllowed() || isLev(x)) && isListedStock(x) && (!isLev(x)||turn>=LEV_CONFIG.firstTurn) && (x.q > 0 || holdingCount() < STOCK_LIFE_CONFIG.maxHoldings) && cash >= x.p
 }
 
 
@@ -5078,7 +5201,7 @@ function itemAllowed(id) {
 
 /* 決算抽選・水晶玉優先関係 */
 function drawEarnings(x) {
-  let f = groupHeld(x) ? skillProgress(skills[0]) : 0, i = rally ? (Math.random() < STOCK_LIFE_CONFIG.rallySuperEarningsChance ? 0 : 1) : weightedIndex(STOCK_LIFE_CONFIG.earningsWeights(f));
+  let f = groupHeld(x) ? tarotSkill(0) : 0, i = rally ? (Math.random() < STOCK_LIFE_CONFIG.rallySuperEarningsChance ? 0 : 1) : weightedIndex(tarotEarningsWeights(f));
 
   if (godActive() && i > 2) i = 1;
 
@@ -5450,6 +5573,7 @@ function cosmoMonthly(next) {
 
 
 function renderItemEffect() {
+  tarotRenderEffects();
   if(levEffectSummary()){const b=document.createElement('button');b.className='good';const m=levMultipliers();b.textContent='LEV 上昇'+m.up+'倍／下落'+m.down+'倍';b.onclick=()=>popup('レバレッジ効果',levEffectDisplay());$('environmentBanner').append(b);}
   if (items.rerollActive) {
     const b = document.createElement('button');
@@ -5617,7 +5741,7 @@ function validLevSave(d) {
     if(i.darkTrade&&tr.draft?.mode==='buy'&&(!isLev(byName.get(tr.draft.n))||!tr.offers.includes(tr.draft.n)))return false;
   }
   const m=d.monthCheckpoint;
-  if(m?.stage==='display'&&(!m.view||!['diversify','hack','ipoNotice','ipoOrder','ipoResult','ipoTitles','popup','titles','god','environment','market','earnings','investor','quiz','daily','rally','rallyIntro','insider'].includes(m.view.kind)))return false;
+  if(m?.stage==='display'&&(!m.view||!['diversify','hack','ipoNotice','ipoOrder','ipoResult','ipoTitles','popup','titles','god','environment','market','earnings','investor','quiz','tarot','daily','rally','rallyIntro','insider'].includes(m.view.kind)))return false;
   if(m?.view?.kind==='quiz'){
     const v=m.view;
     if(!['intro','question','answered','reward'].includes(v.step)||!Number.isInteger(v.correct)||v.correct<0||v.correct>3)return false;
@@ -5637,7 +5761,7 @@ function validFinancialSave(d){
   return Number.isFinite(d.cash)&&d.cash>=0&&Array.isArray(d.S)&&d.S.every(x=>x&&Number.isFinite(x.p)&&x.p>=0&&Number.isFinite(x.q)&&x.q>=0&&(x.cost===undefined||Number.isFinite(x.cost)&&x.cost>=0)&&(!x.track||Array.isArray(x.track)&&x.track.every(v=>Array.isArray(v)&&Number.isFinite(v[1])&&v[1]>=0)))&&Number.isFinite(integerSumProducts(d.S,d.cash))&&Array.isArray(d.history)&&d.history.every(v=>Number.isFinite(v)&&v>=0)&&Array.isArray(d.initialPrices)&&d.initialPrices.every(v=>Number.isFinite(v)&&v>=0)&&finiteSaveNumbers(d);
 }
 function saveValid(d) {
-  return !!d && validFinancialSave(d) && validLevSave(d) && validDiversify(d) && (!d.hack || (typeof d.hack.warning === 'boolean' && Number.isInteger(d.hack.age) && d.hack.age >= 0 && d.hack.age <= 7 && Number.isInteger(d.hack.count) && d.hack.count >= 0 && Number.isInteger(d.hack.last) && d.hack.last <= d.turn)) && (!d.moon?.transition || validMoonTransition(d)) && Array.isArray(d.S) && d.S.length > 0 && d.S.every(x => x && typeof x.n === 'string' && Number.isFinite(x.p) && (x.p > 0 || (isLev(x)&&x.p===0&&x.q===0&&Number.isInteger(x.levRelist)&&x.levRelist>0)) && Number.isFinite(x.q) && x.q >= 0) && Number.isFinite(d.cash) && Number.isInteger(d.turn) && d.turn >= 0 && d.turn <= STOCK_LIFE_CONFIG.maxTurns && validEarthPosition(d.pos) && (!d.moon?.active || (validEarthPosition(d.moon.earth) && d.pos === d.moon.earth && Number.isInteger(d.moon.index) && d.moon.index >= 0 && d.moon.index <= moonConfig.tiles.length)) && Array.isArray(d.skills) && Array.isArray(d.history) && Array.isArray(d.logs) && Array.isArray(d.trades) && Array.isArray(d.initialPrices) && (['ready', 'end'].includes(d.phase) || (d.phase === 'moving' && validMove(d)) || (d.phase === 'event' && (validMoonTransition(d) || d.items?.rerollNotice === d.turn || pendingValentine(d) || validTile(d) || (d.monthCheckpoint?.turn === d.turn && ['month', 'dividend', 'cosmo', 'god', 'rally', 'environment', 'extra', 'market', 'news', 'squeeze', 'daily', 'ipo', 'display', 'moonGate', 'primeGate', 'readyGate'].includes(d.monthCheckpoint.stage)) || ['sale', 'result'].includes(d.items?.prime?.state) || (['initial', 'free', 'moon', 'tile'].includes(d.tradeCheckpoint?.kind) && Array.isArray(d.tradeCheckpoint.offers) && d.tradeCheckpoint.offers.every(n => d.S.some(x => x.n === n))))));
+  return !!d && validTarotSave(d) && validFinancialSave(d) && validLevSave(d) && validDiversify(d) && (!d.hack || (typeof d.hack.warning === 'boolean' && Number.isInteger(d.hack.age) && d.hack.age >= 0 && d.hack.age <= 7 && Number.isInteger(d.hack.count) && d.hack.count >= 0 && Number.isInteger(d.hack.last) && d.hack.last <= d.turn)) && (!d.moon?.transition || validMoonTransition(d)) && Array.isArray(d.S) && d.S.length > 0 && d.S.every(x => x && typeof x.n === 'string' && Number.isFinite(x.p) && (x.p > 0 || (isLev(x)&&x.p===0&&x.q===0&&Number.isInteger(x.levRelist)&&x.levRelist>0)) && Number.isFinite(x.q) && x.q >= 0) && Number.isFinite(d.cash) && Number.isInteger(d.turn) && d.turn >= 0 && d.turn <= STOCK_LIFE_CONFIG.maxTurns && validEarthPosition(d.pos) && (!d.moon?.active || (validEarthPosition(d.moon.earth) && d.pos === d.moon.earth && Number.isInteger(d.moon.index) && d.moon.index >= 0 && d.moon.index <= moonConfig.tiles.length)) && Array.isArray(d.skills) && Array.isArray(d.history) && Array.isArray(d.logs) && Array.isArray(d.trades) && Array.isArray(d.initialPrices) && (['ready', 'end'].includes(d.phase) || (d.phase === 'moving' && validMove(d)) || (d.phase === 'event' && (validMoonTransition(d) || d.items?.rerollNotice === d.turn || pendingValentine(d) || validTile(d) || (d.monthCheckpoint?.turn === d.turn && ['month', 'dividend', 'cosmo', 'god', 'rally', 'environment', 'extra', 'market', 'news', 'squeeze', 'daily', 'ipo', 'display', 'moonGate', 'primeGate', 'readyGate'].includes(d.monthCheckpoint.stage)) || ['sale', 'result'].includes(d.items?.prime?.state) || (['initial', 'free', 'moon', 'tile'].includes(d.tradeCheckpoint?.kind) && Array.isArray(d.tradeCheckpoint.offers) && d.tradeCheckpoint.offers.every(n => d.S.some(x => x.n === n))))));
 }
 
 
@@ -5666,7 +5790,7 @@ function resumeFinish() {
 
 
 function saveCapture() {
-  return { calendarOffset,quizUsed, diversify, hack, finishCheckpoint, debugMonth, debugInvestorRise, tileCheckpoint: phase === 'event' ? tileCheckpoint : null, monthCheckpoint, moveCheckpoint: phase === 'moving' ? moveCheckpoint : null, S, cash, turn, pos, skills, history, logs, trades, initialPrices, phase, msg, environment, macro, rumor, divTotal, earned, prepared, ipoState, insider, rally, god, endingPeak, achievementState, moon, items, tradeCheckpoint: phase === 'event' && tradeCheckpoint ? { kind: tradeCheckpoint, offers: offers.map(x => x.n), draft: tradeDraft, listMode: tradeListMode } : null };
+  return { tarot,calendarOffset,quizUsed, diversify, hack, finishCheckpoint, debugMonth, debugInvestorRise, tileCheckpoint: phase === 'event' ? tileCheckpoint : null, monthCheckpoint, moveCheckpoint: phase === 'moving' ? moveCheckpoint : null, S, cash, turn, pos, skills, history, logs, trades, initialPrices, phase, msg, environment, macro, rumor, divTotal, earned, prepared, ipoState, insider, rally, god, endingPeak, achievementState, moon, items, tradeCheckpoint: phase === 'event' && tradeCheckpoint ? { kind: tradeCheckpoint, offers: offers.map(x => x.n), draft: tradeDraft, listMode: tradeListMode } : null };
 }
 
 
@@ -6295,7 +6419,7 @@ function processExtraEvents() {
 
   if (rumor) {
     if (turn >= rumor.due) {
-      let x = S.find(x => x.n === rumor.n), r = Math.random(), success = .30 + .30 * skillProgress(skills[2]);
+      let x = S.find(x => x.n === rumor.n), r = Math.random(), success = .30 + .30 * tarotSkill(2);
 
       if (godActive() && r >= success + .30) r = 0;
 
@@ -6970,6 +7094,8 @@ titleRules.push(
   ['IREG様の下僕','IREGを保有し、IREG様の寵愛が発動した状態で評価S以上でゲームを終了する',()=>phase==='end'&&items.levPermanent==='levLove'&&S.some(x=>x.n==='IREG'&&x.q>0)&&['S','SS','SSS'].includes(endingStats().rank)]);
 
 
+titleRules.push(['運命の寵児','PLTRちゃんの特別な占いを受ける',()=>tarot.specialAccepted],['ザ・ワールド','タロット占いで「世界」を引く',()=>tarot.card===21]);
+
 function collectTitles() {
   achievementObserve();
 
@@ -7049,6 +7175,7 @@ function renderStatus() {
 
   el.innerHTML = '<b>ステータス</b>' + statusNames.map((n, i) => `<article class="statusLine"><span>${n}<button data-status-detail="${i}" aria-label="${n}の説明">詳細</button></span><b>${skills[i]} / 100</b></article>`).join('') + `<article class="statusLine">総資産<b>${fmt(total())}</b></article><article class="statusLine"><span>🏆 獲得称号 <b>${earned.length}個</b></span><button data-status-detail="3">詳細</button></article>`;
 
+  if(tarotEffectRows().length){const b=document.createElement('button');b.textContent='タロット効果の詳細';b.onclick=()=>popup('タロット占い',tarotEffectsHTML());el.append(b);}
   el.insertAdjacentHTML('afterbegin', '<h3>PF構成（時価・現金込み）</h3><div class="pfSwitch"><button id="pfStocks">銘柄別</button><button id="pfSectors">セクター別</button></div><div id="pfBody">' + pfChart(false) + '</div>');
 
   $('pfStocks').onclick = () => $('pfBody').innerHTML = pfChart(false);
@@ -7267,7 +7394,7 @@ function ipoStep(next) {
 
       render();
 
-      return ipoNotice(n + ' 上場正式発表！', '<p>来月上場 ／ 公募価格 $100</p><p>UR ／ ' + ipoSpecs[n].v.map((v, i) => ['成長力', '安定力', '爆発力', '財務力', '還元力'][i] + ' ' + rankBadge(v)).join(' ／ ') + '</p>', next)
+      return ipoNotice(n + ' 上場正式発表！', '<p>来月上場 ／ 公募価格 $100</p><p>UR ／ ' + (tarot.ipoRanks[n]||ipoSpecs[n].v).map((v, i) => ['成長力', '安定力', '爆発力', '財務力', '還元力'][i] + ' ' + rankBadge(v)).join(' ／ ') + '</p>', next)
     }
 
     return next()
@@ -7331,7 +7458,7 @@ function ipoPurchase(n, next, restored = false) {
 
 
 function ipoSpin(n, q, next, saved = null) {
-  if (!saved?.applied) q = Math.min(wholeBudget(cash, 10000), Math.max(0, Math.floor(q)));
+  if (!saved?.applied) q = tarotTradeLocked()?0:Math.min(wholeBudget(cash, 10000), Math.max(0, Math.floor(q)));
 
 
   let i, label, rate, baseRate, ipoDefenseHTML;
@@ -7354,7 +7481,7 @@ function ipoSpin(n, q, next, saved = null) {
 
     if (godActive()) rate *= 3 * (rally ? 1.5 : 1);
 
-    rate = defenseRate({ q }, rate);
+    rate = tarotFinalRate(defenseRate({ q }, rate));
 
     ipoDefenseHTML = defenseMessage();
 
@@ -7569,7 +7696,7 @@ function ipoSpin(n, q, next, saved = null) {
     if (!monthCheckpoint.view.applied) {
       if(q){const next=tradeNumbers(10000,0,true,q);if(!next)throw Error("IPO購入数量が不正です");cash=next.cash;}
 
-      let x = { n, k: spec.k, r: 0, v: spec.v.slice(), p, q, cost: q ? 10000 : 0, track: [[turn, p]], streak: 0, peak: q ? p / 10000 : 0 };
+      let x = { n, k: spec.k, r: 0, v: (tarot.ipoRanks[n]||spec.v).slice(), p, q, cost: q ? 10000 : 0, track: [[turn, p]], streak: 0, peak: q ? p / 10000 : 0 };
 
       S.push(x);
 
@@ -7672,7 +7799,7 @@ titleRules.push(['AI革命の先駆者', 'ANTのIPOに参加', () => ipoState.AN
 
 /* 22 クリスマスラリー・極秘情報・スクイーズ */
 function effectiveTile(i) {
-  return (rally || godActive()) && T[i] === 2 ? 1 : T[i]
+  return (rally || godActive() || tarotActive(7)) && T[i] === 2 ? 1 : T[i]
 }
 
 
@@ -7711,7 +7838,7 @@ function rallyStep(next) {
     return monthPopup('クリスマスラリー終了', '<p>華やかなクリスマス相場が幕を閉じた。市場はいつもの姿を取り戻し、新たな一年が始まる。</p>', 'environment')
   }
 
-  if (turn > 0 && calendarMonth(turn) === 12 && !rally && (debugForce('rally') || Math.random() < (STOCK_LIFE_CONFIG.rallyBaseChance + STOCK_LIFE_CONFIG.rallyLuckBonus * skillProgress(skills[2])))) {
+  if (turn > 0 && calendarMonth(turn) === 12 && !rally && (debugForce('rally') || Math.random() < (STOCK_LIFE_CONFIG.rallyBaseChance + STOCK_LIFE_CONFIG.rallyLuckBonus * tarotSkill(2)))) {
     return startRally(next)
   }
 
@@ -7839,7 +7966,7 @@ function squeezeCandidates() {
 function monthSqueeze(next) {
   let a = squeezeCandidates();
 
-  if (a.length && (debugForce('squeeze') || Math.random() < (STOCK_LIFE_CONFIG.squeezeBaseChance + STOCK_LIFE_CONFIG.squeezeLuckBonus * skillProgress(skills[2])))) {
+  if (a.length && (debugForce('squeeze') || Math.random() < (STOCK_LIFE_CONFIG.squeezeBaseChance + STOCK_LIFE_CONFIG.squeezeLuckBonus * tarotSkill(2)))) {
     let x = pick(a);
 
     return fixedNews(x, squeezeGain(x), 'ショートスクイーズ発生！', `下落を続けていた${x.n}${sectorMark(x.k)}に突如、大量の買い注文が殺到！<br>空売り勢が焼かれて株価が猛烈な勢いで急騰している！`, 3, next)
@@ -7858,7 +7985,7 @@ function newEvents(next) {
 
     if (!isListedStock(x)) return squeeze();
 
-    let good = godActive() || Math.random() < (.5 + .30 * skillProgress(skills[2]));
+    let good = godActive() || Math.random() < (.5 + .30 * tarotSkill(2));
 
     return fixedNews(x, good ? rnd(50, 100) : -rnd(40, 60), good ? '極秘情報は本物だった！' : 'まさかのガセ情報！', good ? `先月入手した情報が現実となった！<br>${x.n}${sectorMark(x.k)}に買い注文が殺到し、株価が急騰している！` : `先月入手した極秘情報は、真っ赤な嘘だった！<br>失望した投資家たちが一斉に株を売却し、${x.n}${sectorMark(x.k)}の株価が大暴落！`, good ? 1 : 2, squeeze)
   }
@@ -8101,7 +8228,7 @@ function titlePage(name, body) {
 // タイトル画面は未開始時にも全113銘柄を確認できる。保存済みの上場停止状況も表示する。
 function additionalStockList(saved) {
   const savedStocks = new Map((saved?.S || []).map(x => [x.n,x]));
-  const ranks = n => (savedStocks.get(n)?.v || stockBaseRanksByName(n) || []).map(r => `<span>${rankBadge(r)}</span>`).join('');
+  const ranks = n => (savedStocks.get(n)?.v || saved?.tarot?.ipoRanks?.[n] || stockBaseRanksByName(n) || []).map(r => `<span>${rankBadge(r)}</span>`).join('');
   const heading = '<div class="stockTitleRow stockTitleHead"><span>銘柄</span>'+stockStatNames.map(n=>`<span>${n}</span>`).join('')+'</div>';
   const ipo = Object.keys(ipoSpecs).map(n=>`<article class="stockTitleRow"><b>${rarityBadge({r:0})} ${n}<br><small>${saved?.ipoState?.[n]?.listed?'上場済み':'IPO前'}</small></b>${ranks(n)}</article>`).join('');
   const lev = Object.entries(LEV_MAP).map(([n,base])=>{
@@ -8157,6 +8284,7 @@ function titleAction(page) {
         items.acquired = [...new Set([...items.acquired,...items.held,...items.used,
           ...(items.levInsuranceUntil>0?['levInsurance']:[]),
           ...(items.levPermanent? [items.levPermanent]:[])])];
+        tarot={...newTarot(skills),...d.tarot};
         quizUsed = Array.isArray(d.quizUsed) ? [...new Set(d.quizUsed.filter(id => QUIZ_BY_ID.has(id)))] : [];
 
         migrateReroll();
@@ -8184,7 +8312,7 @@ function titleAction(page) {
         levEnsureRoster();
         // Persist migrations before presenting a resumable ready state or any event.
         // In particular, newly introduced LEV prices must not be rerolled on CONTINUE.
-        Object.assign(d,{S,cash,initialPrices,calendarOffset,items,quizUsed});
+        Object.assign(d,{S,cash,initialPrices,calendarOffset,items,quizUsed,tarot});
         if(JSON.stringify(d)!==JSON.stringify(JSON.parse(saveBaseline))){
           try{saveCommit(d)}catch(e){saveStop(e,()=>saveCommit(d));return;}
         }
@@ -8305,7 +8433,7 @@ function titleAction(page) {
 <p>1ターンに1回サイコロを振り、マップを進みます。ランダムに発生するイベントや止まったマスによって株価が変動するため、売買のタイミングを見極めながら資産を増やしていきましょう。</p>
 <p>1ターンはゲーム内の1ヶ月に相当します。新規ゲームは1年目4月に始まり、3年目3月の36ターン（3年間）が経過するとゲーム終了となり、最終的な総資産額に応じて評価が決まります。</p>
 <h3>■ マスの種類</h3><h4><canvas class="helpTile" data-tile="0" width="72" height="72" aria-hidden="true"></canvas>売買マス</h4><p>ファンダメンタルに応じて選ばれた3～10銘柄から株を購入したり、保有銘柄を売却したりできます。</p><h4><canvas class="helpTile" data-tile="1" width="72" height="72" aria-hidden="true"></canvas>上昇マス</h4><p>セクターの好材料イベントが発生し、対象銘柄の株価が上昇します。</p><h4><canvas class="helpTile" data-tile="2" width="72" height="72" aria-hidden="true"></canvas>下落マス</h4><p>セクターの悪材料イベントが発生し、対象銘柄の株価が下落します。</p><p>上昇マス・下落マスでは、保有セクターを中心に、最低${STOCK_LIFE_CONFIG.minimumSectorEventCandidates}セクターの中から対象セクターが抽選されます。保有セクターが${STOCK_LIFE_CONFIG.minimumSectorEventCandidates}未満の場合は、未保有セクターも抽選対象となります。</p><h4><canvas class="helpTile" data-tile="3" width="72" height="72" aria-hidden="true"></canvas>特殊マス</h4><p>個別銘柄の好材料・悪材料ニュースが発生します。保有銘柄を中心に、最低${STOCK_LIFE_CONFIG.minimumStockNewsCandidates}銘柄の中から対象銘柄が抽選されます。保有銘柄が${STOCK_LIFE_CONFIG.minimumStockNewsCandidates}未満の場合は、未保有銘柄も抽選対象となります。</p><p>複数の銘柄やセクターに分散投資することで、株価変動イベントが保有銘柄に影響する機会が増加します。</p><h4><canvas class="helpTile" data-tile="4" width="72" height="72" aria-hidden="true"></canvas>勉強マス</h4><p>投資の勉強を行い、プレイヤーのステータスを育成します。</p><p class="helpNote">※株の売却は、サイコロを振る前に通常画面からも行えます。<br>※同時に保有できる銘柄は最大10銘柄です。</p>
-<h3>■ マップの分岐</h3><p>マップは全155マス。基本は時計回りに進み、分岐では通常ルートまたは特徴のあるエリアを選択できます。学校は勉強、宇宙は売買、都市は上昇、工場は特殊マスが多いルートです。選択画面には進行方向と停止候補のマスが表示されます。</p><h3>■ レバレッジ銘柄</h3><p>レバレッジ銘柄は、対応する通常銘柄の株価変動に連動する特殊な銘柄です。</p><p>通常時は上昇幅・下落幅が2倍になります。大きな利益を狙える一方、強制償還によって投資額をすべて失う危険性があります。レバレッジ銘柄から配当金は発生しません。レアリティLEV（黒×紫）は独立した銘柄区分です。</p><h3>■ 闇の取引所</h3><p>ゲーム開始から6ヶ月経過後、売買マスに止まると20%の確率で闇の取引所が発生します。闇の取引所では、通常の市場では購入できないレバレッジ銘柄を購入できます。</p><h3>■ 強制償還</h3><p>レバレッジ銘柄の最終下落率が100%以上になると、強制償還が発生します。保有していた株式はすべて失われますが、追加の債務は発生しません。強制償還された銘柄は3ヶ月後に新たな株価で再上場します。</p><h3>■ レバレッジ専用アイテム</h3><p>レバレッジ銘柄の上昇倍率や下落倍率を変更する特殊なアイテムがあります。これらのアイテムを使用することで、レバレッジ投資のリスクを抑えることができます。</p><h3>■ プレイヤーのステータス</h3>
+<h3>■ マップの分岐</h3><p>マップは全155マス。基本は時計回りに進み、分岐では通常ルートまたは特徴のあるエリアを選択できます。学校は勉強、宇宙は売買、都市は上昇、工場は特殊マスが多いルートです。選択画面には進行方向と停止候補のマスが表示されます。</p><h3>■ タロット占い</h3><p>月末に占い師と出会うことがあります。PLTRを保有すると特別な占いの機会が増えます。カードは1ゲームにつき1枚、参加は任意です。効果はステータス画面などから確認できます。</p><h3>■ レバレッジ銘柄</h3><p>レバレッジ銘柄は、対応する通常銘柄の株価変動に連動する特殊な銘柄です。</p><p>通常時は上昇幅・下落幅が2倍になります。大きな利益を狙える一方、強制償還によって投資額をすべて失う危険性があります。レバレッジ銘柄から配当金は発生しません。レアリティLEV（黒×紫）は独立した銘柄区分です。</p><h3>■ 闇の取引所</h3><p>ゲーム開始から6ヶ月経過後、売買マスに止まると20%の確率で闇の取引所が発生します。闇の取引所では、通常の市場では購入できないレバレッジ銘柄を購入できます。</p><h3>■ 強制償還</h3><p>レバレッジ銘柄の最終下落率が100%以上になると、強制償還が発生します。保有していた株式はすべて失われますが、追加の債務は発生しません。強制償還された銘柄は3ヶ月後に新たな株価で再上場します。</p><h3>■ レバレッジ専用アイテム</h3><p>レバレッジ銘柄の上昇倍率や下落倍率を変更する特殊なアイテムがあります。これらのアイテムを使用することで、レバレッジ投資のリスクを抑えることができます。</p><h3>■ プレイヤーのステータス</h3>
 <h4>① ファンダメンタル</h4><p>企業の価値を見極める能力。<br>高いほど、株の購入候補数が増加し、高レアリティの銘柄が出現しやすくなります。また、保有銘柄の決算結果が良くなりやすくなります。</p>
 <h4>② テクニカル</h4><p>株価の動きを分析する能力。<br>高いほど、保有銘柄の毎月の通常株価変動において、上昇確率が高くなり、上昇幅が大きく、下落幅が小さくなります。</p>
 <h4>③ ラック</h4><p>投資における運の良さ。高いほど、好材料イベントが発生しやすくなり、悪材料イベントが発生しにくくなります。また、一部のイベントの結果も有利になります。</p>
@@ -8436,7 +8564,7 @@ function orderUI(host, p, held, buy, allowed, execute, back, backLabel, draft = 
   host.classList.add('orderAmountUI');
 
 
-  const cap = buy ? (allowed ? Math.max(0, Math.floor(cash)) : 0) : Math.round(normal * p);
+  const cap = tarotTradeLocked()?0:buy ? (allowed ? Math.max(0, Math.floor(cash)) : 0) : Math.round(normal * p);
 
 
   host.innerHTML = `<p data-preview style="text-align:right;margin:0 0 6px;overflow-wrap:anywhere"></p><div class="qtyInputRow"><label>${verb}金額 ($)</label><input data-budget type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0"></div><div class="buySlider"><input data-slider type="range" min="0" max="100" step="0.1" value="0" aria-label="${verb}金額の割合"><div class="buyTicks"><span>0%</span><span>50%</span><span>100%</span></div></div><div class="buyPercent">${[10, 25, 50, 100].map(n => `<button data-percent="${n}">${n}%</button>`).join('')}</div><button data-confirm>${verb}する</button><button data-back>${backLabel}</button>`;
@@ -8463,7 +8591,8 @@ function orderUI(host, p, held, buy, allowed, execute, back, backLabel, draft = 
     host.querySelector('[data-preview]').textContent = verb + '予定 ' + qtyText(q) + '株 ／ ' + fmt(cost);
 
     const valid=tradeNumbers(p,normal,buy,q);
-    confirm.disabled = done || !valid;
+    confirm.disabled = done || !valid || tarotTradeLocked();
+    if(tarotTradeLocked())host.querySelector('[data-preview]').textContent=tarotTradeMessage;
     if(q>0&&!valid&&Number.isFinite(cost)&&Math.max(normal,cash,cost)>Number.MAX_SAFE_INTEGER){
       host.querySelector('[data-preview]').textContent += '（数値精度または資金不足のため成立不可。金額を調整してください）';
     }
@@ -8548,7 +8677,7 @@ function orderUI(host, p, held, buy, allowed, execute, back, backLabel, draft = 
 
     const q = quantity();
 
-    if (!tradeNumbers(p,normal,buy,q)) return;
+    if (tarotTradeLocked() || !tradeNumbers(p,normal,buy,q)) return;
 
     done = true;
 
@@ -8946,6 +9075,7 @@ function moonReady(done) {
 
 
 async function moonReturn(animate = true) {
+  tarot.moonTurn=turn;
   moon.transition = { stage: "return" };
 
   phase = "event";
@@ -9034,7 +9164,7 @@ async function moonMove(n) {
 function moonPrice(x, m) {
   let old = x.p;
 
-  if(isLev(x))levApply(x,(m-1)*100);else {x.p=Math.round(old*m);recordPrice(x);}
+  if(isLev(x))levApply(x,(m-1)*100);else {x.p=Math.round(old*(tarotPriceActive()?1+tarotFinalRate((m-1)*100)/100:m));recordPrice(x);}
 
   return `<article class="moonStockRow"><span class="moonStockIdentity">${x.n}${sectorMark(x.k)}</span> <span class="moonNewPrice" data-start-cents="${old}" data-end-cents="${x.p}">${fmt(x.p)}</span> <b>${stockMoveText(actualMovePct(old,x.p))}</b></article>`
 }
@@ -9118,6 +9248,7 @@ function moonRainbowView() {
 
 
 function moonPurchase(restored = false) {
+  if(tarotTradeLocked()&&!restored)return popup('忍耐の時','<p>'+tarotTradeMessage+'</p>');
   if (!moon.active || phase !== 'ready') return;
 
   freeTrade = false;
@@ -9310,7 +9441,7 @@ titleHome();
   b.onclick = () => {
     if (document.querySelector('dialog[open]')) return;
 
-    d.innerHTML = `<h2 tabindex="-1" autofocus style="outline:none">DEBUG MODE</h2><p id="dbgState"></p><section style="border:1px solid #9569c4;border-radius:8px;padding:8px;margin:8px 0"><h3>レバレッジ DEBUG</h3><p>銘柄：<select id="dbgLev">${Object.entries(LEV_MAP).map(([n,base])=>`<option value="${n}">${n} / ${base}</option>`).join('')}</select></p><div id="dbgLevInfo" style="font-size:12px;overflow-wrap:anywhere"></div><p><button data-act="levDark">${typeof items!=='undefined'&&items.debugDark?'闇の取引所予約取消':'闇の取引所予約（次の着地）'}</button><button data-act="levDarkNow">闇の取引所を今すぐ発生</button><button data-act="levPreview">購入候補の確認（試し抽選）</button></p><div id="dbgLevPreview"></div><p>購入株数 <input id="dbgLevQty" type="number" min="1" step="1" value="1" style="width:90px"><button data-act="levBuy">指定購入</button></p><p><select id="dbgLevRateMode"><option value="base">補正後の元銘柄変動率</option><option value="lev">LEV変動率（防御前）</option></select> <input id="dbgLevRate" type="number" step="any" value="-50" style="width:90px">% <button data-act="levMove">変動率適用</button></p><p><label><input type="checkbox" id="dbgLevDown">下落マス限定防御も適用</label></p><p><button data-act="levRedeem">強制償還</button><button data-act="levRelist">再上場</button></p><p>停止残り期間 <input id="dbgLevMonths" type="number" min="1" max="36" step="1" value="3" style="width:65px">ヶ月 <button data-act="levPeriod">停止期間変更</button></p><p><button data-act="levAcquire:levInsurance">レバレッジ保険証 入手</button><button data-act="levAcquire:levManual">リスク管理マニュアル 入手</button><button data-act="levAcquire:levLove">IREG様の寵愛 入手</button><button data-act="levItems">3種類一括入手</button></p><p><button data-act="levValentine">IREG様バレンタイン強制発生</button><button data-act="levLoveEvent">寵愛の獲得演出（確定）</button></p><div id="dbgLevTitles"></div><small>試し抽選は実際の購入候補を変更しません。今すぐ発生はサイコロ移動を省略し、その月の売買マスとして進行します。強制償還は防御を無視するテスト操作です。</small></section><p>次のサイコロ・到着マス</p><select id="dbgDice">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n || '通常'}</option>`).join('')}</select><select id="dbgTile"><option value="">通常</option>${['売買', '上昇', '下落', '特殊', '勉強'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select><p><label>全称号獲得モード：<select id="dbgTitles"><option value="off">OFF</option><option value="on">ON</option></select></label></p><p>次月セクター環境 <select id="dbgSector">${G.map((g, k) => `<option value="${k}">${g[0]}</option>`).join('')}</select><button data-act="windUp">追い風</button><button data-act="windDown">逆風</button><button data-act="windEnd">終了</button><button data-act="windCancel">予約取消</button></p><p>次月ハッキング強制判定 <select onchange="hackDebug=[this.value]"><option value="">通常</option><option value="rumor">噂</option><option value="safe">被害なし</option><option value="defend">防衛成功</option><option value="loss10">10%喪失</option><option value="loss25">25%喪失</option><option value="loss50">50%喪失</option><option value="loss100">100%喪失</option></select></p><p><button data-act="items">全アイテムを入手</button></p><p><button data-act="cash">現金 +$100,000</button> <button data-act="skills">能力値100</button></p><p><button data-act="god">神イベントを今すぐ発生</button> <button data-act="end">今すぐ終了</button></p><p><button data-act="reset">神イベント発生履歴リセット</button></p><p><button data-act="rally">クリスマスラリーを今すぐ発生</button></p><p><button data-act="moon">月面旅行を今すぐ発生</button></p><p><button data-act="valentine">バレンタインイベントを今すぐ発生</button></p><p><label>登場キャラクター <select id="dbgValentine"><option value="random">ランダム</option><option value="IREN">IRENちゃん</option><option value="NBIS">NBISさん</option><option value="CRWV">CRWVちゃん</option><option value="IREG">IREG様</option></select></label></p><p><button data-act="moonReset">月面旅行発生履歴リセット</button></p><p><button data-act="quiz">${debugMonth.quiz === turn ? '今月のクイズチャレンジ予約取消' : 'クイズチャレンジを今月強制発生'}</button></p><p><label>インベスターデイ上昇量 <select id="dbgInvestorRise"><option value="0">通常抽選</option><option value="1">1ランク上昇</option><option value="2">2ランク上昇</option><option value="3">3ランク上昇</option></select></label></p><hr><p>次月の通常処理で強制発生（再押下で取消）</p>${Object.entries(debugMonthLabels).map(([k, v]) => `<p><button data-act="reserve:${k}">${debugMonth[k] === turn + 1 ? '予約済：' : '次月：'}${v}</button></p>`).join('')}<p><small>ラリーは11月に予約。スクイーズは次月に通常の対象銘柄がある場合のみ発生。</small></p><p><button data-act="close">閉じる</button></p><small>操作はプレイ中・サイコロ待機時のみ。通常版とは別セーブ。</small>`;
+    d.innerHTML = `<h2 tabindex="-1" autofocus style="outline:none">DEBUG MODE</h2><p id="dbgState"></p><section style="border:1px solid #9569c4;border-radius:8px;padding:8px;margin:8px 0"><h3>レバレッジ DEBUG</h3><p>銘柄：<select id="dbgLev">${Object.entries(LEV_MAP).map(([n,base])=>`<option value="${n}">${n} / ${base}</option>`).join('')}</select></p><div id="dbgLevInfo" style="font-size:12px;overflow-wrap:anywhere"></div><p><button data-act="levDark">${typeof items!=='undefined'&&items.debugDark?'闇の取引所予約取消':'闇の取引所予約（次の着地）'}</button><button data-act="levDarkNow">闇の取引所を今すぐ発生</button><button data-act="levPreview">購入候補の確認（試し抽選）</button></p><div id="dbgLevPreview"></div><p>購入株数 <input id="dbgLevQty" type="number" min="1" step="1" value="1" style="width:90px"><button data-act="levBuy">指定購入</button></p><p><select id="dbgLevRateMode"><option value="base">補正後の元銘柄変動率</option><option value="lev">LEV変動率（防御前）</option></select> <input id="dbgLevRate" type="number" step="any" value="-50" style="width:90px">% <button data-act="levMove">変動率適用</button></p><p><label><input type="checkbox" id="dbgLevDown">下落マス限定防御も適用</label></p><p><button data-act="levRedeem">強制償還</button><button data-act="levRelist">再上場</button></p><p>停止残り期間 <input id="dbgLevMonths" type="number" min="1" max="36" step="1" value="3" style="width:65px">ヶ月 <button data-act="levPeriod">停止期間変更</button></p><p><button data-act="levAcquire:levInsurance">レバレッジ保険証 入手</button><button data-act="levAcquire:levManual">リスク管理マニュアル 入手</button><button data-act="levAcquire:levLove">IREG様の寵愛 入手</button><button data-act="levItems">3種類一括入手</button></p><p><button data-act="levValentine">IREG様バレンタイン強制発生</button><button data-act="levLoveEvent">寵愛の獲得演出（確定）</button></p><div id="dbgLevTitles"></div><small>試し抽選は実際の購入候補を変更しません。今すぐ発生はサイコロ移動を省略し、その月の売買マスとして進行します。強制償還は防御を無視するテスト操作です。</small></section><section style="border:1px solid #9569c4;border-radius:8px;padding:8px;margin:8px 0"><h3>タロット DEBUG</h3><select id="dbgTarotCard"><option value="">通常抽選</option>${TAROT_CARDS.map(c=>`<option value="${c.id}">${c.num} ${c.name}／${c.effect}／${c.rank}</option>`).join('')}</select><p><button data-act="tarotNormal">通常タロット占い</button><button data-act="tarotSpecial">PLTRちゃんの占い</button></p><p><button data-act="tarotClear">タロット効果解除</button><button data-act="tarotReset">タロット発生履歴リセット</button></p><p><button data-act="tarotWin">運命の賭け・成功</button><button data-act="tarotLoss">運命の賭け・失敗</button></p><p><button data-act="tarotInfo">タロット効果確認</button><button data-act="tarotOdds">タロット抽選確率確認</button></p><div id="dbgTarotInfo"></div></section><p>次のサイコロ・到着マス</p><select id="dbgDice">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n || '通常'}</option>`).join('')}</select><select id="dbgTile"><option value="">通常</option>${['売買', '上昇', '下落', '特殊', '勉強'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select><p><label>全称号獲得モード：<select id="dbgTitles"><option value="off">OFF</option><option value="on">ON</option></select></label></p><p>次月セクター環境 <select id="dbgSector">${G.map((g, k) => `<option value="${k}">${g[0]}</option>`).join('')}</select><button data-act="windUp">追い風</button><button data-act="windDown">逆風</button><button data-act="windEnd">終了</button><button data-act="windCancel">予約取消</button></p><p>次月ハッキング強制判定 <select onchange="hackDebug=[this.value]"><option value="">通常</option><option value="rumor">噂</option><option value="safe">被害なし</option><option value="defend">防衛成功</option><option value="loss10">10%喪失</option><option value="loss25">25%喪失</option><option value="loss50">50%喪失</option><option value="loss100">100%喪失</option></select></p><p><button data-act="items">全アイテムを入手</button></p><p><button data-act="cash">現金 +$100,000</button> <button data-act="skills">能力値100</button></p><p><button data-act="god">神イベントを今すぐ発生</button> <button data-act="end">今すぐ終了</button></p><p><button data-act="reset">神イベント発生履歴リセット</button></p><p><button data-act="rally">クリスマスラリーを今すぐ発生</button></p><p><button data-act="moon">月面旅行を今すぐ発生</button></p><p><button data-act="valentine">バレンタインイベントを今すぐ発生</button></p><p><label>登場キャラクター <select id="dbgValentine"><option value="random">ランダム</option><option value="IREN">IRENちゃん</option><option value="NBIS">NBISさん</option><option value="CRWV">CRWVちゃん</option><option value="IREG">IREG様</option></select></label></p><p><button data-act="moonReset">月面旅行発生履歴リセット</button></p><p><button data-act="quiz">${debugMonth.quiz === turn ? '今月のクイズチャレンジ予約取消' : 'クイズチャレンジを今月強制発生'}</button></p><p><label>インベスターデイ上昇量 <select id="dbgInvestorRise"><option value="0">通常抽選</option><option value="1">1ランク上昇</option><option value="2">2ランク上昇</option><option value="3">3ランク上昇</option></select></label></p><hr><p>次月の通常処理で強制発生（再押下で取消）</p>${Object.entries(debugMonthLabels).map(([k, v]) => `<p><button data-act="reserve:${k}">${debugMonth[k] === turn + 1 ? '予約済：' : '次月：'}${v}</button></p>`).join('')}<p><small>ラリーは11月に予約。スクイーズは次月に通常の対象銘柄がある場合のみ発生。</small></p><p><button data-act="close">閉じる</button></p><small>操作はプレイ中・サイコロ待機時のみ。通常版とは別セーブ。</small>`;
 
     d.querySelector('#dbgTitles').value = debugTitleMode ? 'on' : 'off';
 
@@ -9367,6 +9498,15 @@ titleHome();
       return
     }
 
+    if(a.startsWith('tarot')){
+      const info=d.querySelector('#dbgTarotInfo');
+      if(a==='tarotInfo'){info.innerHTML=tarotEffectsHTML()+'<p>遭遇 '+tarot.encounters+'／カード '+(tarot.card===null?'なし':TAROT_CARDS[tarot.card].name)+'</p><p>通常参加 '+tarot.normalAccepted+'／拒否 '+tarot.normalRefused+'<br>特別参加 '+tarot.specialAccepted+'／拒否 '+tarot.specialRefused+'</p>';return;}
+      if(a==='tarotOdds'){const a=tarotProbabilities(false,skills[2],turn),b=tarotProbabilities(true,skills[2],turn);info.innerHTML='<p>ラック '+skills[2]+'／T'+turn+'（通常／特別）</p>'+TAROT_CARDS.map((c,i)=>`<p>${c.num} ${c.name} ${c.rank}：${(100*a[i]).toFixed(4)}% ／ ${(100*b[i]).toFixed(4)}%</p>`).join('')+'<p>合計 '+(100*a.reduce((s,x)=>s+x,0)).toFixed(6)+'% ／ '+(100*b.reduce((s,x)=>s+x,0)).toFixed(6)+'%</p>';return;}
+      if(a==='tarotClear'){tarot.effects=[];tarot.expired=[];if(tarot.wheel&&!tarot.wheel.done)tarot.wheel=null;render();autoSave();d.close();return;}
+      if(a==='tarotReset'){Object.assign(tarot,{normalAccepted:false,normalRefused:false,specialAccepted:false,specialRefused:false,encounters:0,card:null,cardTurn:null,checked:0});autoSave();d.close();return;}
+      if(a==='tarotWin'||a==='tarotLoss'){if(tarot.wheel?.done)tarot.wheel=null;d.close();const v={kind:'tarot',turn,step:'wheel',applied:false,debugReturn:true};tarotWheelResult(v,a==='tarotWin');return;}
+      const id=d.querySelector('#dbgTarotCard').value;d.close();tarotBegin(a==='tarotSpecial'?'special':'normal',true,id===''?null:Number(id));return;
+    }
     if(a.startsWith('lev')){
       const n=d.querySelector('#dbgLev').value,x=S.find(v=>v.n===n);
       const input=id=>d.querySelector('#'+id);
@@ -9655,6 +9795,11 @@ titleHome();
 html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 body input, body textarea, body [contenteditable]:not([contenteditable="false"]), body [contenteditable]:not([contenteditable="false"]) * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* タロット専用：既存画面には影響させない。 */
+#tarotWindow{box-sizing:border-box;width:min(94vw,440px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));padding:12px 14px;color:#f9efd9;background:radial-gradient(ellipse at 50% 36%,#352252 0%,#18142d 48%,#0e0c1c 100%);border:1px solid #8b7050;border-radius:16px;text-align:center;overflow:auto;overscroll-behavior:contain;isolation:isolate}
+#tarotWindow h2{font-size:clamp(18px,5vw,23px);margin:2px 0 8px;color:#f4d7a1}#tarotWindow p{font-size:clamp(12px,3.5vw,15px);line-height:1.45;margin:6px 0;overflow-wrap:anywhere}#tarotWindow .tarotIntroArt{display:block;width:100%;height:auto;max-height:32dvh;object-fit:contain;margin:0 auto 6px}#tarotWindow .tarotChoices{display:flex;gap:8px}#tarotWindow .tarotChoices button{flex:1}#tarotWindow .tarotStage{position:relative;display:flex;justify-content:center;align-items:center;gap:3.5%;height:clamp(170px,45dvh,365px);isolation:isolate;overflow:hidden}#tarotWindow .tarotCard{display:block;position:relative;flex:0 0 29%;aspect-ratio:2/3;max-width:114px;max-height:none;min-height:0;height:auto;perspective:800px;-webkit-perspective:800px;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;will-change:transform,opacity;box-shadow:none;margin:0;opacity:1}#tarotWindow .tarotCard:disabled{opacity:1;cursor:default}#tarotWindow .tarotFlip{display:block;position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}#tarotWindow .tarotFace{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#30204a;border:1px solid #b98c51;border-radius:5px;overflow:hidden;color:#e8cb94;font-size:18px}#tarotWindow .tarotFace img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto;pointer-events:none;user-select:none;-webkit-user-drag:none;background:#18142d}#tarotWindow .tarotBack{transform:rotateY(0deg) translateZ(.1px)}#tarotWindow .tarotFront{transform:rotateY(180deg) translateZ(.1px)}#tarotWindow .tarotHalo{position:absolute;left:50%;top:50%;width:85%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;filter:blur(20px);opacity:0;mix-blend-mode:screen;z-index:-1;pointer-events:none}#tarotWindow .tarotParticles{position:absolute;inset:0;pointer-events:none;z-index:8}#tarotWindow .tarotParticles span{position:absolute;left:50%;top:50%;font-size:13px;text-shadow:0 0 7px currentColor;opacity:0}#tarotWindow .tarotResultArt{height:clamp(120px,43dvh,360px);margin:3px auto;display:flex;justify-content:center}#tarotWindow .tarotResultArt{position:relative;align-items:center}#tarotWindow .tarotArtFallback{position:absolute;max-width:100%;color:#d4c0a0}#tarotWindow .tarotResultArt img{height:100%;width:auto;max-width:100%;object-fit:contain}#tarotWindow .tarotFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:9}#tarotWindow .tarotFace:has(img){border:0;background:transparent}#tarotWindow .tarotFace img{background:transparent}#tarotWindow .tarotName{font-weight:800;font-size:20px;color:#fff4b7}#tarotWindow .tarotName small{display:block;font-size:11px;letter-spacing:.07em;color:#ded4c6}#tarotWindow .tarotEffect{display:block;margin:4px 0;font-size:17px}#tarotWindow .tarotEffect.good{color:#80baff}#tarotWindow .tarotEffect.special{color:#c697ff}#tarotWindow .tarotEffect.bad{color:#ff727d}#tarotWindow .tarotSector{width:100%;font-size:16px}#tarotWindow .tarotLoverList{max-height:48dvh;overflow:auto;text-align:left}#tarotWindow .tarotLoverList button{width:auto;min-height:32px}#tarotWindow .tarotHint{color:#c9b7d3}#tarotWindow>button:not(.tarotCard){width:100%;margin:6px 0 0;min-height:38px}
+@media(max-height:580px){#tarotWindow{padding:7px 9px}#tarotWindow h2{margin:0 0 3px}#tarotWindow p{margin:3px 0;font-size:12px}#tarotWindow .tarotResultArt{height:clamp(95px,33dvh,190px)}#tarotWindow .tarotName{font-size:17px}#tarotWindow .tarotEffect{font-size:15px;margin:2px 0}#tarotWindow>button:not(.tarotCard){min-height:32px;margin-top:3px}}
+
 </style>
 <script id="gameNoSelectionScript">
 /* 27 テキスト選択・長押しメニュー抑止 */
