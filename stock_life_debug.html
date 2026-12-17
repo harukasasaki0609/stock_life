@@ -1125,12 +1125,45 @@ const tarotImages=new Map();
 function tarotLoad(name){const url=TAROT_PATH+name;if(tarotImages.has(url))return tarotImages.get(url);const promise=new Promise(resolve=>{let attempt=0;function tryLoad(){const im=new Image();let settled=false;const end=ok=>{if(settled)return;settled=true;clearTimeout(timer);if(ok)resolve(im.src);else if(attempt++===0)tryLoad();else resolve(null);};const timer=setTimeout(()=>end(false),3500);im.onload=()=>end(true);im.onerror=()=>end(false);im.src=url;}tryLoad();});tarotImages.set(url,promise);promise.then(x=>{if(!x)tarotImages.delete(url);});return promise;}
 function tarotDialog(){let d=$('tarotWindow');if(!d){d=document.createElement('dialog');d.id='tarotWindow';d.oncancel=e=>e.preventDefault();document.body.append(d);}if(!d.open)d.showModal();return d;}
 function tarotImageHTML(name,alt,cls=''){return `<img class="${cls}" src="${TAROT_PATH+name}" alt="${alt}" onerror="this.onerror=null;this.style.display='none';if(this.previousElementSibling?.classList.contains('tarotArtFallback'))this.previousElementSibling.hidden=false">`;}
-function tarotResultHTML(c){return `<div class="tarotName">${c.num}　${c.name}<small>${c.en}</small></div><b class="tarotEffect ${c.kind}">${c.effect}</b><p>${c.desc}</p><p>${c.kind==='good'?'……よかったね。':c.kind==='special'?'……面白い運命だね。':'……僕を恨まないでね。'}</p>`;}
+const TAROT_RESULT_MEANINGS = Object.freeze([
+  "自由と未知なる可能性を象徴するカード。すべてを手放し、新たな旅へと踏み出す。",
+  "創造と才能を象徴するカード。秘められた力が目覚め、新たな可能性が開かれる。",
+  "知性と洞察を象徴するカード。静かなる叡智が、隠された真実を見抜く。",
+  "豊かさと繁栄を象徴するカード。育んできたものが実り、絶え間ない恵みをもたらす。",
+  "安定と支配を象徴するカード。揺るぎない力が、あらゆる脅威から守ってくれる。",
+  "教えと信頼を象徴するカード。受け継がれし知恵が、進むべき道を示す。",
+  "結びつきと選択を象徴するカード。運命の出会いが、新たな幸福をもたらす。",
+  "勝利と前進を象徴するカード。強い意志が困難を乗り越え、成功へと突き進む。",
+  "勇気と内なる強さを象徴するカード。秘められた力が、未来を切り開く原動力となる。",
+  "探求と内省を象徴するカード。静かな学びの先に、確かな真理が見つかる。",
+  "転機と運命の巡りを象徴するカード。回り始めた車輪は、幸運と不運のどちらへ導くのか。",
+  "公平と均衡を象徴するカード。偏りを正し、あるべき姿へと導く。",
+  "忍耐と試練を象徴するカード。今は動くことを許されず、ただ時が過ぎるのを待つ。",
+  "終焉と変容を象徴するカード。築き上げてきたものが衰え、ひとつの時代が終わりを迎える。",
+  "調和と循環を象徴するカード。穏やかな流れが、やがて大きな恵みへと変わる。",
+  "束縛と誘惑を象徴するカード。見えない鎖に囚われ、望む未来への道を閉ざされる。",
+  "崩壊と災厄を象徴するカード。突如として訪れる破滅が、築き上げた繁栄を打ち砕く。",
+  "希望と幸運を象徴するカード。夜空に輝く星々が、祝福に満ちた未来へと導く。",
+  "幻惑と不安を象徴するカード。月明かりが真実を歪め、進むべき道を見失わせる。",
+  "栄光と成功を象徴するカード。降り注ぐ黄金の光が、かつてない繁栄をもたらす。",
+  "復活と再生を象徴するカード。聖なる鐘の音が過去の苦難を消し去り、新たな始まりを告げる。",
+  "完成と究極の調和を象徴するカード。すべての可能性が花開き、運命は完全なる成就を迎える。"
+]);
+// 結果画面専用の改行。抽選・効果・既存説明データは変更しない。
+const TAROT_RESULT_LINES = Object.freeze({
+  0:['全保有株式を売却する。','全資金でランダムに通常銘柄の株式を購入する。'],
+  3:['全銘柄の還元力がSSになる。','ゲーム終了まで配当金が5倍になる。'],
+  17:['ラックが最大値になる。','ゲーム終了までラックによる補正効果が2倍になる。'],
+  20:['発動中の全マイナス効果を解除する。','全保有銘柄の含み損を解消する。','低下したプレイヤーステータスと銘柄ステータスを初期値まで回復する。'],
+  21:['ゲーム終了まで、株価上昇幅が2倍になる。','全プレイヤーステータスが最大値になる。','全銘柄の全ステータスがSSになる。']
+});
+function tarotResultSpeech(c){return '……これが、君の運命。'+(c.kind==='good'?'……よかったね。':c.kind==='special'?'……面白い運命だね。':'……僕を恨まないでね。');}
+function tarotResultHTML(c){const color=({SS:'rainbow',S:'gold',A:'emerald',B:'emerald','特殊':'amethyst',C:'crimson',D:'crimson'})[c.rank];return `<div class="tarotName">${c.num}　${c.name}<small>${c.en}</small></div><div class="tarotResultEffects ${color}"><b class="tarotEffect">${c.effect}</b>${(TAROT_RESULT_LINES[c.id]||[c.desc]).map(line=>`<div class="tarotEffect tarotEffectLine">${line}</div>`).join('')}</div>`;}
 function tarotResult(v){if(!tarotCurrent(v,'revealing'))return;v.step='revealed';if(v.id===6){tarotSave(v);showTarot(v);}else{tarotApply(v);showTarot(v);}}
 function showTarot(v){const d=tarotDialog();d.onclick=null;d.className='tarotPanel';const c=TAROT_CARDS[v.id];let html='<h2>タロット占い</h2>';const btn=(a,t)=>`<button type="button" data-tarot="${a}">${t}</button>`;
 if(v.step==='intro'||v.step==='refused'){const special=v.type==='special';html+=tarotImageHTML(special?'fortune_pltr.jpeg':'fortune_hood.jpeg','タロット占い','tarotIntroArt')+`<p>${v.step==='refused'?(special?'……そっか。またね。':'……そう。'):(special?'……君か。僕が占ってあげる。':'……運命を知りたい？')}</p>`+(v.step==='intro'?'<p>タロット占いを受けますか？</p><div class="tarotChoices">'+btn('yes','はい')+btn('no','いいえ')+'</div>':btn('finish','画面タップで次へ ▼'));tarotLoad('back.webp');}
 else if(v.step==='choose'||v.step==='revealing'){html+='<p>……好きなカードを1枚選んで。</p><div class="tarotStage"><div class="tarotHalo"></div><div class="tarotParticles"></div><div class="tarotFlash"></div>'+[0,1,2].map(i=>`<button class="tarotCard" data-tarot="${i}" aria-label="${['左','中央','右'][i]}のカードを選ぶ"><span class="tarotFlip"><span class="tarotFace tarotBack">✦${tarotImageHTML('back.webp','')}</span><span class="tarotFace tarotFront">✦</span></span></button>`).join('')+'</div><p class="tarotHint">カードをタップ</p>';}
-else if(v.step==='revealed'||v.step==='applied'){html+='<p>……これが、君の運命。</p><div class="tarotResultArt"><span class="tarotArtFallback" hidden>'+c.num+'　'+c.name+'</span>'+tarotImageHTML(c.file+'.webp',c.name)+'</div>'+tarotResultHTML(c)+(v.step==='applied'&&v.impact?'<p>総資産変動：'+(v.impact>0?'+':'')+fmt(v.impact)+'</p>':'')+(v.defense||'')+btn(v.step==='revealed'?'apply':'finish','画面タップで次へ ▼');}
+else if(v.step==='revealed'||v.step==='applied'){d.classList.add('tarotResultPanel');html+='<p class="tarotResultSpeech">'+tarotResultSpeech(c)+'</p><p class="tarotResultMeaning">'+TAROT_RESULT_MEANINGS[c.id]+'</p><div class="tarotResultArt"><span class="tarotArtFallback" hidden>'+c.num+'　'+c.name+'</span>'+tarotImageHTML(c.file+'.webp',c.name)+'</div>'+tarotResultHTML(c)+(v.step==='applied'&&v.impact?'<p>総資産変動：'+(v.impact>0?'+':'')+fmt(v.impact)+'</p>':'')+(v.defense||'')+btn(v.step==='revealed'?'apply':'finish','画面タップで次へ ▼');}
 else if(v.step==='lover'||v.step==='loverConfirm'){html+='<p>……君は、どの銘柄を選ぶ？</p><p>獲得可能額：'+fmt(v.gift)+'</p>';if(v.step==='loverConfirm'){const x=tarotLoverPool().find(x=>x.n===v.selected);html+=x?`<p>${x.n}${sectorMark(x.k)}　${fmt(x.p)}<br>獲得予定 ${qtyText(wholeBudget(v.gift,x.p))}株</p>`:'';html+=btn('gift','獲得する')+btn('back','一覧に戻る');}else{html+='<select aria-label="セクター" class="tarotSector"><option value="-1">すべてのセクター</option>'+G.map((g,k)=>`<option value="${k}">${g[0]}</option>`).join('')+'</select><div class="compactList longList tarotLoverList"></div>';}}
 else if(v.step==='giftResult'){const r=v.giftResult;html+='<p>……大切にしてね。</p><p>'+(r.n?r.n+' '+qtyText(r.q)+'株を獲得<br>':'')+'現金 '+fmt(r.cash)+' を獲得</p>'+btn('finish','画面タップで次へ ▼');}
 else if(v.step==='wheel'){const r=v.result;html='<h2>運命の賭け</h2><p>'+ (r.success?'……運命は、君に味方したね。':'……残念。これも運命だよ。')+'</p><p>'+(r.success?'現金残高が2倍になった！':'現金残高が半分になった……。')+'</p><p>'+fmt(r.before)+' → '+fmt(r.after)+'</p><p>'+(r.success?'＋':'−')+fmt(Math.abs(r.after-r.before))+'（'+(r.success?'＋100%':'−50%')+'）</p>'+btn('finish','画面タップで次へ ▼');}
@@ -5367,6 +5400,8 @@ function itemChoice(title, choices, done, cancel) {
   cancel = cancel || clearItemView;
 
   const d = document.createElement('dialog');
+  if (document.querySelector('dialog.primeSale[open]')) d.classList.add('sl-event-choice');
+
 
   d.innerHTML = '<h2>' + title + '</h2>';
 
@@ -6299,6 +6334,9 @@ function animateMoonSkills(root, delay) {
 function popup(title, body, next) {
   if(levNotices(()=>popup(title, body, next)))return;
   let d = document.createElement('dialog');
+  // 共通イベントUI：イベント進行付きポップアップだけを対象とする。
+  if (typeof next === 'function') d.classList.add('sl-event-popup');
+
 
   if (title === '月面資源の発見') {
     d.classList.add('moonResourceGain');
@@ -9800,6 +9838,28 @@ body input, body textarea, body [contenteditable]:not([contenteditable="false"])
 #tarotWindow h2{font-size:clamp(18px,5vw,23px);margin:2px 0 8px;color:#f4d7a1}#tarotWindow p{font-size:clamp(12px,3.5vw,15px);line-height:1.45;margin:6px 0;overflow-wrap:anywhere}#tarotWindow .tarotIntroArt{display:block;width:100%;height:auto;max-height:32dvh;object-fit:contain;margin:0 auto 6px}#tarotWindow .tarotChoices{display:flex;gap:8px}#tarotWindow .tarotChoices button{flex:1}#tarotWindow .tarotStage{position:relative;display:flex;justify-content:center;align-items:center;gap:3.5%;height:clamp(170px,45dvh,365px);isolation:isolate;overflow:hidden}#tarotWindow .tarotCard{display:block;position:relative;flex:0 0 29%;aspect-ratio:2/3;max-width:114px;max-height:none;min-height:0;height:auto;perspective:800px;-webkit-perspective:800px;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;will-change:transform,opacity;box-shadow:none;margin:0;opacity:1}#tarotWindow .tarotCard:disabled{opacity:1;cursor:default}#tarotWindow .tarotFlip{display:block;position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}#tarotWindow .tarotFace{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#30204a;border:1px solid #b98c51;border-radius:5px;overflow:hidden;color:#e8cb94;font-size:18px}#tarotWindow .tarotFace img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto;pointer-events:none;user-select:none;-webkit-user-drag:none;background:#18142d}#tarotWindow .tarotBack{transform:rotateY(0deg) translateZ(.1px)}#tarotWindow .tarotFront{transform:rotateY(180deg) translateZ(.1px)}#tarotWindow .tarotHalo{position:absolute;left:50%;top:50%;width:85%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;filter:blur(20px);opacity:0;mix-blend-mode:screen;z-index:-1;pointer-events:none}#tarotWindow .tarotParticles{position:absolute;inset:0;pointer-events:none;z-index:8}#tarotWindow .tarotParticles span{position:absolute;left:50%;top:50%;font-size:13px;text-shadow:0 0 7px currentColor;opacity:0}#tarotWindow .tarotResultArt{height:clamp(120px,43dvh,360px);margin:3px auto;display:flex;justify-content:center}#tarotWindow .tarotResultArt{position:relative;align-items:center}#tarotWindow .tarotArtFallback{position:absolute;max-width:100%;color:#d4c0a0}#tarotWindow .tarotResultArt img{height:100%;width:auto;max-width:100%;object-fit:contain}#tarotWindow .tarotFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:9}#tarotWindow .tarotFace:has(img){border:0;background:transparent}#tarotWindow .tarotFace img{background:transparent}#tarotWindow .tarotName{font-weight:800;font-size:20px;color:#fff4b7}#tarotWindow .tarotName small{display:block;font-size:11px;letter-spacing:.07em;color:#ded4c6}#tarotWindow .tarotEffect{display:block;margin:4px 0;font-size:17px}#tarotWindow .tarotEffect.good{color:#80baff}#tarotWindow .tarotEffect.special{color:#c697ff}#tarotWindow .tarotEffect.bad{color:#ff727d}#tarotWindow .tarotSector{width:100%;font-size:16px}#tarotWindow .tarotLoverList{max-height:48dvh;overflow:auto;text-align:left}#tarotWindow .tarotLoverList button{width:auto;min-height:32px}#tarotWindow .tarotHint{color:#c9b7d3}#tarotWindow>button:not(.tarotCard){width:100%;margin:6px 0 0;min-height:38px}
 @media(max-height:580px){#tarotWindow{padding:7px 9px}#tarotWindow h2{margin:0 0 3px}#tarotWindow p{margin:3px 0;font-size:12px}#tarotWindow .tarotResultArt{height:clamp(95px,33dvh,190px)}#tarotWindow .tarotName{font-size:17px}#tarotWindow .tarotEffect{font-size:15px;margin:2px 0}#tarotWindow>button:not(.tarotCard){min-height:32px;margin-top:3px}}
 
+/* タロット結果画面専用。カード選択・他イベントのスタイルは維持。 */
+#tarotWindow.tarotResultPanel[open]{display:flex;flex-direction:column;align-items:stretch;gap:0;--tarot-effect-size:17px;--tarot-gap:3px;--tarot-art-limit:360px}
+#tarotWindow.tarotResultPanel>*{flex:0 0 auto;min-width:0}
+#tarotWindow.tarotResultPanel h2{margin:2px 0 var(--tarot-gap)}
+#tarotWindow.tarotResultPanel p{margin:var(--tarot-gap) 0;line-height:1.45}
+#tarotWindow.tarotResultPanel .tarotResultSpeech,#tarotWindow.tarotResultPanel .tarotResultMeaning{text-align:center;word-break:normal;overflow-wrap:anywhere}
+#tarotWindow.tarotResultPanel .tarotResultArt{flex:0 1 auto;align-self:center;width:100%;height:min(43dvh,var(--tarot-art-limit));min-height:0;margin:var(--tarot-gap) auto}
+#tarotWindow.tarotResultPanel .tarotResultArt img{display:block;height:100%;width:auto;max-width:100%;object-fit:contain;aspect-ratio:2/3;min-height:0}
+#tarotWindow.tarotResultPanel .tarotResultEffects{text-align:center;line-height:1.35;overflow-wrap:anywhere}
+#tarotWindow.tarotResultPanel .tarotResultEffects .tarotEffect{display:block;font-size:var(--tarot-effect-size);font-family:inherit;font-weight:700;line-height:inherit;margin:var(--tarot-gap) 0;color:inherit}
+#tarotWindow.tarotResultPanel .tarotResultEffects.gold{color:#FFD76A}
+#tarotWindow.tarotResultPanel .tarotResultEffects.emerald{color:#7DE8B0}
+#tarotWindow.tarotResultPanel .tarotResultEffects.amethyst{color:#C49AF5}
+#tarotWindow.tarotResultPanel .tarotResultEffects.crimson{color:#FF647C}
+#tarotWindow.tarotResultPanel .tarotResultEffects.rainbow{color:#f7d8fa}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ #tarotWindow.tarotResultPanel .tarotResultEffects.rainbow .tarotEffect{background-image:linear-gradient(105deg,#ffd4df 0%,#ffe7ae 23%,#bcf2ce 46%,#b9deff 70%,#e5c9ff 100%);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+}
+@media(max-height:580px){#tarotWindow.tarotResultPanel[open]{--tarot-effect-size:15px;--tarot-gap:2px;--tarot-art-limit:190px}}
+@media(max-height:460px){#tarotWindow.tarotResultPanel[open]{--tarot-gap:1px;padding-top:5px;padding-bottom:5px}#tarotWindow.tarotResultPanel .tarotResultEffects{line-height:1.25}}
+
+
 </style>
 <script id="gameNoSelectionScript">
 /* 27 テキスト選択・長押しメニュー抑止 */
@@ -10276,3 +10336,165 @@ dialog[autofocus]:focus{outline:none}
 #eventWindow.levTrade:not(.compactTrade) #eventOK{margin:6px 0 0}
 }
 </style>
+<style id="stockLifeCommonEventUI">
+/* STOCK LIFE 共通イベントUI v1／2026-12-17
+ * 新規イベントは dialog に sl-event-popup を付け、sl-event-title/body/dialogue/
+ * question/effect-title/effect-body/result-heading/result/stock/price/rate/note/button/tap
+ * の役割クラスを使用。固有の色、画像、演出は個別側で管理し、文字サイズは共通変数を使用。
+ * 標準→余白→画像→行間→内側余白→コンパクト。収まらない場合のみスクロールを保持。
+ * 通常売買、メイン、タイトル、ステータス、タロット選択/反転/結果は対象外。
+ */
+:root {
+ --event-title-size:24px;--event-body-size:16px;--event-dialogue-size:16px;--event-question-size:16px;--event-effect-title-size:18px;--event-effect-body-size:16px;--event-result-heading-size:20px;--event-result-size:24px;--event-stock-size:16px;--event-price-size:16px;--event-rate-size:18px;--event-note-size:12px;--event-button-size:16px;--event-tap-size:13px;
+ --event-title-weight:750;--event-body-weight:500;--event-question-weight:650;--event-effect-title-weight:750;--event-result-heading-weight:750;--event-result-weight:800;--event-stock-weight:750;--event-price-weight:650;--event-rate-weight:750;--event-note-weight:500;--event-button-weight:650;--event-tap-weight:500;
+ --event-title-line-height:1.25;--event-body-line-height:1.45;--event-row-line-height:1.25;--event-note-line-height:1.35;--event-button-line-height:1.25;--event-letter-spacing:.01em;
+ --event-padding:14px;--event-title-gap:8px;--event-art-gap:10px;--event-effect-gap:12px;--event-effect-body-gap:4px;--event-result-gap:10px;--event-row-gap:4px;--event-button-gap:6px;--event-tap-gap:12px;--event-tap-color:#B8D5ED;--event-art-max:min(28dvh,240px);--event-copy-gap:8px;--event-row-pad:4px;
+}
+/* ID付き既存ルールに対して十分な優先度を持たせる。属性は対象イベントだけに付与する。 */
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) {
+ box-sizing:border-box;padding:var(--event-padding);max-height:calc(100vh - 16px);max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+ max-width:calc(100vw - 16px);margin:auto;overflow:auto;overscroll-behavior:contain;
+ font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums;font-size:var(--event-body-size);font-weight:var(--event-body-weight);line-height:var(--event-body-line-height);letter-spacing:var(--event-letter-spacing);text-align:left;
+}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-sl-compact] {
+ --event-title-size:20px;--event-body-size:14px;--event-dialogue-size:14px;--event-question-size:14px;--event-effect-title-size:16px;--event-effect-body-size:14px;--event-result-heading-size:18px;--event-result-size:22px;--event-stock-size:14px;--event-price-size:14px;--event-rate-size:16px;--event-note-size:11px;--event-button-size:14px;
+}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):is([data-sl-fit="1"],[data-sl-fit="2"],[data-sl-fit="3"],[data-sl-fit="4"],[data-sl-fit="5"],[data-sl-fit="6"]){--event-title-gap:5px;--event-art-gap:5px;--event-effect-gap:6px;--event-result-gap:5px;--event-copy-gap:4px}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):is([data-sl-fit="2"],[data-sl-fit="3"],[data-sl-fit="4"],[data-sl-fit="5"]){--event-art-max:min(18dvh,150px)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):is([data-sl-fit="3"],[data-sl-fit="4"],[data-sl-fit="5"],[data-sl-fit="6"]){--event-row-gap:2px;--event-row-pad:2px}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):is([data-sl-fit="4"],[data-sl-fit="5"],[data-sl-fit="6"]){--event-padding:8px}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-sl-fit="6"]{--event-art-max:min(12dvh,100px)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]).sl-event-popup{width:min(94vw,540px)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(h2,.sl-event-title){font-size:var(--event-title-size);font-weight:var(--event-title-weight);line-height:var(--event-title-line-height);letter-spacing:0;text-align:left;margin:0 0 var(--event-title-gap);overflow-wrap:anywhere;white-space:normal}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(p:not(.titleNotice),.sl-event-body,.sl-event-dialogue,.godEffects,.sl-event-effect-body){font-size:var(--event-body-size);font-weight:var(--event-body-weight);line-height:var(--event-body-line-height);letter-spacing:var(--event-letter-spacing);text-align:left;margin:0 0 var(--event-copy-gap);overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .sl-event-dialogue{font-size:var(--event-dialogue-size)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.quizQuestion,.sl-event-question){font-size:var(--event-question-size);font-weight:var(--event-question-weight);line-height:var(--event-body-line-height);text-align:left}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-effect-title,.godEffects>strong){font-size:var(--event-effect-title-size);font-weight:var(--event-effect-title-weight);line-height:var(--event-title-line-height);text-align:left;margin:var(--event-effect-gap) 0 var(--event-effect-body-gap)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-effect-body,#environmentEffect,.sectorDescription){font-size:var(--event-effect-body-size);font-weight:var(--event-body-weight);line-height:var(--event-body-line-height);text-align:left;margin-bottom:var(--event-result-gap)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-result-heading,.specialFX>strong,#environmentHeadline,.quizFeedback,.quizAnswer){font-size:var(--event-result-heading-size);font-weight:var(--event-result-heading-weight);line-height:var(--event-title-line-height);margin:0 0 var(--event-effect-body-gap);overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-result,#dailyImpact,#eventImpact,.rallyGainImpact,.cosmoReward){font-size:var(--event-result-size);font-weight:var(--event-result-weight);line-height:var(--event-title-line-height);margin:var(--event-result-gap) 0 0;overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(#dailyImpact,#eventImpact,.rallyGainImpact){text-align:right}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-stock,.tickerName,.sectorHeld article>strong,.moonStockIdentity,.investorStockMeta,.primeRows article>div:first-child>b,#dailyRows article>div>b){font-size:var(--event-stock-size);font-weight:var(--event-stock-weight);line-height:var(--event-row-line-height);overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-price,.moonNewPrice,.primeOrder>b,.sectorHeld article>small:last-child){font-size:var(--event-price-size);font-weight:var(--event-price-weight);line-height:var(--event-row-line-height);text-align:right;overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-rate,.sectorHeld article>b,.sectorOther article>b,.moonStockRow>b,[data-stock-move]){font-size:var(--event-rate-size);font-weight:var(--event-rate-weight);line-height:var(--event-row-line-height);text-align:right;white-space:normal;overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sl-event-note,small,.sectorLabel,.quizNumber,#eventType,.levDetail,.macroBadge,.buyTicks,.investorOptionMeta,.tarotHint){font-size:var(--event-note-size);font-weight:var(--event-note-weight);line-height:var(--event-note-line-height);overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.eventArt,.tarotIntroArt,.studyResultArt>img){display:block;width:auto;max-width:100%;height:auto;max-height:var(--event-art-max);object-fit:contain;margin:0 auto}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.artReveal,.studyResultArt){width:fit-content;margin:0 auto var(--event-art-gap);max-width:100%}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .tarotIntroArt{margin-bottom:var(--event-art-gap)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.specialFX,.investorResultBlock){margin:0 0 var(--event-art-gap);padding:var(--event-row-pad);overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .specialFX>p{margin:var(--event-effect-body-gap) 0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(article,.sl-event-row){min-width:0;padding-block:var(--event-row-pad);gap:var(--event-row-gap);line-height:var(--event-row-line-height);overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sectorHeld,.sectorOther,#dailyRows,.moonStockRows,.primeRows,.investorOptions){row-gap:var(--event-row-gap)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sectorHeld article,.sectorOther article,#dailyRows article){min-width:0;padding:var(--event-row-pad);line-height:var(--event-row-line-height)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sectorHeld article>small,.sectorOther article>span,#dailyRows article>div,#dailyRows article>strong,.moonStockRows article>span){min-width:0;white-space:normal;overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .sectorHeld article>small{display:block;text-align:right}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .sectorLabel{margin:var(--event-row-gap) 0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.sectorOther article,.moonStockRow){white-space:normal}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .moonStockRows{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #dailyRows article>strong{font-size:var(--event-price-size)!important}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventRows{max-height:none;overflow:visible}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(button:not([data-tap-next]):not([data-sl-tap]),.sl-event-button){font-family:inherit;font-size:var(--event-button-size);font-weight:var(--event-button-weight);line-height:var(--event-button-line-height);min-height:44px;border-radius:9px;white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.quizChoices,.tarotChoices,.studyChoices,.investorOptions){gap:var(--event-button-gap)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .quizChoices button{text-align:left}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.primeRows,.tarotLoverList,.investorOptions,.tradeQuantity) button:not([data-sl-tap]){min-height:32px}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .tradeQuantity{min-width:0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.tradeQuantity,.qtyButtons,.insiderSteps) button{min-width:0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .sectorHeld article>*,dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .moonStockRow>*{min-width:0;overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.eventCount,[data-start-cents],[data-end-cents]){max-width:100%;overflow-wrap:anywhere;white-space:normal}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is([data-sl-tap],.sl-event-tap){display:block;width:100%;min-height:0;box-sizing:border-box;padding:0;border:0;background:none;box-shadow:none;border-radius:0;margin:var(--event-tap-gap) 0 0;color:var(--event-tap-color);font-size:var(--event-tap-size);font-weight:var(--event-tap-weight);line-height:var(--event-note-line-height);text-align:right;letter-spacing:var(--event-letter-spacing)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]).tapContinue::after,dialog[data-sl-special].tapContinue::after{font-size:var(--event-tap-size);font-weight:var(--event-tap-weight);color:var(--event-tap-color);text-align:right;margin-top:var(--event-tap-gap)!important;line-height:var(--event-note-line-height)}
+/* 既存の特殊演出では案内のみ統一。 */
+dialog[data-sl-special] [data-sl-tap],#ipoCanvasStage button:not([hidden]){color:var(--event-tap-color);font-family:inherit;font-size:var(--event-tap-size);font-weight:var(--event-tap-weight);text-align:right;border:0;background:none;box-shadow:none;margin-top:var(--event-tap-gap)}
+#ipoCanvasStage .ipoCanvasResult{font-family:inherit;font-weight:var(--event-body-weight);line-height:var(--event-body-line-height);font-size:var(--event-body-size);height:auto;min-height:84px;overflow-wrap:anywhere}
+#ipoCanvasStage button:not([hidden]){align-self:stretch}
+#secretGallery .secretConfirm{max-height:calc(100dvh - 16px);overflow:auto;padding:var(--event-padding)}
+#secretGallery .secretConfirm h2{font-size:var(--event-title-size);font-weight:var(--event-title-weight);line-height:var(--event-title-line-height);text-align:left}
+#secretGallery .secretConfirm button{font-size:var(--event-button-size);font-weight:var(--event-button-weight);min-height:44px;border-radius:9px}
+@media(max-width:360px),(max-height:580px){
+ #secretGallery .secretConfirm{--event-title-size:20px;--event-button-size:14px;--event-padding:8px}
+ #ipoCanvasStage .ipoCanvasResult{--event-body-size:14px}
+}
+/* タップボタンを既存のキーボードフォーカスでも識別できるようにする。 */
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) [data-sl-tap]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* 役割の異なるレガシーの装飾は既存のまま。 */
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .titleNotice{text-align:center}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .tarotLoverList{max-height:none;overflow:visible}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventType{font-size:var(--event-note-size);font-weight:750}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .studyChoices .studyCard{min-width:0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .studyChoices .studyCard img{max-width:100%;height:auto;object-fit:contain}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) :is(.primeRows,.sectorHeld,.sectorOther,#dailyRows) article{min-width:0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .quizBody{min-width:0}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .quizExplanation{overflow-wrap:anywhere}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .quizReward{font-size:var(--event-result-size);font-weight:var(--event-result-weight)}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .sl-event-stock{text-align:left}
+</style>
+<script id="stockLifeCommonEventUIRuntime">
+/* 共通イベントUI：表示領域の測定のみ。乱数・資産・進行・保存・クリック処理は変更しない。 */
+(()=>{
+ const TAP='画面タップで次へ ▼';
+ const fixed='dailyWindow environmentWindow quizWindow investorWindow'.split(' ');
+ const direct='.levDarkIntro,.godPopup,.primeSale,.ipoOrder,.insiderCompact,.rallyGainWindow,.sl-event-choice,.sl-event-popup';
+ let pending=false; const dirty=new Set();
+ function classify(d){
+  if(d.id==='tarotWindow'){
+   if(d.matches('.tarotResultPanel')||d.querySelector('.tarotStage'))return '';
+   return d.querySelector('.tarotLoverList')?'compact':'standard';
+  }
+  if(d.matches('.monthScreen,.levNotice'))return 'special';
+  if(d.id==='eventWindow'){
+   if(d.querySelector('#eventTrade[hidden]'))return d.classList.contains('sectorCompact')?'compact':'standard';
+   if(d.matches('.levTrade:not(.compactTrade)')&&!d.querySelector('.tradeQuantity,#tradeDetailPanel'))return 'standard';
+   return '';
+  }
+  if(fixed.includes(d.id)||d.matches(direct)){
+   if(d.id==='dailyWindow'||d.querySelector('.sectorHeld article:nth-child(6),.macroDetails,.tarotLoverList')||d.querySelectorAll('article').length>=6)return 'compact';
+   return 'standard';
+  }
+  return '';
+ }
+ function markTap(d){
+  for(const el of d.querySelectorAll('[data-sl-tap]'))el.removeAttribute('data-sl-tap');
+  if(d.classList.contains('tapContinue'))return;
+  for(const el of d.querySelectorAll('button,.primeTap,.godPopup>p:last-child')){
+   if(el.textContent.trim()===TAP)el.setAttribute('data-sl-tap','');
+  }
+ }
+ function fits(d){return d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2;}
+ function styleDialog(d){
+  if(!d.open||!d.isConnected)return;
+  const scope=classify(d);
+  if(!scope){d.removeAttribute('data-sl-ui');d.removeAttribute('data-sl-special');d.removeAttribute('data-sl-fit');d.removeAttribute('data-sl-compact');for(const x of d.querySelectorAll('[data-sl-tap]'))x.removeAttribute('data-sl-tap');return;}
+  if(scope==='special'){d.removeAttribute('data-sl-ui');d.setAttribute('data-sl-special','');markTap(d);return;}
+  d.setAttribute('data-sl-ui','');d.removeAttribute('data-sl-special');markTap(d);
+  const compact=scope==='compact',scroll=d.scrollTop;
+  d.toggleAttribute('data-sl-compact',compact);
+  for(let level=0;level<=6;level++){
+   d.setAttribute('data-sl-fit',String(level));
+   if(level>=5)d.setAttribute('data-sl-compact','');
+   if(fits(d))break;
+  }
+  // 承認済み：収まりきらない長い画面は省略・分割せず、必要時のみスクロール可能。
+  d.scrollTop=scroll;
+ }
+ function queue(d){if(d?.tagName!=='DIALOG')return;dirty.add(d);if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;const a=[...dirty];dirty.clear();for(const d of a)styleDialog(d);});}}
+ function all(){for(const d of document.querySelectorAll('dialog[open]'))queue(d);}
+ new MutationObserver(records=>{
+  for(const r of records){
+   const el=r.target.nodeType===1?r.target:r.target.parentElement;
+   if(r.type==='attributes'){queue(el?.closest('dialog'));continue;}
+   const added=[...r.addedNodes],removed=[...r.removedNodes];
+   if(![...added,...removed].some(n=>n.nodeType===1))continue;
+   queue(el?.closest('dialog'));
+   for(const n of added.filter(n=>n.nodeType===1)){
+    if(n.matches('dialog'))queue(n);
+    n.querySelectorAll('dialog').forEach(queue);
+   }
+  }
+ }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class']});
+ document.addEventListener('load',e=>{if(e.target.tagName==='IMG')queue(e.target.closest('dialog'));},true);
+ window.addEventListener('resize',all,{passive:true});
+ window.visualViewport?.addEventListener('resize',all,{passive:true});
+ all();
+})();
+</script>
