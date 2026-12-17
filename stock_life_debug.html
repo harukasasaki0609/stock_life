@@ -2079,6 +2079,17 @@ function monthDailyView(rows, impact) {
   $('dailyRows').innerHTML = rows;
 
   $('dailyImpact').innerHTML = impact;
+  // 保存済みの表示値も利用し、計算や精度は変更しない。
+  const impactNode = $('dailyImpact'), impactValue = impactNode.querySelector('strong');
+  impactNode.style.color = impactValue?.style.color === 'rgb(255, 146, 146)' ? '#ff9696' : (impactValue?.style.color || '#d0d6dc');
+  if (impactValue) {
+    impactValue.style.color = "inherit";
+    const last = impactValue.lastChild;
+    if (last?.nodeType === 3 && /^（.*）$/.test(last.nodeValue)) {
+      const unit = document.createElement('span'); unit.className = 'sl-impact-unit'; unit.textContent = last.nodeValue; last.replaceWith(unit);
+    }
+  }
+
 
   normalizeMoneyNodes($('dailyRows'));
 
@@ -2938,7 +2949,7 @@ function studyFinish() {
 function sectorRows(changed, prices, heldBefore = null) {
   const color = p => p >= 0 ? '#8de6a8' : '#ff9696', pct = p => (p >= 0 ? '+' : '') + p.toFixed(1) + '%', held = changed.filter(x => heldBefore ? heldBefore.has(x.s.n) : x.s.q > 0), other = changed.filter(x => heldBefore ? !heldBefore.has(x.s.n) : !x.s.q);
 
-  return specialVisual() + '<div class="sectorLabel">保有銘柄の変動</div><div class="sectorHeld">' + (held.map(({ s, p }) => `<article><strong>${s.n}${sectorMark(s.k)}</strong><b style="color:${color(p)}">${pct(p)}</b><small>${fmt(prices[S.indexOf(s)])} → ${fmt(s.p)}</small></article>`).join('') || '<small>対象の保有銘柄なし</small>') + '</div>' + (other.length ? '<div class="sectorLabel">未保有銘柄</div><div class="sectorOther">' + other.map(({ s, p }) => `<article>${s.n}${sectorMark(s.k)}<b style="color:${color(p)}">${pct(p)}</b></article>`).join('') + '</div>' : '');
+  return specialVisual() + '<div class="sectorLabel">保有銘柄の変動</div><div class="sectorHeld">' + (held.map(({ s, p }) => `<article><strong>${s.n}${sectorMark(s.k)}</strong><b style="color:${color(p)}">${pct(p)}</b><small>${fmt(prices[S.indexOf(s)])} → ${fmt(s.p)}</small></article>`).join('') || '<small>対象の保有銘柄なし</small>') + '</div>' + (other.length ? '<div class="sectorLabel">未保有銘柄</div><div class="sectorOther">' + other.map(({ s, p }) => `<article><strong class="sectorOtherIdentity">${s.n}${sectorMark(s.k)}</strong><b style="color:${color(p)}">${pct(p)}</b></article>`).join('') + '</div>' : '');
 }
 
 
@@ -3146,7 +3157,7 @@ function tileSectorView() {
 
   if (Number.isFinite(v.impactCents)) $('eventImpact').innerHTML = impactLabel + animatedMoney(v.impactCents, v.impactCents > 0 || (!v.impactLabel && v.impactCents === 0 && v.impact.includes('+$0'))); else $('eventImpact').textContent = moneyDisplayText(v.impact);
 
-  $('eventImpact').style.color = impactLabel === '保有資産変動額：' ? v.impactCents > 0 ? '#8de6a8' : v.impactCents < 0 ? '#ff9696' : '#d0d6dc' : '';
+  $('eventImpact').style.color = (v.t === 1 || v.t === 2 || impactLabel === '保有資産変動額：') ? v.impactCents > 0 ? '#8de6a8' : v.impactCents < 0 ? '#ff9696' : '#d0d6dc' : '';
 
   $('eventRows').hidden = false;
 
@@ -3375,6 +3386,11 @@ function tradeView(mode, notice = '') {
 
 
   $('tradeCash').textContent = '所持金：' + fmt(cash) + ' ／ 保有 ' + holdingCount() + '/10銘柄';
+  const marketMenu = mode === 'menu' && tradeTileActive && !freeTrade && !moon.active && turn > 0;
+  $('tradeCash').classList.toggle('tradeMarketSummary', marketMenu);
+  if (marketMenu) {
+    $('tradeCash').replaceChildren(...['総資産：' + fmt(total()), '現金：' + fmt(cash), '保有：' + holdingCount() + '/10銘柄'].map(text => { const row = document.createElement('span'); row.textContent = text; return row; }));
+  }
 
   $('tradeNotice').textContent = tarotTradeLocked()?tarotTradeMessage:notice;
 
@@ -3387,7 +3403,7 @@ function tradeView(mode, notice = '') {
 
   $('eventRows').hidden = mode !== 'menu';
 
-  $('eventImpact').hidden = mode !== 'menu';
+  $('eventImpact').hidden = mode !== 'menu' || marketMenu;
 
   $('eventOK').hidden = mode !== 'menu';
 
@@ -6052,7 +6068,9 @@ function godPopup(start, next) {
 
   const d = document.createElement("dialog");
 
-  d.className = "godPopup";
+  d.className = "godPopup godBlessingPopup";
+  d.addEventListener("keydown",()=>d.setAttribute("data-god-keyboard",""));
+  d.addEventListener("pointerdown",()=>d.removeAttribute("data-god-keyboard"));
 
   d.innerHTML = (start ? `<h2>投資の神様降臨！</h2><img class="eventArt" src="${godArt}" alt="投資の神様"><p>突如、目の前に投資の神様が現れた！</p><p>「君には投資家としての素質がある。しばらくの間、私の力を授けよう。」</p><p>神の祝福を受けて、空前絶後の黄金時代が訪れる！</p><div class="godEffects">・毎月の通常株価上昇幅が5倍！<br>・イベントによる株価上昇幅が3倍！<br>・株価が下落しなくなる！<br>・すべての赤マスが青マスに変化！<br>・全てのイベントでマイナスの結果が発生しなくなる！<br>・勉強マスでは必ず大成功以上になる！</div>` : "<h2>神の祝福の終焉</h2><p>「強気相場では誰もが天才になれる。<br>真の投資家は、逆境の中でこそ試されるものだ。」</p><p>そう言い残し、投資の神様は静かに姿を消した。</p>") + "<button>画面タップで次へ ▼</button>";
 
@@ -10345,7 +10363,7 @@ dialog[autofocus]:focus{outline:none}
  * 通常売買、メイン、タイトル、ステータス、タロット選択/反転/結果は対象外。
  */
 :root {
- --event-title-size:24px;--event-body-size:16px;--event-dialogue-size:16px;--event-question-size:16px;--event-effect-title-size:18px;--event-effect-body-size:16px;--event-result-heading-size:20px;--event-result-size:24px;--event-stock-size:16px;--event-price-size:16px;--event-rate-size:18px;--event-note-size:12px;--event-button-size:16px;--event-tap-size:13px;
+ --event-standard-title-size:24px;--event-standard-body-size:16px;--event-title-size:var(--event-standard-title-size);--event-body-size:var(--event-standard-body-size);--event-dialogue-size:16px;--event-question-size:16px;--event-effect-title-size:18px;--event-effect-body-size:16px;--event-result-heading-size:20px;--event-result-size:24px;--event-stock-size:16px;--event-price-size:16px;--event-rate-size:18px;--event-note-size:12px;--event-button-size:16px;--event-tap-size:13px;
  --event-title-weight:750;--event-body-weight:500;--event-question-weight:650;--event-effect-title-weight:750;--event-result-heading-weight:750;--event-result-weight:800;--event-stock-weight:750;--event-price-weight:650;--event-rate-weight:750;--event-note-weight:500;--event-button-weight:650;--event-tap-weight:500;
  --event-title-line-height:1.25;--event-body-line-height:1.45;--event-row-line-height:1.25;--event-note-line-height:1.35;--event-button-line-height:1.25;--event-letter-spacing:.01em;
  --event-padding:14px;--event-title-gap:8px;--event-art-gap:10px;--event-effect-gap:12px;--event-effect-body-gap:4px;--event-result-gap:10px;--event-row-gap:4px;--event-button-gap:6px;--event-tap-gap:12px;--event-tap-color:#B8D5ED;--event-art-max:min(28dvh,240px);--event-copy-gap:8px;--event-row-pad:4px;
@@ -10428,6 +10446,27 @@ dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])
 dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .quizExplanation{overflow-wrap:anywhere}
 dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .quizReward{font-size:var(--event-result-size);font-weight:var(--event-result-weight)}
 dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) .sl-event-stock{text-align:left}
+
+/* 対象3画面のみ：決算の本文・タイトル規格を再利用する。 */
+#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventType{display:block;font-family:inherit;font-size:var(--event-title-size);font-weight:var(--event-title-weight);line-height:var(--event-title-line-height);letter-spacing:0;text-align:left;margin:0 0 var(--event-title-gap)}
+#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):not([data-sl-fit="5"]):not([data-sl-fit="6"]) #eventType{font-size:var(--event-standard-title-size)}
+#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventRows>.specialFX:first-child{margin-top:0}
+#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventImpact,#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #dailyImpact{font-family:inherit;font-size:var(--event-body-size);font-weight:var(--event-body-weight);line-height:var(--event-body-line-height);letter-spacing:var(--event-letter-spacing);text-align:left;margin:0 0 var(--event-copy-gap);overflow-wrap:normal;white-space:normal}
+#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):not([data-sl-fit="5"]):not([data-sl-fit="6"]) #eventImpact,#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):not([data-sl-fit="5"]):not([data-sl-fit="6"]) #dailyImpact{font-size:var(--event-standard-body-size)}
+#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #dailyImpact strong{font-size:inherit!important;font-weight:inherit;color:inherit;white-space:normal}
+#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #dailyImpact .sl-impact-unit,#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #dailyImpact [data-end-cents],#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventImpact [data-end-cents],#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #dailyImpact .eventCount,#eventWindow.sectorCompact[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]) #eventImpact .eventCount{display:inline-block;white-space:nowrap;overflow-wrap:normal;max-width:100%}
+#dailyWindow[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]).tapContinue::after{margin-top:var(--event-tap-gap)!important}
+</style>
+<style id="stockLifeMoonGodDisplayFix">
+/* 月面の株価一覧のみ：共有3列、数値を分割しない。 */
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-count-kind="moonStock"] .moonStockRows{grid-template-columns:minmax(max-content,1fr) max-content max-content;column-gap:6px}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-count-kind="moonStock"] .moonStockRows .moonStockRow{grid-template-columns:subgrid;column-gap:6px;align-items:center}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-count-kind="moonStock"] .moonStockRows .moonStockRow>:is(span,b){white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal;max-width:none}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-count-kind="moonStock"] .moonStockRows .moonStockRow>span.moonStockIdentity{font-size:calc(var(--event-stock-size)*var(--moon-row-scale,1))!important;text-align:left}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-count-kind="moonStock"] .moonStockRows .moonStockRow>span.moonNewPrice{font-size:calc(var(--event-price-size)*var(--moon-row-scale,1))!important;text-align:right}
+dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])[data-count-kind="moonStock"] .moonStockRows .moonStockRow>b{font-size:calc(var(--event-rate-size)*var(--moon-row-scale,1))!important;text-align:right}
+/* 自動フォーカス・タッチでは枠を出さず、キーボード操作時のみ維持。 */
+dialog.godBlessingPopup[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui]):not([data-god-keyboard]) [data-sl-tap]:focus{outline:none;box-shadow:none}
 </style>
 <script id="stockLifeCommonEventUIRuntime">
 /* 共通イベントUI：表示領域の測定のみ。乱数・資産・進行・保存・クリック処理は変更しない。 */
@@ -10444,6 +10483,7 @@ dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])
   if(d.matches('.monthScreen,.levNotice'))return 'special';
   if(d.id==='eventWindow'){
    if(d.querySelector('#eventTrade[hidden]'))return d.classList.contains('sectorCompact')?'compact':'standard';
+   if(d.querySelector('#tradeCash.tradeMarketSummary'))return '';
    if(d.matches('.levTrade:not(.compactTrade)')&&!d.querySelector('.tradeQuantity,#tradeDetailPanel'))return 'standard';
    return '';
   }
@@ -10472,6 +10512,13 @@ dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])
   for(let level=0;level<=6;level++){
    d.setAttribute('data-sl-fit',String(level));
    if(level>=5)d.setAttribute('data-sl-compact','');
+   if(d.dataset.countKind==='moonStock'){
+    const rows=d.querySelector('.moonStockRows');
+    if(rows){
+     rows.style.setProperty('--moon-row-scale','1');
+     for(let scale=0.95;rows.scrollWidth>rows.clientWidth+1&&scale>=0.35;scale-=0.05)rows.style.setProperty('--moon-row-scale',String(scale));
+    }
+   }
    if(fits(d))break;
   }
   // 承認済み：収まりきらない長い画面は省略・分割せず、必要時のみスクロール可能。
@@ -10498,3 +10545,23 @@ dialog[data-sl-ui]:is(#slEventScope,[data-sl-ui]):is(#slEventScope,[data-sl-ui])
  all();
 })();
 </script>
+<style>
+/* 売買マスのメニューのみ：通常市場・闇の取引所共通 */
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary){box-sizing:border-box;width:min(94vw,540px);max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));padding:var(--event-padding);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",sans-serif;text-align:left;overflow:auto}
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary) :is(#eventType,#eventTitle){display:block;font-size:var(--event-standard-title-size);font-weight:var(--event-title-weight);line-height:var(--event-title-line-height);letter-spacing:0;text-align:left;margin:0 0 var(--event-title-gap)}
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary) #eventImpact{display:none}
+#eventWindow #tradeCash.tradeMarketSummary{font-size:var(--event-standard-body-size);font-weight:var(--event-body-weight);line-height:var(--event-body-line-height);color:#e9f6ef;text-align:left;margin:0 0 10px;overflow-wrap:anywhere}
+#tradeCash.tradeMarketSummary>span{display:block;margin:0}
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary) #tradeActions{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--event-button-gap);margin:0;padding:0}
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary) :is(#tradeActions button,#eventOK){box-sizing:border-box;width:100%;min-height:44px;font-size:var(--event-button-size);font-weight:var(--event-button-weight);line-height:var(--event-button-line-height);border-radius:9px;margin:0;padding:8px;text-align:center}
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary) #eventOK{margin-top:var(--event-button-gap)}
+#eventWindow:has(#eventTrade:not([hidden]) #tradeCash.tradeMarketSummary) :is(#tradeBody,#tradeNotice,#eventRows):empty{display:none}
+
+/* Unheld cards: only the rise/fall sector result grid. */
+#eventWindow #eventRows .sectorOther{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#eventWindow #eventRows .sectorOther article{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:2px;min-width:0;align-items:start;container-type:inline-size}
+#eventWindow #eventRows .sectorOther article>.sectorOtherIdentity{display:flex;align-items:center;justify-content:flex-start;gap:2px;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:var(--event-stock-size,14px);font-weight:var(--event-stock-weight,750);line-height:1.25}
+#eventWindow #eventRows .sectorOther article>.sectorOtherIdentity .sectorMark{flex-shrink:0}
+#eventWindow #eventRows .sectorOther article>b{display:block;align-self:end;text-align:right;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:var(--event-rate-size,16px);font-size:min(var(--event-rate-size,16px),16cqi);line-height:1.25}
+@media(max-width:340px){#eventWindow #eventRows .sectorOther article>.sectorOtherIdentity{font-size:min(var(--event-stock-size,14px),17cqi)}}
+</style>
