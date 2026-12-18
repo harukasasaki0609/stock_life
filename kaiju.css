@@ -6,3 +6,88 @@
 @media(max-height:650px){#kaijuWindow{padding:7px}#kaijuWindow .k-assembly-art{height:10dvh}#kaijuWindow .k-slots button{min-height:31px}#kaijuWindow .k-commands button{min-height:40px}#kaijuWindow .k-log{height:39px}#kaijuWindow .k-art{max-height:32dvh}}
 #kaijuWindow .k-hit{animation:k-hit .35s ease-out both}#kaijuWindow .k-critical:not(.k-dead){filter:drop-shadow(0 0 6px #ff543688) brightness(.85)}#kaijuWindow .k-fx.finish{top:35%;font-size:clamp(24px,7vw,38px);color:#ffda77;text-shadow:0 0 10px #ff9b25;animation:k-flash 1s both}#kaijuWindow .k-fx.special{box-shadow:0 0 22px #65c8ff;background:linear-gradient(90deg,#08132de8,#2455a0ee,#08132de8)}@keyframes k-hit{0%,100%{margin-left:0;margin-right:0}25%,75%{margin-left:6px;margin-right:6px;filter:brightness(1.8)}50%{margin-left:-6px;margin-right:-6px}}@media(prefers-reduced-motion:reduce){#kaijuWindow *{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 #kaijuWindow .k-rankgrid{display:grid;grid-template-columns:minmax(40px,1.3fr) repeat(5,minmax(0,1fr));align-items:center;gap:6px 2px;text-align:center;font-size:11px}#kaijuWindow .k-rankgrid b{font-size:12px}#kaijuWindow .k-reward-rank{font-weight:900;font-size:14px}#kaijuWindow .k-rankpulse{animation:k-rankpulse .3s both}@keyframes k-rankpulse{40%{color:#fff6c1;transform:scale(1.25);text-shadow:0 0 10px #ffd76a}}
+
+/* Shared STOCK LIFE event UI — scoped to this module only. */
+#kaijuWindow {
+ --k-title-size:var(--event-standard-title-size,24px); --k-body-size:var(--event-standard-body-size,16px); --k-effect-size:var(--event-effect-title-size,18px);
+ --k-small-size:var(--event-note-size,12px); --k-button-size:var(--event-button-size,16px); --k-gap:var(--event-button-gap,6px); --k-pad:var(--event-padding,14px);
+ --k-text:#edf5f4; --k-heading:#e9f6ef;
+ font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans",sans-serif;
+ font-size:var(--k-body-size);font-weight:var(--event-body-weight,500);line-height:var(--event-body-line-height,1.45);letter-spacing:var(--event-letter-spacing,.01em);
+ font-variant-numeric:tabular-nums; color:var(--k-text);
+ text-align:left;box-sizing:border-box;overflow-x:hidden;overscroll-behavior:contain;
+}
+#kaijuWindow:not(.k-battle){
+ width:min(94vw,540px);max-width:94vw;
+ max-height:calc(100dvh - max(24px,env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) + 12px));
+ padding:var(--k-pad);border:1px solid #536b73;border-radius:19px;
+ background:#192832;box-shadow:0 18px 60px #0007;overflow-y:auto;
+}
+#kaijuWindow:not(.k-battle)[open]{display:flex;flex-direction:column;gap:var(--k-gap);}
+#kaijuWindow:not(.k-battle)>*{flex:none;min-width:0;}
+#kaijuWindow::backdrop{background:#07121bb8;backdrop-filter:blur(3px);}
+#kaijuWindow h2{font-size:var(--k-title-size);font-weight:var(--event-title-weight,750);line-height:var(--event-title-line-height,1.25);letter-spacing:0;text-align:left;color:var(--k-heading);margin:0 0 2px;overflow-wrap:anywhere;}
+#kaijuWindow h3{font-size:var(--k-effect-size);font-weight:var(--event-effect-title-weight,750);line-height:1.25;text-align:left;margin:2px 0;overflow-wrap:anywhere;}
+#kaijuWindow p{font-size:var(--k-body-size);font-weight:var(--event-body-weight,500);line-height:var(--event-body-line-height,1.45);text-align:left;margin:0;overflow-wrap:anywhere;}
+#kaijuWindow small{font-size:var(--k-small-size);font-weight:var(--event-note-weight,500);}
+#kaijuWindow button{font-family:inherit;font-size:var(--k-button-size);font-weight:var(--event-button-weight,650);line-height:var(--event-button-line-height,1.25);min-height:44px;margin:0;padding:6px 8px;border-radius:9px;border:1px solid #405762;background:#233540;color:#e8f4f2;text-align:center;box-shadow:none;text-shadow:none;overflow-wrap:anywhere;}
+#kaijuWindow button:disabled{opacity:.43;cursor:not-allowed;}
+#kaijuWindow .k-actions{gap:var(--k-gap);align-items:stretch;}
+#kaijuWindow .k-actions button{flex:1 1 0;min-width:0;}
+#kaijuWindow .k-art{max-height:min(25dvh,240px);width:100%;height:auto;object-fit:contain;margin:0 auto;}
+#kaijuWindow .k-list{flex:0 1 auto;min-height:0;max-height:55dvh;overflow-y:auto;overflow-x:hidden;gap:var(--k-gap);overscroll-behavior:contain;}
+#kaijuWindow .k-list button{text-align:center;}
+#kaijuWindow .k-stats{gap:4px;text-align:center;}
+#kaijuWindow .k-stats>div{padding:3px 0;min-width:0;}
+#kaijuWindow .k-stats small{font-size:12px;white-space:nowrap;}
+#kaijuWindow .k-stats b{font-size:19px;font-weight:750;line-height:1.2;}
+#kaijuWindow .k-total strong,#kaijuWindow .k-key-number,#kaijuWindow #k-reward-cash,#kaijuWindow #k-reward-total{font-size:var(--event-result-size,24px);font-weight:var(--event-result-weight,800);line-height:1.15;overflow-wrap:anywhere;}
+#kaijuWindow .k-total{color:var(--k-text);}
+#kaijuWindow .k-vs,#kaijuWindow .k-finance{font-size:var(--k-body-size);line-height:1.35;margin:0;overflow-wrap:anywhere;}
+#kaijuWindow .k-slots{gap:var(--k-gap);}
+#kaijuWindow .k-slots button{min-height:44px;padding:5px 8px;text-align:left;}
+#kaijuWindow .k-slots small{font-size:12px;text-align:right;}
+#kaijuWindow .k-assembly-art{height:clamp(65px,16dvh,145px);}
+#kaijuWindow input[type=number]{font-family:inherit;font-size:16px;max-width:100%;}
+#kaijuWindow .k-rankrows p{font-size:var(--k-body-size);padding:4px 0;}
+#kaijuWindow .k-rankgrid{font-size:12px;gap:6px 2px;}
+#kaijuWindow .k-rankgrid b{font-size:14px;overflow-wrap:anywhere;}
+#kaijuWindow .k-reward-rank{font-size:16px;font-weight:750;}
+/* Text-only continuation control, still keyboard accessible. The panel itself is also tappable. */
+#kaijuWindow.k-passive{cursor:pointer;}
+#kaijuWindow button.k-tap-next{display:block;width:auto;align-self:flex-end;min-height:0;padding:6px 0 0;margin:0;border:0;background:transparent;color:var(--event-tap-color,#b8d5ed);border-radius:0;font-size:var(--event-tap-size,13px);font-weight:var(--event-tap-weight,500);line-height:1.3;text-align:right;}
+#kaijuWindow button.k-tap-next:focus-visible{outline:2px solid var(--accent,#91e5c4);outline-offset:2px;}
+#kaijuWindow.k-passive .k-list{cursor:auto;}
+/* Reduce spacing and art only on panels measured to exceed their available height. */
+#kaijuWindow.k-tight{--k-pad:8px;--k-gap:3px;}
+#kaijuWindow.k-tight .k-art{max-height:min(15dvh,130px);}
+#kaijuWindow.k-tight .k-assembly-art{height:65px;}
+#kaijuWindow.k-tight .k-stats>div{padding:1px 0;}
+#kaijuWindow.k-compact{--k-title-size:20px;--k-body-size:14px;}
+#kaijuWindow.k-compact .k-art{max-height:min(12dvh,100px);}
+#kaijuWindow.k-compact .k-assembly-art{height:48px;}
+#kaijuWindow.k-fit-scroll{overflow-y:auto;}
+/* Alert variant uses the existing LEV notice design without affecting the LEV dialog. */
+#kaijuWindow.k-alert{--k-alert:#ffd740;width:min(94vw,426px);border:2px solid var(--k-alert);border-radius:14px;background:#18160d;color:#f5e9f0;padding:12px 16px;text-align:center;gap:6px;}
+#kaijuWindow.k-alert h2{color:var(--k-alert);text-align:center;margin:8px 0;}
+#kaijuWindow.k-alert p{font-size:14px;line-height:1.5;text-align:center;margin:0;}
+#kaijuWindow.k-alert .k-warning-icon{font-size:36px;line-height:1.05;color:var(--k-alert);}
+#kaijuWindow.k-alert .k-warning{font-size:16px;line-height:1.2;letter-spacing:.22em;color:var(--k-alert);font-weight:800;}
+#kaijuWindow.k-alert::before,#kaijuWindow.k-alert::after{flex:none;height:9px;margin:0;background:repeating-linear-gradient(135deg,var(--k-alert) 0 12px,transparent 12px 24px);}
+#kaijuWindow.k-alert button.k-tap-next{color:#ccc;}
+@media(max-height:600px){#kaijuWindow.k-alert{padding:12px;gap:4px;}#kaijuWindow.k-alert p{font-size:12px;line-height:1.3;}#kaijuWindow.k-alert .k-warning-icon{font-size:24px;}#kaijuWindow.k-alert h2{margin:4px 0;}}
+@media(max-height:480px){#kaijuWindow.k-alert{padding:8px 12px;}#kaijuWindow.k-alert .k-warning-icon{font-size:20px;}#kaijuWindow.k-alert .k-warning{font-size:12px;}#kaijuWindow.k-alert::before,#kaijuWindow.k-alert::after{height:6px;}}
+/* Combat keeps the original scene, gauges, positions, and animation rules. */
+#kaijuWindow.k-battle{background:linear-gradient(145deg,#14293c,#081321);color:#eaf7ff;text-align:center;line-height:1.25;gap:5px;padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));}
+#kaijuWindow .k-top>b{font-size:18px;font-weight:750;}
+#kaijuWindow .k-top button{font-size:16px;min-height:30px;min-width:40px;margin:0 2px;padding:3px 6px;}
+#kaijuWindow .k-meter button{font-size:16px;font-weight:650;min-height:24px;padding:2px;border:0;background:none;line-height:1.2;}
+#kaijuWindow .k-meter small{font-size:14px;line-height:1.2;}
+#kaijuWindow .k-commands{gap:6px;}
+#kaijuWindow .k-commands button{font-size:16px;min-height:52px;padding:5px 4px;}
+#kaijuWindow .k-commands small{font-size:12px;}
+#kaijuWindow button.k-log{height:auto;min-height:49px;max-height:6em;font-size:14px;font-weight:500;line-height:1.25;text-align:left;padding:4px 6px;overflow:auto;}
+#kaijuWindow button.k-mod{font-size:12px;min-height:28px;padding:4px 6px;background:#20193acc;color:#e0baff;}
+#kaijuWindow .k-cutin div{font-size:16px;font-weight:750;line-height:1.25;}
+#kaijuWindow .k-debug button{font-size:10px;min-height:22px;padding:2px;}
+@media(max-height:650px){#kaijuWindow .k-commands button{min-height:44px;}#kaijuWindow button.k-log{min-height:40px;}#kaijuWindow.k-battle{gap:3px;} }
