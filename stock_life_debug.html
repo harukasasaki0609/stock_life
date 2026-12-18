@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- STOCK LIFE 保守用目次：HTML/CSS（順序保持）→ 01画像 → 02設定 → 03銘柄・マップ → 05抽選 → 06株価 → 07環境 → 08月初 → 10マス → 12売買 → 13移動 → 15アイテム → 16保存 → 18イベント → 20称号 → 21IPO → 23タイトル → 25月面 → 26起動 → 隠し要素。検索は節番号・関数名・STOCK_LIFE_CONFIG・STOCK_LIFE_ART。 -->
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>STOCK LIFE Ver.1.0</title><style>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>STOCK LIFE Ver.1.0</title><link rel="stylesheet" href="kaiju.css"><script src="kaiju.js"></script><style>
 /* CSS 01：既存カスケード順を維持。先頭セレクタ #titleScreen */
 #titleScreen{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 20%,#284c70,#101c32 65%,#080f1d);color:#fff;display:flex;justify-content:center;align-items:center;padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;transition:opacity .28s}
 #titleScreen.titleLeaving{opacity:1;pointer-events:none;background:#080f1d}
@@ -1231,7 +1231,66 @@ let finishCheckpoint = null;
 
 
 /* 06 新規ゲーム初期化／資産・株価共通処理 */
+const KAIJU_DEBUG=true;
+/* KAiju bridge: only this adapter touches STOCK LIFE core state. */
+let kaijuState={used:false,checked:0,outcome:null};
+function kaijuSaveValid(d){
+ const a=d.kaijuState,v=d.monthCheckpoint?.view;
+ if(a===undefined)return v?.kind!=='kaiju';
+ if(!a||typeof a.used!=='boolean'||!Number.isInteger(a.checked)||a.checked<0||a.checked>d.turn||![null,'win','rare','lose','timeout'].includes(a.outcome))return false;
+ if(v?.kind!=='kaiju')return true;
+ if(!a.used||v.turn!==d.turn||!Number.isInteger(v.monster)||v.monster<0||v.monster>5||typeof v.lmt!=='boolean'||!['warning','arrival','briefing','analysis','reveal','assembly','confirm','modify','modified','launch','air','help','battle','result','reward','notices','title','epilogue','done'].includes(v.stage)||!Array.isArray(v.base)||v.base.length!==5||!v.base.every(x=>Number.isInteger(x)&&x>=0&&x<=5)||!Array.isArray(v.equipment)||v.equipment.length!==5||new Set(v.equipment.filter(Boolean)).size!==v.equipment.filter(Boolean).length||!v.equipment.every(n=>n===null||d.S.some(x=>x.n===n))||!Number.isFinite(v.fee)||v.fee<0||typeof v.applied!=='boolean')return false;
+ if(v.debug&&!KAIJU_DEBUG||v.debugReturn&&!KAIJU_DEBUG)return false;
+ if(['battle','result','reward','notices','title','epilogue','done'].includes(v.stage)){
+  const b=v.battle;if(!b||!Number.isInteger(b.turn)||b.turn<1||b.turn>15||!Array.isArray(b.log)||![null,'win','rare','lose','timeout'].includes(b.result)||!['robot','enemy'].every(k=>{const x=b[k];return x&&Array.isArray(x.stats)&&x.stats.length===5&&x.stats.every(n=>Number.isInteger(n)&&n>=0&&n<=19)&&Number.isInteger(x.hp)&&x.hp>=0&&x.hp<=x.max&&Number.isInteger(x.sp)&&x.sp>=0&&x.sp<=100&&x.max===500+50*x.stats[3];}))return false;
+  if(!!b.result!==v.applied||v.applied&&!v.reward)return false;
+ }
+ return true;
+}
+function kaijuMonthEnd(){
+ const v=monthCheckpoint?.view;
+ if(v?.kind==='kaiju'&&v.stage!=='done'){kaijuResume(v);return true;}
+ if(kaijuState.used||kaijuState.checked===turn)return false;
+ kaijuState.checked=turn;
+ if(turn<13||moon.active||tarot.moonTurn===turn||!S.some(x=>x.q>0)||!window.StockLifeKaiju)return false;
+ if(Math.random()>=StockLifeKaijuCore.chance(S.some(x=>x.n==='LMT'&&x.q>0)))return false;
+ StockLifeKaiju.start();return true;
+}
+function kaijuResume(v){if(window.StockLifeKaiju){StockLifeKaiju.resume(v);return;}popup('怪獣襲来イベント','<p>kaiju.js が読み込めません。HTMLと専用ファイルを同じフォルダに置いてから再読み込みしてください。</p>');}
+function kaijuRankShift(r,n){return stockRankSteps[Math.max(0,Math.min(5,stockRankValue(r)+n))];}
+function kaijuSettle(v){
+ const won=['win','rare'].includes(v.battle.result),before=total(), protection=[],rankRows=[],loss=[],old=S.filter(x=>x.q>0).map(x=>({n:x.n,before:x.p,q:x.q}));let cashReward=0;
+ if(won){
+  cashReward=before*(v.battle.result==='rare'?3:2);if(!Number.isFinite(cash+cashReward))throw Error('報酬が数値範囲を超えました');cash+=cashReward;
+  const targets=new Set(v.equipment.filter(Boolean).map(n=>LEV_MAP[n]||n));for(const n of targets){const x=S.find(s=>s.n===n);if(!x)continue;const pre=x.v.slice();x.v=x.v.map(r=>kaijuRankShift(r,v.battle.result==='rare'?2:1));rankRows.push({n,before:pre,after:x.v.slice()});}tarotSyncRanks();
+ }else{
+  if(tarotActive(4))protection.push('タロットカード「皇帝」の効果発動！ 株価下落を防いだ！');
+  if(godActive())protection.push('神の祝福の効果発動！ 株価下落を防いだ！');
+  else for(const x of ordinaryStocks()){levLinked(x,-30,false);commitRoundedPrice(x,x.p,1+defenseRate(x,-30,false)/100);}
+  const shield=defenseMessage();if(shield)protection.push(shield.replace(/<[^>]*>/g,''));
+  if(tarotActive(9))protection.push('タロットカード「力」の効果発動！ 銘柄ステータスの低下を防いだ！');else tarotRanks(r=>kaijuRankShift(r,-3));
+  for(const x of old){const a=S.find(s=>s.n===x.n);loss.push({...x,after:a?.p||0});}
+ }
+ kaijuState.outcome=v.battle.result;
+ const title=won?(v.battle.result==='rare'?'世界の守護神':'世界を救った投資家'):'世界崩壊の目撃者';
+ const fresh=!earned.some(x=>x.name===title);if(fresh)earned.push({name:title,turn});
+ note('怪獣襲来：'+title);render();
+ return {before,after:total(),cash:cashReward,ranks:rankRows,loss,protection,title:fresh?title:null};
+}
+function kaijuAttach(){if(!window.StockLifeKaiju)return;StockLifeKaiju.attach({
+ turn:()=>turn,stocks:()=>S.filter(s=>s.q>0).map(s=>({n:s.n,q:s.q,p:s.p,v:s.v.slice(),lev:isLev(s),defense:G[s.k]?.[0]==='防衛',rarity:5-s.r})),total,cash:()=>cash,fmt,tradeLocked:tarotTradeLocked,
+ current:()=>monthCheckpoint?.view?.kind==='kaiju'?monthCheckpoint.view:null,
+ begin(v){kaijuState.used=true;kaijuState.checked=turn;tileCheckpoint=null;moveCheckpoint=null;tradeCheckpoint=null;prepared=false;monthSave('display',v);render();},
+ save(v){if(monthCheckpoint?.view!==v)throw Error('怪獣イベントの保存対象が不正です');monthSave('display',v);},
+ sell(n,q){const x=S.find(s=>s.n===n);if(!x||n==='LMT'||tarotTradeLocked()||!Number.isSafeInteger(q)||q<=0||q>x.q)throw Error('売却不可');executeTrade(x,false,q);note(n+' 防衛作戦準備のため売却');render();},
+ pay(fee){if(fee>cash||fee<0)throw Error('改造費不足');cash-=fee;render();},settle:kaijuSettle,notices:levNotices,
+ title(name,next){if(!name)return next();announceTitles([{name,turn}],next);},
+ finish(v){if(monthCheckpoint?.view!==v)return;if(v.debugReturn){monthCheckpoint=null;phase='ready';prepared=true;render();autoSave();archiveTitles(earned);return;}finalizeTurnAfterQuiz();}
+ });}
+function kaijuDebugMenu(){if(!KAIJU_DEBUG||!window.StockLifeKaiju||typeof turn!=='number'||phase!=='ready'||!prepared||moon.active)return;const d=document.createElement('dialog');d.id='kaijuDebugLaunch';d.innerHTML=`<h2>怪獣襲来 DEBUG</h2><p>怪獣 <select id="kd-monster"><option value="">ランダム</option>${StockLifeKaijuCore.monsters.map((m,i)=>`<option value="${i}">${m.name}</option>`).join('')}</select></p><p>基礎能力（空欄はランダム）<br>${StockLifeKaijuCore.names.map((n,i)=>`<label>${n}<input id="kd-b${i}" type="number" min="0" max="5" placeholder="乱数"></label>`).join('<br>')}</p><p>改造 <select id="kd-mod"><option value="">ランダム</option>${StockLifeKaijuCore.mods.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></p><p>航空支援 <select id="kd-lmt"><option value="">保有判定</option><option value="1">ON</option><option value="0">OFF</option></select></p><button id="kd-start">強制発生</button><button id="kd-reset">発生済みフラグ解除</button><button id="kd-close">戻る</button>`;document.body.append(d);d.showModal();const close=()=>{d.close();d.remove();};d.querySelector('#kd-close').onclick=close;d.querySelector('#kd-reset').onclick=()=>{kaijuState={used:false,checked:0,outcome:null};autoSave();close();};d.querySelector('#kd-start').onclick=()=>{const val=k=>d.querySelector(k).value,base=Array.from({length:5},(_,i)=>val('#kd-b'+i)===''?StockLifeKaijuCore.int(0,5):Math.max(0,Math.min(5,Math.round(+val('#kd-b'+i))||0))),opts={debug:true,debugReturn:true,base};if(val('#kd-monster')!=='')opts.monster=+val('#kd-monster');if(val('#kd-mod'))opts.mod=val('#kd-mod');if(val('#kd-lmt')!=='')opts.lmt=val('#kd-lmt')==='1';close();StockLifeKaiju.start(opts);};}
+
 function init() {
+  kaijuState={used:false,checked:0,outcome:null};
   quizUsed = [];
   tarot = newTarot();
   diversify = newDiversify();
@@ -1429,6 +1488,7 @@ function draw(urOnly = false) {
 /* ターン終了：月面帰還 → バレンタイン → ダイス期限 → 月次実績・称号 → 保存・再開 */
 function finish() {
   if (finishCheckpoint?.turn === turn) return;
+  if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'kaiju') return kaijuResume(monthCheckpoint.view);
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'tarot') return showTarot(monthCheckpoint.view);
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'quiz') return showQuiz(monthCheckpoint.view);
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'investor') return showInvestorDay(monthCheckpoint.view);
@@ -1459,6 +1519,7 @@ function finish() {
 function finalizeTurnAfterQuiz() {
   if (finishCheckpoint?.turn === turn) return;
   if(tarotMonthEnd())return;
+  if(kaijuMonthEnd())return;
 
   moonMonth();
 
@@ -1913,6 +1974,8 @@ case 'diversify':
       return showQuiz(v);
     case 'tarot':
       return showTarot(v);
+    case 'kaiju':
+      return kaijuResume(v);
     case 'daily':
       return monthDailyView(v.rows, v.impact);
     case 'rally':
@@ -5792,7 +5855,7 @@ function validLevSave(d) {
     if(i.darkTrade&&tr.draft?.mode==='buy'&&(!isLev(byName.get(tr.draft.n))||!tr.offers.includes(tr.draft.n)))return false;
   }
   const m=d.monthCheckpoint;
-  if(m?.stage==='display'&&(!m.view||!['diversify','hack','ipoNotice','ipoOrder','ipoResult','ipoTitles','popup','titles','god','environment','market','earnings','investor','quiz','tarot','daily','rally','rallyIntro','insider'].includes(m.view.kind)))return false;
+  if(m?.stage==='display'&&(!m.view||!['diversify','hack','ipoNotice','ipoOrder','ipoResult','ipoTitles','popup','titles','god','environment','market','earnings','investor','quiz','tarot','kaiju','daily','rally','rallyIntro','insider'].includes(m.view.kind)))return false;
   if(m?.view?.kind==='quiz'){
     const v=m.view;
     if(!['intro','question','answered','reward'].includes(v.step)||!Number.isInteger(v.correct)||v.correct<0||v.correct>3)return false;
@@ -5812,7 +5875,7 @@ function validFinancialSave(d){
   return Number.isFinite(d.cash)&&d.cash>=0&&Array.isArray(d.S)&&d.S.every(x=>x&&Number.isFinite(x.p)&&x.p>=0&&Number.isFinite(x.q)&&x.q>=0&&(x.cost===undefined||Number.isFinite(x.cost)&&x.cost>=0)&&(!x.track||Array.isArray(x.track)&&x.track.every(v=>Array.isArray(v)&&Number.isFinite(v[1])&&v[1]>=0)))&&Number.isFinite(integerSumProducts(d.S,d.cash))&&Array.isArray(d.history)&&d.history.every(v=>Number.isFinite(v)&&v>=0)&&Array.isArray(d.initialPrices)&&d.initialPrices.every(v=>Number.isFinite(v)&&v>=0)&&finiteSaveNumbers(d);
 }
 function saveValid(d) {
-  return !!d && validTarotSave(d) && validFinancialSave(d) && validLevSave(d) && validDiversify(d) && (!d.hack || (typeof d.hack.warning === 'boolean' && Number.isInteger(d.hack.age) && d.hack.age >= 0 && d.hack.age <= 7 && Number.isInteger(d.hack.count) && d.hack.count >= 0 && Number.isInteger(d.hack.last) && d.hack.last <= d.turn)) && (!d.moon?.transition || validMoonTransition(d)) && Array.isArray(d.S) && d.S.length > 0 && d.S.every(x => x && typeof x.n === 'string' && Number.isFinite(x.p) && (x.p > 0 || (isLev(x)&&x.p===0&&x.q===0&&Number.isInteger(x.levRelist)&&x.levRelist>0)) && Number.isFinite(x.q) && x.q >= 0) && Number.isFinite(d.cash) && Number.isInteger(d.turn) && d.turn >= 0 && d.turn <= STOCK_LIFE_CONFIG.maxTurns && validEarthPosition(d.pos) && (!d.moon?.active || (validEarthPosition(d.moon.earth) && d.pos === d.moon.earth && Number.isInteger(d.moon.index) && d.moon.index >= 0 && d.moon.index <= moonConfig.tiles.length)) && Array.isArray(d.skills) && Array.isArray(d.history) && Array.isArray(d.logs) && Array.isArray(d.trades) && Array.isArray(d.initialPrices) && (['ready', 'end'].includes(d.phase) || (d.phase === 'moving' && validMove(d)) || (d.phase === 'event' && (validMoonTransition(d) || d.items?.rerollNotice === d.turn || pendingValentine(d) || validTile(d) || (d.monthCheckpoint?.turn === d.turn && ['month', 'dividend', 'cosmo', 'god', 'rally', 'environment', 'extra', 'market', 'news', 'squeeze', 'daily', 'ipo', 'display', 'moonGate', 'primeGate', 'readyGate'].includes(d.monthCheckpoint.stage)) || ['sale', 'result'].includes(d.items?.prime?.state) || (['initial', 'free', 'moon', 'tile'].includes(d.tradeCheckpoint?.kind) && Array.isArray(d.tradeCheckpoint.offers) && d.tradeCheckpoint.offers.every(n => d.S.some(x => x.n === n))))));
+  return !!d && kaijuSaveValid(d) && validTarotSave(d) && validFinancialSave(d) && validLevSave(d) && validDiversify(d) && (!d.hack || (typeof d.hack.warning === 'boolean' && Number.isInteger(d.hack.age) && d.hack.age >= 0 && d.hack.age <= 7 && Number.isInteger(d.hack.count) && d.hack.count >= 0 && Number.isInteger(d.hack.last) && d.hack.last <= d.turn)) && (!d.moon?.transition || validMoonTransition(d)) && Array.isArray(d.S) && d.S.length > 0 && d.S.every(x => x && typeof x.n === 'string' && Number.isFinite(x.p) && (x.p > 0 || (isLev(x)&&x.p===0&&x.q===0&&Number.isInteger(x.levRelist)&&x.levRelist>0)) && Number.isFinite(x.q) && x.q >= 0) && Number.isFinite(d.cash) && Number.isInteger(d.turn) && d.turn >= 0 && d.turn <= STOCK_LIFE_CONFIG.maxTurns && validEarthPosition(d.pos) && (!d.moon?.active || (validEarthPosition(d.moon.earth) && d.pos === d.moon.earth && Number.isInteger(d.moon.index) && d.moon.index >= 0 && d.moon.index <= moonConfig.tiles.length)) && Array.isArray(d.skills) && Array.isArray(d.history) && Array.isArray(d.logs) && Array.isArray(d.trades) && Array.isArray(d.initialPrices) && (['ready', 'end'].includes(d.phase) || (d.phase === 'moving' && validMove(d)) || (d.phase === 'event' && (validMoonTransition(d) || d.items?.rerollNotice === d.turn || pendingValentine(d) || validTile(d) || (d.monthCheckpoint?.turn === d.turn && ['month', 'dividend', 'cosmo', 'god', 'rally', 'environment', 'extra', 'market', 'news', 'squeeze', 'daily', 'ipo', 'display', 'moonGate', 'primeGate', 'readyGate'].includes(d.monthCheckpoint.stage)) || ['sale', 'result'].includes(d.items?.prime?.state) || (['initial', 'free', 'moon', 'tile'].includes(d.tradeCheckpoint?.kind) && Array.isArray(d.tradeCheckpoint.offers) && d.tradeCheckpoint.offers.every(n => d.S.some(x => x.n === n))))));
 }
 
 
@@ -5841,7 +5904,7 @@ function resumeFinish() {
 
 
 function saveCapture() {
-  return { tarot,calendarOffset,quizUsed, diversify, hack, finishCheckpoint, debugMonth, debugInvestorRise, tileCheckpoint: phase === 'event' ? tileCheckpoint : null, monthCheckpoint, moveCheckpoint: phase === 'moving' ? moveCheckpoint : null, S, cash, turn, pos, skills, history, logs, trades, initialPrices, phase, msg, environment, macro, rumor, divTotal, earned, prepared, ipoState, insider, rally, god, endingPeak, achievementState, moon, items, tradeCheckpoint: phase === 'event' && tradeCheckpoint ? { kind: tradeCheckpoint, offers: offers.map(x => x.n), draft: tradeDraft, listMode: tradeListMode } : null };
+  return { kaijuState,tarot,calendarOffset,quizUsed, diversify, hack, finishCheckpoint, debugMonth, debugInvestorRise, tileCheckpoint: phase === 'event' ? tileCheckpoint : null, monthCheckpoint, moveCheckpoint: phase === 'moving' ? moveCheckpoint : null, S, cash, turn, pos, skills, history, logs, trades, initialPrices, phase, msg, environment, macro, rumor, divTotal, earned, prepared, ipoState, insider, rally, god, endingPeak, achievementState, moon, items, tradeCheckpoint: phase === 'event' && tradeCheckpoint ? { kind: tradeCheckpoint, offers: offers.map(x => x.n), draft: tradeDraft, listMode: tradeListMode } : null };
 }
 
 
@@ -7152,6 +7215,7 @@ titleRules.push(
 
 titleRules.push(['運命の寵児','PLTRちゃんの特別な占いを受ける',()=>tarot.specialAccepted],['ザ・ワールド','タロット占いで「世界」を引く',()=>tarot.card===21]);
 
+titleRules.push(['世界を救った投資家','通常怪獣を撃破',()=>kaijuState.outcome==='win'],['世界の守護神','ディプレシオンを撃破',()=>kaijuState.outcome==='rare'],['世界崩壊の目撃者','怪獣との戦闘に敗北',()=>['lose','timeout'].includes(kaijuState.outcome)]);
 function collectTitles() {
   achievementObserve();
 
@@ -8341,6 +8405,7 @@ function titleAction(page) {
           ...(items.levInsuranceUntil>0?['levInsurance']:[]),
           ...(items.levPermanent? [items.levPermanent]:[])])];
         tarot={...newTarot(skills),...d.tarot};
+        kaijuState={used:false,checked:0,outcome:null,...d.kaijuState};
         quizUsed = Array.isArray(d.quizUsed) ? [...new Set(d.quizUsed.filter(id => QUIZ_BY_ID.has(id)))] : [];
 
         migrateReroll();
@@ -9376,6 +9441,7 @@ titleRules.push(['月面投資家', 'SPCXの株主として月面旅行に招待
 
 
 /* 26 起動処理・タップ操作（実行順維持） */
+kaijuAttach();
 titleHome();
 
 
@@ -9499,6 +9565,7 @@ titleHome();
 
     d.innerHTML = `<h2 tabindex="-1" autofocus style="outline:none">DEBUG MODE</h2><p id="dbgState"></p><section style="border:1px solid #9569c4;border-radius:8px;padding:8px;margin:8px 0"><h3>レバレッジ DEBUG</h3><p>銘柄：<select id="dbgLev">${Object.entries(LEV_MAP).map(([n,base])=>`<option value="${n}">${n} / ${base}</option>`).join('')}</select></p><div id="dbgLevInfo" style="font-size:12px;overflow-wrap:anywhere"></div><p><button data-act="levDark">${typeof items!=='undefined'&&items.debugDark?'闇の取引所予約取消':'闇の取引所予約（次の着地）'}</button><button data-act="levDarkNow">闇の取引所を今すぐ発生</button><button data-act="levPreview">購入候補の確認（試し抽選）</button></p><div id="dbgLevPreview"></div><p>購入株数 <input id="dbgLevQty" type="number" min="1" step="1" value="1" style="width:90px"><button data-act="levBuy">指定購入</button></p><p><select id="dbgLevRateMode"><option value="base">補正後の元銘柄変動率</option><option value="lev">LEV変動率（防御前）</option></select> <input id="dbgLevRate" type="number" step="any" value="-50" style="width:90px">% <button data-act="levMove">変動率適用</button></p><p><label><input type="checkbox" id="dbgLevDown">下落マス限定防御も適用</label></p><p><button data-act="levRedeem">強制償還</button><button data-act="levRelist">再上場</button></p><p>停止残り期間 <input id="dbgLevMonths" type="number" min="1" max="36" step="1" value="3" style="width:65px">ヶ月 <button data-act="levPeriod">停止期間変更</button></p><p><button data-act="levAcquire:levInsurance">レバレッジ保険証 入手</button><button data-act="levAcquire:levManual">リスク管理マニュアル 入手</button><button data-act="levAcquire:levLove">IREG様の寵愛 入手</button><button data-act="levItems">3種類一括入手</button></p><p><button data-act="levValentine">IREG様バレンタイン強制発生</button><button data-act="levLoveEvent">寵愛の獲得演出（確定）</button></p><div id="dbgLevTitles"></div><small>試し抽選は実際の購入候補を変更しません。今すぐ発生はサイコロ移動を省略し、その月の売買マスとして進行します。強制償還は防御を無視するテスト操作です。</small></section><section style="border:1px solid #9569c4;border-radius:8px;padding:8px;margin:8px 0"><h3>タロット DEBUG</h3><select id="dbgTarotCard"><option value="">通常抽選</option>${TAROT_CARDS.map(c=>`<option value="${c.id}">${c.num} ${c.name}／${c.effect}／${c.rank}</option>`).join('')}</select><p><button data-act="tarotNormal">通常タロット占い</button><button data-act="tarotSpecial">PLTRちゃんの占い</button></p><p><button data-act="tarotClear">タロット効果解除</button><button data-act="tarotReset">タロット発生履歴リセット</button></p><p><button data-act="tarotWin">運命の賭け・成功</button><button data-act="tarotLoss">運命の賭け・失敗</button></p><p><button data-act="tarotInfo">タロット効果確認</button><button data-act="tarotOdds">タロット抽選確率確認</button></p><div id="dbgTarotInfo"></div></section><p>次のサイコロ・到着マス</p><select id="dbgDice">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n || '通常'}</option>`).join('')}</select><select id="dbgTile"><option value="">通常</option>${['売買', '上昇', '下落', '特殊', '勉強'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select><p><label>全称号獲得モード：<select id="dbgTitles"><option value="off">OFF</option><option value="on">ON</option></select></label></p><p>次月セクター環境 <select id="dbgSector">${G.map((g, k) => `<option value="${k}">${g[0]}</option>`).join('')}</select><button data-act="windUp">追い風</button><button data-act="windDown">逆風</button><button data-act="windEnd">終了</button><button data-act="windCancel">予約取消</button></p><p>次月ハッキング強制判定 <select onchange="hackDebug=[this.value]"><option value="">通常</option><option value="rumor">噂</option><option value="safe">被害なし</option><option value="defend">防衛成功</option><option value="loss10">10%喪失</option><option value="loss25">25%喪失</option><option value="loss50">50%喪失</option><option value="loss100">100%喪失</option></select></p><p><button data-act="items">全アイテムを入手</button></p><p><button data-act="cash">現金 +$100,000</button> <button data-act="skills">能力値100</button></p><p><button data-act="god">神イベントを今すぐ発生</button> <button data-act="end">今すぐ終了</button></p><p><button data-act="reset">神イベント発生履歴リセット</button></p><p><button data-act="rally">クリスマスラリーを今すぐ発生</button></p><p><button data-act="moon">月面旅行を今すぐ発生</button></p><p><button data-act="valentine">バレンタインイベントを今すぐ発生</button></p><p><label>登場キャラクター <select id="dbgValentine"><option value="random">ランダム</option><option value="IREN">IRENちゃん</option><option value="NBIS">NBISさん</option><option value="CRWV">CRWVちゃん</option><option value="IREG">IREG様</option></select></label></p><p><button data-act="moonReset">月面旅行発生履歴リセット</button></p><p><button data-act="quiz">${debugMonth.quiz === turn ? '今月のクイズチャレンジ予約取消' : 'クイズチャレンジを今月強制発生'}</button></p><p><label>インベスターデイ上昇量 <select id="dbgInvestorRise"><option value="0">通常抽選</option><option value="1">1ランク上昇</option><option value="2">2ランク上昇</option><option value="3">3ランク上昇</option></select></label></p><hr><p>次月の通常処理で強制発生（再押下で取消）</p>${Object.entries(debugMonthLabels).map(([k, v]) => `<p><button data-act="reserve:${k}">${debugMonth[k] === turn + 1 ? '予約済：' : '次月：'}${v}</button></p>`).join('')}<p><small>ラリーは11月に予約。スクイーズは次月に通常の対象銘柄がある場合のみ発生。</small></p><p><button data-act="close">閉じる</button></p><small>操作はプレイ中・サイコロ待機時のみ。通常版とは別セーブ。</small>`;
 
+    const kb=document.createElement('button');kb.textContent='怪獣襲来 DEBUG';kb.disabled=typeof turn!=='number'||phase!=='ready'||!prepared||moon.active;kb.onclick=()=>{d.close();kaijuDebugMenu();};d.prepend(kb);
     d.querySelector('#dbgTitles').value = debugTitleMode ? 'on' : 'off';
 
     d.querySelector('#dbgDice').value = debugDice;
