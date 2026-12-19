@@ -2239,18 +2239,18 @@ function stockMoveText(pct) {
   return (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct).toFixed(1) + '%'
 }
 
-function stockMoveRows(entries, emptyText = '対象銘柄なし') {
+function stockMoveRows(entries, emptyText = '対象銘柄なし', plainLev = false) {
   if (!entries.length) return `<small>${emptyText}</small>`;
 
   return entries.map(entry => {
     const pct = Number.isFinite(entry.pct) ? entry.pct : actualMovePct(entry.before, entry.after);
 
-    return `<article><strong>${Object.hasOwn(LEV_MAP,entry.n)?rarityBadge({r:5})+' ':''}${entry.n}${sectorMark(entry.k)}</strong><b data-stock-move="${pct}" style="color:${stockMoveColor(pct)}">${stockMoveText(pct)}</b><small>${fmt(entry.before).replace(/</g, '&lt;')} → ${fmt(entry.after).replace(/</g, '&lt;')}</small></article>`
+    return `<article><strong>${!plainLev&&Object.hasOwn(LEV_MAP,entry.n)?rarityBadge({r:5})+' ':''}${entry.n}${sectorMark(entry.k)}</strong><b data-stock-move="${pct}" style="color:${stockMoveColor(pct)}">${stockMoveText(pct)}</b><small>${fmt(entry.before).replace(/</g, '&lt;')} → ${fmt(entry.after).replace(/</g, '&lt;')}</small></article>`
   }).join('')
 }
 
-function stockMoveSection(entries, emptyText = '対象銘柄なし') {
-  return `<div class="sectorHeld">${stockMoveRows(entries, emptyText)}</div>`
+function stockMoveSection(entries, emptyText = '対象銘柄なし', plainLev = false) {
+  return `<div class="sectorHeld">${stockMoveRows(entries, emptyText, plainLev)}</div>`
 }
 
 function assetImpactLine(cents, label = '保有資産変動額：') {
@@ -3037,12 +3037,12 @@ function landingEvent(restored = false) {
   if (t === 1 || t === 2) {
     const sectorChanged = S.filter(s => s.k === k && (s.p>0 || prices[S.indexOf(s)]>0)).map(s => ({ s, p: actualMovePct(prices[S.indexOf(s)],s.p) }));
 
-    $('eventRows').innerHTML = sectorRows(sectorChanged, prices, heldBefore);
+    $('eventRows').innerHTML = sectorRows(sectorChanged.filter(({s}) => !isLev(s) || heldBefore.has(s.n)), prices, heldBefore);
   } else if (t === 3) {
     const stock = S.find(x => x.n === specialResult?.key);
     const target = stock ? { n: stock.n, k: stock.k, before: prices[S.indexOf(stock)], after: stock.p } : null;
 
-    $('eventRows').innerHTML = specialVisual(false) + stockMoveSection(target ? [target,...S.filter(x=>isLev(x)&&LEV_MAP[x.n]===stock.n&&prices[S.indexOf(x)]>0).map(x=>({n:x.n,k:x.k,before:prices[S.indexOf(x)],after:x.p}))] : [], '対象銘柄なし');
+    $('eventRows').innerHTML = specialVisual(false) + stockMoveSection(target ? [target,...S.filter(x=>isLev(x)&&LEV_MAP[x.n]===stock.n&&prices[S.indexOf(x)]>0&&heldBefore.has(x.n)).map(x=>({n:x.n,k:x.k,before:prices[S.indexOf(x)],after:x.p}))] : [], '対象銘柄なし', true);
   }
 
   $('eventRows').innerHTML += defenseMessage();
@@ -6453,6 +6453,9 @@ function processExtraEvents() {
   if (monthCheckpoint?.turn === turn && monthCheckpoint.view?.kind === 'market') return resumeMonth();
 
   let notices = [];
+  // 表示のみ差し替える。市場ニュースの既存ログや変動処理は維持する。
+  const contractDisplay = new Map();
+  const contractLine = r => r.n+' '+fmt(r.before)+' → '+fmt(r.after)+'（'+stockMoveText(r.pct)+'）';
 
   if (macro) {
     if (Math.random() < STOCK_LIFE_CONFIG.macroEndChance) {
@@ -6483,7 +6486,10 @@ function processExtraEvents() {
 
         notices.push(x.n + '：大型契約成立！');
         const linked=levSnapshotRows(snapshots).slice(1);
-        if(linked.length) notices.push(linked.map(r=>r.n+' '+fmt(r.before)+' → '+fmt(r.after)+'（'+stockMoveText(r.pct)+'）').join('<br>'));
+        if(linked.length){
+          contractDisplay.set(notices.length, linked.filter(r=>r.q>0).map(contractLine).join('<br>'));
+          notices.push(linked.map(contractLine).join('<br>'));
+        }
 
         rumor = null
       } else if (r < success + .30) {
@@ -6496,7 +6502,10 @@ function processExtraEvents() {
 
         notices.push(x.n + '：交渉決裂');
         const linked=levSnapshotRows(snapshots).slice(1);
-        if(linked.length) notices.push(linked.map(r=>r.n+' '+fmt(r.before)+' → '+fmt(r.after)+'（'+stockMoveText(r.pct)+'）').join('<br>'));
+        if(linked.length){
+          contractDisplay.set(notices.length, linked.filter(r=>r.q>0).map(contractLine).join('<br>'));
+          notices.push(linked.map(contractLine).join('<br>'));
+        }
 
         rumor = null
       }
@@ -6516,7 +6525,7 @@ function processExtraEvents() {
 
   if (notices.length || defenseHTML) {
     notices.forEach(n => note(n.replace(/<br>/g, ' ')));
-    const v = { kind: 'market', body: monthPack(notices.map(n => '<p>' + n + '</p>').join('') + defenseHTML), applied: true };
+    const v = { kind: 'market', body: monthPack(notices.map((n,i) => contractDisplay.has(i) ? contractDisplay.get(i) : n).filter(n=>n!=='').map(n => '<p>' + n + '</p>').join('') + defenseHTML), applied: true };
     monthSave('display', v);
     verifyMarketCheckpoint('market');
     monthMarketView(v)
@@ -7982,7 +7991,13 @@ function fixedNews(x, rate, title, text, i, next) {
   const show = monthCheckpoint ? (title, body) => monthPopup(title, body, title === 'ショートスクイーズ発生！' ? 'daily' : 'squeeze', true) : (title, body) => popup(title, body, () => announceTitles(collectTitles(), next));
 
   const rows=levSnapshotRows(snapshots), linked=rows.slice(1), impact=rows.reduce((sum,r)=>sum+r.impact,0), value=rows.reduce((sum,r)=>sum+r.before*r.q,0);
-  show(title, newImage(i, title) + `<p>${text}</p><article><div>${x.n}${sectorMark(x.k)}<br>${fmt(old)} → ${fmt(x.p)}</div><b>${rate > 0 ? '+' : ''}${((x.p / old - 1) * 100).toFixed(1)}%</b></article>` + (linked.length?stockMoveSection(linked):'') + `<p>保有資産変動：${profitLabel(impact,value)}</p>` + defenseMessage())
+  // 極秘情報・ショートスクイーズの結果画面では、変動前に保有していた連動LEVを通常銘柄と同じ行で直下に表示する。
+  // q は変動前の保有数。強制償還で現在の保有数が0になっても、その損失行は表示する。
+  const insiderResult = title === '極秘情報は本物だった！' || title === 'まさかのガセ情報！';
+  const linkedDisplay = (insiderResult || title === 'ショートスクイーズ発生！')
+    ? linked.filter(r => r.q > 0).map(r => `<article><div>${r.n}${sectorMark(r.k)}<br>${fmt(r.before)} → ${fmt(r.after)}</div><b>${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%</b></article>`).join('')
+    : (linked.length ? stockMoveSection(linked) : '');
+  show(title, newImage(i, title) + `<p>${text}</p><article><div>${x.n}${sectorMark(x.k)}<br>${fmt(old)} → ${fmt(x.p)}</div><b>${rate > 0 ? '+' : ''}${((x.p / old - 1) * 100).toFixed(1)}%</b></article>` + linkedDisplay + `<p>保有資産変動：${profitLabel(impact,value)}</p>` + defenseMessage())
 }
 
 
@@ -9228,7 +9243,8 @@ key: 'truth', name: '宇宙の真理', text: '宇宙の真理を理解してし�
 key: 'industry', name: '宇宙産業革命', text: 'SPCXにより革新的な技術が開発された！', run: () => {
       const x = S.find(x => x.n === 'SPCX');
       if(!x)return '<p>対象銘柄なし</p>';
-      return levGroupSnapshots(x).map(({x})=>moonPrice(x,4)).join('')
+      // 株価変動は全対象に実行し、表示だけを変動直前の保有状況で絞り込む。
+      return levGroupSnapshots(x).map(({x,q})=>({row:moonPrice(x,4),show:!isLev(x)||q>0})).filter(v=>v.show).map(v=>v.row).join('')
     }  
 },
   {    
