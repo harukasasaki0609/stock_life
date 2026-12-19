@@ -198,7 +198,7 @@ function playNova(v,token,impact){
  const unit=x=>Math.max(0,Math.min(1,x)),rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  function glow(x,y,r,color,a){if(r<=0)return;g.save();g.globalAlpha=unit(a);const p=g.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,color);p.addColorStop(1,'transparent');g.fillStyle=p;g.fillRect(x-r,y-r,r*2,r*2);g.restore();}
  function line(points,color,width){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.stroke();}
- return new Promise(resolve=>{let raf=0,watch=0,done=false,hit=false;const start=performance.now(),rate=speed,previous=robot.style.transform,sceneTransform=scene.style.transform;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ return new Promise(resolve=>{let raf=0,watch=0,done=false,hit=false;const start=performance.now(),rate=speed,previous=robot.style.transform,sceneTransform=scene.style.transform;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const baseRobotTransform=getComputedStyle(robot).transform;
  const strike=()=>{if(hit)return;hit=true;if(impact){const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)hud.innerHTML=meter({...b.enemy,...impact.frame.enemy},monsters[v.monster].name)+meter({...b.robot,...impact.frame.robot},'オイショーグン');if(fx)fx.textContent=impact.text;enemy.classList.add('k-hit');if(impact.frame.enemy.hp===0)enemy.classList.add('k-dead');}};
  const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);c.remove();robot.style.transform=previous;scene.style.transform=sceneTransform;if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
  const tick=now=>{if(!current(v)||token!==session||!c.isConnected)return finish();const t=Math.min(2.8,(now-start)*rate/1000),W=scene.clientWidth,Hh=scene.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);if(W<1||Hh<1){raf=requestAnimationFrame(tick);return;}if(c.width!==Math.round(W*ratio)||c.height!==Math.round(Hh*ratio)){c.width=Math.round(W*ratio);c.height=Math.round(Hh*ratio);}g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,W,Hh);
@@ -211,11 +211,11 @@ function playNova(v,token,impact){
   const bw=robot.clientWidth||rr.width,bh=robot.clientHeight||rr.height,fit=Math.min(bw/iw,bh/ih),dw=iw*fit,dh=ih*fit;
   const pos=getComputedStyle(robot).objectPosition.split(/\s+/),offset=(v,space)=>v==='left'||v==='top'?0:v==='right'||v==='bottom'?space:v?.endsWith('%')?space*parseFloat(v)/100:v?.endsWith('px')?parseFloat(v):space/2;
   const ox=offset(pos[0],bw-dw),oy=offset(pos[1]||'50%',bh-dh);
-  const mirrored=getComputedStyle(robot).transform!=='none'&&new DOMMatrixReadOnly(getComputedStyle(robot).transform).a<0;
-  const coreU=baseMirrored?0.58:0.42,coreV=0.54;
+  // Anchor in the displayed (already oriented) sprite, calibrated from the screenshot.
+  const coreU=0.42,coreV=0.46;
   const localX=ox+dw*coreU,localY=oy+dh*coreV;
   const scaleX=W/(cr.width||W),scaleY=Hh/(cr.height||Hh);
-  const x=(rr.left-cr.left+(mirrored?bw-localX:localX)*rr.width/bw)*scaleX,y=(rr.top-cr.top+localY*rr.height/bh)*scaleY;
+  const x=(rr.left-cr.left+localX*rr.width/bw)*scaleX,y=(rr.top-cr.top+localY*rr.height/bh)*scaleY;
   const ex=(er.left-cr.left+er.width*.5)*scaleX,ey=y,dir=ex<x?-1:1,L=Math.max(1,Math.abs(ex-x)),angle=dir<0?Math.PI:0,R=Math.max(4,Math.min(Hh*.115,W*.07));
  const charge=unit(t/1),fire=unit((t-1)/.14),fade=unit((2.65-t)/.42),power=fire*fade;g.save();g.globalCompositeOperation='screen';if(t<1){glow(x,y,R*(1+charge*1.8),'#258dff',charge*.85);for(let i=0;i<48;i++){const a=rnd(i+20)*Math.PI*2+t*1.4,f=1-((t*1.8+rnd(i+80))%1),r=R*(.25+f*3)*(1-charge*.35);g.globalAlpha=charge*(1-f)*.8;line([[x+Math.cos(a)*(r+R*.22),y+Math.sin(a)*(r+R*.22)],[x+Math.cos(a)*r,y+Math.sin(a)*r]],i%3?'#64dfff':'#ffffff',1.2);}g.globalAlpha=1;glow(x,y,R*.65*charge,'#eaffff',charge);}
  if(power>0){const length=L*fire,amp=R*power;g.globalAlpha=1;glow(x,y,R*2.8,'#329dff',power*.85);g.translate(x,y);g.rotate(angle);const shape=(scale,color)=>{g.beginPath();for(let side of [1,-1]){for(let j=0;j<=48;j++){const f=side===1?j/48:1-j/48,xx=f*length,edge=amp*scale*(.76+.24*Math.sin(Math.PI*f)+.055*Math.sin(f*38-t*32)+.035*Math.sin(f*83+t*24));const yy=side*edge; if(side===1&&j===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);}}g.closePath();g.fillStyle=color;g.fill();};
