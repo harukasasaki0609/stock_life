@@ -113,3 +113,10 @@
 @media(max-height:650px){#kaijuWindow.k-alert.k-unified{gap:4px;padding:10px 12px;}#kaijuWindow.k-alert.k-unified .k-art{max-height:min(25dvh,180px);}#kaijuWindow.k-alert.k-unified.k-tight .k-art{max-height:min(19dvh,130px);}#kaijuWindow.k-alert.k-unified.k-tight .k-alert-heading{margin:3px 0;}}
 @media(max-height:600px){#kaijuWindow.k-alert.k-unified .k-alert-copy{gap:1px;}}
 @media(prefers-reduced-motion:reduce){#kaijuWindow.k-alert.k-unified.k-alert-flashing,#kaijuWindow.k-alert.k-unified.k-alert-flashing::before,#kaijuWindow.k-alert.k-unified.k-alert-flashing::after,#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-warning-icon,#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-warning,#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-alert-heading{animation:none!important;}}
+
+/* 出現怪獣 only: transparent introduction art and borderless five-stat row. */
+#kaijuWindow.k-appearance .k-portrait{background:transparent;}
+#kaijuWindow.k-appearance .k-monster-name,#kaijuWindow.k-appearance .k-total{text-align:center;}
+#kaijuWindow.k-appearance .k-stats{grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;}
+#kaijuWindow.k-appearance .k-stats>div{border:0;background:transparent;box-shadow:none;border-radius:0;text-align:center;}
+#kaijuWindow.k-appearance .k-portrait-missing{text-align:center;}
