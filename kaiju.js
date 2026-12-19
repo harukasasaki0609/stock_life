@@ -202,7 +202,21 @@ function playNova(v,token,impact){
  const strike=()=>{if(hit)return;hit=true;if(impact){const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)hud.innerHTML=meter({...b.enemy,...impact.frame.enemy},monsters[v.monster].name)+meter({...b.robot,...impact.frame.robot},'オイショーグン');if(fx)fx.textContent=impact.text;enemy.classList.add('k-hit');if(impact.frame.enemy.hp===0)enemy.classList.add('k-dead');}};
  const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);c.remove();robot.style.transform=previous;scene.style.transform=sceneTransform;if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
  const tick=now=>{if(!current(v)||token!==session||!c.isConnected)return finish();const t=Math.min(2.8,(now-start)*rate/1000),W=scene.clientWidth,Hh=scene.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);if(W<1||Hh<1){raf=requestAnimationFrame(tick);return;}if(c.width!==Math.round(W*ratio)||c.height!==Math.round(Hh*ratio)){c.width=Math.round(W*ratio);c.height=Math.round(Hh*ratio);}g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,W,Hh);
- const sr=scene.getBoundingClientRect(),rr=robot.getBoundingClientRect(),er=enemy.getBoundingClientRect();const fit=r=>Math.min(r.width,r.height);const dir=er.left<rr.left?-1:1;const x=rr.left-sr.left+rr.width*.5+dir*fit(rr)*.25,y=rr.top-sr.top+rr.height*.48,ex=er.left-sr.left+er.width*.5,ey=er.top-sr.top+er.height*.48;const L=Math.max(1,Math.hypot(ex-x,ey-y)),angle=Math.atan2(ey-y,ex-x),R=Math.max(4,Math.min(Hh*.115,W*.07));
+  // Apply recoil before measuring the sprite, preserving its existing CSS orientation.
+  if(!reduced){const recoil=t>=1&&t<1.35?4*Math.sin(Math.PI*unit((t-1)/.35)):0;robot.style.transform=recoil?`translateX(${recoil}px) ${baseRobotTransform==='none'?'':baseRobotTransform}`.trim():previous;scene.style.transform=t>=1.14&&t<2.3?`translate(${Math.sin(t*95)*1.5}px,${Math.cos(t*81)}px)`:sceneTransform;}
+  // Map the reference chest point through the actual contained image rectangle.
+  // Reference display coordinates include transparent pixels in the sprite.
+  const cr=c.getBoundingClientRect(),rr=robot.getBoundingClientRect(),er=enemy.getBoundingClientRect();
+  const iw=robot.naturalWidth||robot.clientWidth||1,ih=robot.naturalHeight||robot.clientHeight||1;
+  const bw=robot.clientWidth||rr.width,bh=robot.clientHeight||rr.height,fit=Math.min(bw/iw,bh/ih),dw=iw*fit,dh=ih*fit;
+  const pos=getComputedStyle(robot).objectPosition.split(/\s+/),offset=(v,space)=>v==='left'||v==='top'?0:v==='right'||v==='bottom'?space:v?.endsWith('%')?space*parseFloat(v)/100:v?.endsWith('px')?parseFloat(v):space/2;
+  const ox=offset(pos[0],bw-dw),oy=offset(pos[1]||'50%',bh-dh);
+  const mirrored=getComputedStyle(robot).transform!=='none'&&new DOMMatrixReadOnly(getComputedStyle(robot).transform).a<0;
+  const coreU=baseMirrored?0.58:0.42,coreV=0.54;
+  const localX=ox+dw*coreU,localY=oy+dh*coreV;
+  const scaleX=W/(cr.width||W),scaleY=Hh/(cr.height||Hh);
+  const x=(rr.left-cr.left+(mirrored?bw-localX:localX)*rr.width/bw)*scaleX,y=(rr.top-cr.top+localY*rr.height/bh)*scaleY;
+  const ex=(er.left-cr.left+er.width*.5)*scaleX,ey=y,dir=ex<x?-1:1,L=Math.max(1,Math.abs(ex-x)),angle=dir<0?Math.PI:0,R=Math.max(4,Math.min(Hh*.115,W*.07));
  const charge=unit(t/1),fire=unit((t-1)/.14),fade=unit((2.65-t)/.42),power=fire*fade;g.save();g.globalCompositeOperation='screen';if(t<1){glow(x,y,R*(1+charge*1.8),'#258dff',charge*.85);for(let i=0;i<48;i++){const a=rnd(i+20)*Math.PI*2+t*1.4,f=1-((t*1.8+rnd(i+80))%1),r=R*(.25+f*3)*(1-charge*.35);g.globalAlpha=charge*(1-f)*.8;line([[x+Math.cos(a)*(r+R*.22),y+Math.sin(a)*(r+R*.22)],[x+Math.cos(a)*r,y+Math.sin(a)*r]],i%3?'#64dfff':'#ffffff',1.2);}g.globalAlpha=1;glow(x,y,R*.65*charge,'#eaffff',charge);}
  if(power>0){const length=L*fire,amp=R*power;g.globalAlpha=1;glow(x,y,R*2.8,'#329dff',power*.85);g.translate(x,y);g.rotate(angle);const shape=(scale,color)=>{g.beginPath();for(let side of [1,-1]){for(let j=0;j<=48;j++){const f=side===1?j/48:1-j/48,xx=f*length,edge=amp*scale*(.76+.24*Math.sin(Math.PI*f)+.055*Math.sin(f*38-t*32)+.035*Math.sin(f*83+t*24));const yy=side*edge; if(side===1&&j===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);}}g.closePath();g.fillStyle=color;g.fill();};
  const layers=[[1.7,'rgba(20,65,255,.10)'],[1.28,'rgba(35,85,255,.32)'],[1.06,'rgba(45,135,255,.65)'],[.86,'rgba(40,205,255,.8)'],[.62,'#a6f4ff'],[.38,'#f7ffff']];layers.forEach(([s,col])=>shape(s,col));
@@ -211,7 +225,7 @@ function playNova(v,token,impact){
  for(let side of [-1,1]){let pts=[];for(let j=0;j<=24;j++){let f=j/24;pts.push([f*length,side*amp*(1.05+.28*(rnd(j+Math.floor(t*15)*29+side*17)-.5))]);}g.globalAlpha=power*.8;line(pts,'#766aff',2.5);line(pts,'#e7eaff',.65);}
  g.globalAlpha=1;glow(length,0,Math.max(1,amp*1.7),'#57dfff',power*.9);glow(0,0,Math.max(1,amp*1.7),'#ffffff',power*.9);g.restore();g.save();g.globalCompositeOperation='screen';}
  if(t>=1.14&&t<2.8){const a=unit((2.8-t)/.6);glow(ex,ey,R*2.8,'#61cfff',a*.8);for(let i=0;i<38;i++){const f=((t-1.14)*1.6+rnd(i+311))%1,ang=rnd(i+66)*Math.PI*2,r=R*f*3.7;g.globalAlpha=a*(1-f);line([[ex+Math.cos(ang)*r,ey+Math.sin(ang)*r],[ex+Math.cos(ang)*(r+R*.32),ey+Math.sin(ang)*(r+R*.32)]],i%3?'#80dfff':'#ffffff',1.2);}}
- g.restore();if(!reduced){robot.style.transform=t>=1&&t<1.35?`translateX(${-dir*4*Math.sin(Math.PI*unit((t-1)/.35))}px)`:previous;scene.style.transform=t>=1.14&&t<2.3?`translate(${Math.sin(t*95)*1.5}px,${Math.cos(t*81)}px)`:sceneTransform;}if(t>=1.14)strike();if(t>=2.8)return finish();raf=requestAnimationFrame(tick);};
+ g.restore();if(t>=1.14)strike();if(t>=2.8)return finish();raf=requestAnimationFrame(tick);};
  watch=setTimeout(()=>{if(current(v)&&token===session)strike();finish();},2800/rate+500);raf=requestAnimationFrame(tick);});
 }
 
