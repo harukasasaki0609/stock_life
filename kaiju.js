@@ -249,7 +249,48 @@ function blast(x,y,t,col='#ffad45'){if(t<0||t>=1)return;let p=pal(col),f=1-t;lig
  g.save();g.translate(x,y);g.scale(scale,scale);blast(0,0,t,blue?'#60ddff':'hit-dark-red');g.restore();
 }
 function normalImpact(fx){return fx.kind==='attack'&&fx.target==='enemy'&&fx.text.startsWith('オイショーパンチ：')||fx.kind==='damage'&&fx.target==='robot'&&fx.text.startsWith('怪獣の攻撃：');}
+// Fast punch only: 800 ms at x1. No changes to the combat simulation.
+function playFastPunch(v,token,impact){
+ const d=dialog,scene=d?.querySelector('.k-scene'),robot=scene?.querySelector('.k-robot'),enemy=scene?.querySelector('.k-enemy');
+ if(!scene||!robot||!enemy)return Promise.resolve();
+ const fx=scene.querySelector('.k-fx'),c=document.createElement('canvas');
+ c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';scene.append(c);
+ const g=c.getContext('2d'),rate=speed,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const oldR=robot.style.transform,oldE=enemy.style.transform,oldS=scene.style.transform;
+ const baseR=getComputedStyle(robot).transform,baseE=getComputedStyle(enemy).transform;
+ const transform=(x,base)=>`translateX(${x}px) ${base==='none'?'':base}`.trim();
+ const active=()=>current(v)&&token===session&&c.isConnected;
+ const clamp01=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-clamp01(x),3);
+ const rand=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+ // Actual contained image bounds, independent of animated transforms.
+ function bounds(img){const bw=img.clientWidth||1,bh=img.clientHeight||1,iw=img.naturalWidth||bw,ih=img.naturalHeight||bh,k=Math.min(bw/iw,bh/ih),w=iw*k,h=ih*k;
+  const pos=getComputedStyle(img).objectPosition.split(/\s+/),off=(p,s)=>p==='left'||p==='top'?0:p==='right'||p==='bottom'?s:p?.endsWith('%')?s*parseFloat(p)/100:p?.endsWith('px')?parseFloat(p):s/2;
+  return {x:img.offsetLeft+off(pos[0],bw-w),y:img.offsetTop+off(pos[1]||'50%',bh-h),w,h,flip:getComputedStyle(img).transform.startsWith('matrix(-')};}
+ let hit=false;const land=()=>{if(hit||!active())return;hit=true;const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)hud.innerHTML=meter({...b.enemy,...impact.frame.enemy},monsters[v.monster].name)+meter({...b.robot,...impact.frame.robot},'オイショーグン');if(fx)fx.textContent=impact.text;if(impact.frame.enemy.hp===0)enemy.classList.add('k-dead');};
+ if(!g){land();c.remove();return Promise.resolve();}if(fx){fx.style.zIndex='4';fx.style.pointerEvents='none';}const mod=scene.querySelector('.k-mod');if(mod)mod.style.zIndex='4';
+ // Cache tinted alpha silhouette once per attack; never read pixels or alter original art.
+ const ghost=document.createElement('canvas');let ghostReady=false;
+ function prepareGhost(){if(ghostReady||!robot.complete||!robot.naturalWidth)return;const k=Math.min(1,384/Math.max(robot.naturalWidth,robot.naturalHeight));ghost.width=Math.max(1,Math.round(robot.naturalWidth*k));ghost.height=Math.max(1,Math.round(robot.naturalHeight*k));const q=ghost.getContext('2d');if(!q)return;q.drawImage(robot,0,0,ghost.width,ghost.height);q.globalCompositeOperation='source-in';q.fillStyle='#a4edff';q.fillRect(0,0,ghost.width,ghost.height);ghostReady=true;}
+ return new Promise(resolve=>{let raf=0,watch=0,done=false,contact=null;const start=performance.now();
+ const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);c.remove();ghost.width=ghost.height=0;robot.style.transform=oldR;enemy.style.transform=oldE;scene.style.transform=oldS;if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
+ const tick=now=>{if(!active())return finish();try{const ms=Math.min(800,(now-start)*rate),W=scene.clientWidth,H=scene.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);
+ if(ms>=220)land();if(ms>=800)return finish();if(!W||!H){raf=requestAnimationFrame(tick);return;}
+ if(c.width!==Math.round(W*ratio)||c.height!==Math.round(H*ratio)){c.width=Math.round(W*ratio);c.height=Math.round(H*ratio);}g.setTransform(c.width/W,0,0,c.height/H,0,0);g.clearRect(0,0,W,H);
+ const rb=bounds(robot),eb=bounds(enemy),back=rb.w*.065,travel=Math.max(rb.w*.12,rb.x+rb.w*.18-(eb.x+eb.w*.67)),scale=Math.max(.1,Math.min(W/400,eb.h/100));
+ const dash=t=>t<100?back*ease(t/100):t<220?back-(travel+back)*Math.pow(clamp01((t-100)/120),2.7):t<480?-travel:t<650?-travel*(1-ease((t-480)/170)):0;
+ const dx=dash(ms),shockAge=clamp01((ms-280)/200),kb=ms>=280&&ms<650?-eb.w*.04*(ms<480?Math.sin(shockAge*Math.PI/2):1-ease((ms-480)/170)):0;
+ if(!reduced){robot.style.transform=transform(dx,baseR);enemy.style.transform=transform(kb+(ms>=280&&ms<440?Math.sin(ms*.12)*eb.w*.009*(1-shockAge):0),baseE);scene.style.transform=ms>=280&&ms<440?`translate(${Math.sin(ms*.14)*W*.0035*(1-shockAge)}px,${Math.cos(ms*.17)*W*.002*(1-shockAge)}px)`:oldS;
+ if(ms>=100&&ms<220){prepareGhost();const p=clamp01((ms-100)/120);if(ghostReady){for(let j=3;j>=1;j--){const past=dash(Math.max(100,ms-j*18));if(Math.abs(past-dx)<2)continue;g.save();g.globalAlpha=[0,.27,.16,.08][j]*Math.min(1,p*3);g.translate(rb.x+past+(rb.flip?rb.w:0),rb.y);if(rb.flip)g.scale(-1,1);g.drawImage(ghost,0,0,rb.w,rb.h);g.restore();}}
+ for(let j=0;j<18;j++){const y=H*(.17+rand(j+30)*.72),len=W*(.035+rand(j+60)*.14),x=((rand(j+90)*W+ p*W*1.8)%(W+len))-len;g.strokeStyle=`rgba(190,235,255,${(.12+rand(j+120)*.26)*Math.sin(Math.PI*p)})`;g.lineWidth=.6+rand(j+150)*1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+len,y);g.stroke();}}}
+ if(ms>=220){const x=eb.x+eb.w*.67,y=eb.y+eb.h*.53;const age=clamp01((ms-220)/580);drawImpactV8(g,x,y,age,true,scale);
+ if(ms>=280&&ms<480){g.save();g.globalAlpha=(1-shockAge)*.65;g.strokeStyle='#d3f8ff';g.lineWidth=Math.max(.5,2.1*scale*(1-shockAge));g.beginPath();g.arc(x,y,(12+70*shockAge)*scale,0,Math.PI*2);g.stroke();g.restore();}}
+ raf=requestAnimationFrame(tick);
+ }catch(e){console.error('Fast punch',e);land();finish();}};
+ watch=setTimeout(()=>{land();finish();},800/rate+500);raf=requestAnimationFrame(tick);});
+}
+
 function playImpactV8(v,token,impact,guarded=false){
+ if(impact.kind==='attack'&&impact.target==='enemy'&&impact.text.startsWith('オイショーパンチ：'))return playFastPunch(v,token,impact);
  const d=dialog,scene=d?.querySelector('.k-scene'),robot=scene?.querySelector('.k-robot'),enemy=scene?.querySelector('.k-enemy');
  if(!scene||!robot||!enemy)return Promise.resolve();
  const blue=impact.target==='enemy',target=blue?enemy:robot,fx=scene.querySelector('.k-fx');
