@@ -91,3 +91,25 @@
 #kaijuWindow .k-cutin div{font-size:16px;font-weight:750;line-height:1.25;}
 #kaijuWindow .k-debug button{font-size:10px;min-height:22px;padding:2px;}
 @media(max-height:650px){#kaijuWindow .k-commands button{min-height:44px;}#kaijuWindow button.k-log{min-height:40px;}#kaijuWindow.k-battle{gap:3px;} }
+
+/* Unified WARNING / 怪獣襲来 — only the warning elements flash. */
+#kaijuWindow.k-alert.k-unified{gap:6px;outline:none;}
+#kaijuWindow.k-alert.k-unified .k-arrival-heading{color:var(--k-heading);font-size:var(--k-title-size);font-weight:var(--event-title-weight,750);line-height:var(--event-title-line-height,1.25);letter-spacing:0;text-align:left;margin:0;}
+#kaijuWindow.k-alert.k-unified .k-alert-copy{display:grid;gap:3px;}
+#kaijuWindow.k-alert.k-unified .k-alert-copy p{color:var(--k-text);font-size:var(--k-body-size);line-height:var(--event-body-line-height,1.45);text-align:left;margin:0;}
+#kaijuWindow.k-alert.k-unified button.k-tap-next{color:var(--event-tap-color,#b8d5ed);font-size:var(--event-tap-size,13px);font-weight:var(--event-tap-weight,500);border:0;border-radius:0;background:transparent;box-shadow:none;outline:0;}
+#kaijuWindow.k-alert.k-unified button.k-tap-next:focus-visible{outline:2px solid var(--accent,#91e5c4);outline-offset:2px;}
+#kaijuWindow.k-alert.k-unified.k-alert-locked{cursor:default;}
+#kaijuWindow.k-alert.k-unified.k-alert-locked .k-tap-next{visibility:hidden;pointer-events:none;}
+/* 0–600ms full / 600–1200ms dim, repeated twice; normal after completion. */
+#kaijuWindow.k-alert.k-unified.k-alert-flashing{animation:k-warning-border 1.2s steps(1,end) 2;}
+#kaijuWindow.k-alert.k-unified.k-alert-flashing::before,
+#kaijuWindow.k-alert.k-unified.k-alert-flashing::after,
+#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-warning-icon,
+#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-warning,
+#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-alert-heading{animation:k-warning-light 1.2s steps(1,end) 2;}
+@keyframes k-warning-border{0%,100%{border-color:#ffd740;}50%{border-color:#403610;}}
+@keyframes k-warning-light{0%,100%{filter:brightness(1);}50%{filter:brightness(.25);}}
+@media(max-height:650px){#kaijuWindow.k-alert.k-unified{gap:4px;padding:10px 12px;}#kaijuWindow.k-alert.k-unified .k-art{max-height:min(25dvh,180px);}#kaijuWindow.k-alert.k-unified.k-tight .k-art{max-height:min(19dvh,130px);}#kaijuWindow.k-alert.k-unified.k-tight .k-alert-heading{margin:3px 0;}}
+@media(max-height:600px){#kaijuWindow.k-alert.k-unified .k-alert-copy{gap:1px;}}
+@media(prefers-reduced-motion:reduce){#kaijuWindow.k-alert.k-unified.k-alert-flashing,#kaijuWindow.k-alert.k-unified.k-alert-flashing::before,#kaijuWindow.k-alert.k-unified.k-alert-flashing::after,#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-warning-icon,#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-warning,#kaijuWindow.k-alert.k-unified.k-alert-flashing .k-alert-heading{animation:none!important;}}
