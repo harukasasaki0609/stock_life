@@ -212,7 +212,7 @@ function playNova(v,token,impact){
   const pos=getComputedStyle(robot).objectPosition.split(/\s+/),offset=(v,space)=>v==='left'||v==='top'?0:v==='right'||v==='bottom'?space:v?.endsWith('%')?space*parseFloat(v)/100:v?.endsWith('px')?parseFloat(v):space/2;
   const ox=offset(pos[0],bw-dw),oy=offset(pos[1]||'50%',bh-dh);
   // Anchor in the displayed (already oriented) sprite, calibrated from the screenshot.
-  const coreU=0.42,coreV=0.46;
+  const coreU=0.42,coreV=0.53;
   const localX=ox+dw*coreU,localY=oy+dh*coreV;
   const scaleX=W/(cr.width||W),scaleY=Hh/(cr.height||Hh);
   const x=(rr.left-cr.left+localX*rr.width/bw)*scaleX,y=(rr.top-cr.top+localY*rr.height/bh)*scaleY;
