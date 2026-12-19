@@ -329,10 +329,12 @@ function guardAura(v,token){
  guardCleanup=finish;finish.release=()=>{releaseAt=performance.now();};
  const tick=now=>{if(!current(v)||token!==session||!img.isConnected)return finish();
   const rate=speed,fade=releaseAt===null?1:Math.max(0,1-(now-releaseAt)*rate/220);if(fade<=0)return finish();
-  const strength=Math.min(1,(now-begin)*rate/130)*fade,hit=Math.max(0,Math.min(1,(guardPulseUntil-now)*rate/180));
-  const a=strength*(.66+.13*Math.sin(now*.008*rate)+.21*hit),size=Math.max(.6,Math.min(1.5,img.getBoundingClientRect().width/170));
-  // drop-shadow follows the image alpha; the original art is not recolored.
-  img.style.setProperty('filter',`drop-shadow(0 0 ${1.2*size}px rgba(232,252,255,${a})) drop-shadow(0 0 ${3*size}px rgba(70,209,255,${a*.85})) drop-shadow(0 0 ${7*size}px rgba(25,108,255,${a*.6})) ${base==='none'?'':base}`.trim(),'important');
+  const elapsed=(now-begin)*rate,strength=Math.min(1,elapsed/130)*fade,hit=Math.max(0,Math.min(1,(guardPulseUntil-now)*rate/180));
+  const pulse=.5+.5*Math.sin(now*.008*rate),bloom=.12*Math.sin(Math.PI*Math.min(1,elapsed/210));
+  const a=Math.min(1,strength*(.78+.14*pulse+.24*hit)),size=Math.max(.6,Math.min(1.5,img.getBoundingClientRect().width/170));
+  const spread=size*(.68+.32*fade)*(1+.08*pulse+bloom+.22*hit);
+  // Three alpha-following glow layers: pale core, cyan halo, soft blue diffusion.
+  img.style.setProperty('filter',`drop-shadow(0 0 ${2.1*spread}px rgba(232,252,255,${a})) drop-shadow(0 0 ${5.2*spread}px rgba(70,209,255,${a*.92})) drop-shadow(0 0 ${12*spread}px rgba(25,108,255,${a*.72})) ${base==='none'?'':base}`.trim(),'important');
   raf=requestAnimationFrame(tick);
  };tick(begin);
 }
