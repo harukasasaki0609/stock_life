@@ -1197,12 +1197,12 @@ function defeatPrepare(source,anchorX,anchorY,unit){
  // Normalize over visible pixels, not transparent margins. Never re-roll per frame.
  a.width=a.height=0;
  const span=latest-earliest;
- for(let i=0;i<cutoff.length;i++)if(src[i*4+3])cutoff[i]=span>0?700+1600*(cutoff[i]-earliest)/span:2300;
+ for(let i=0;i<cutoff.length;i++)if(src[i*4+3])cutoff[i]=span>0?900+2200*(cutoff[i]-earliest)/span:3100;
  return {canvas,q,original,out,cutoff,lightness,w,h,ox:(l-anchorX)*unit,oy:(top-anchorY)*unit,unit};
 }
 function defeatShake(ms){
- if(ms>=2300)return [0,0];
- const f=ms<500?1:Math.pow(1-defeatClamp((ms-500)/1800),1.05),tick=Math.floor(ms/37);
+ if(ms>=3100)return [0,0];
+ const f=ms<700?1:Math.pow(1-defeatClamp((ms-700)/2400),1.05),tick=Math.floor(ms/37);
  const a=defeatHash(tick,7,15),b=defeatHash(tick,8,15);
  return [Math.round((a-.5)*12*f*2)/2,Math.round((b-.5)*7*f*2)/2];
 }
@@ -1215,10 +1215,10 @@ function defeatMask(s,ms,reduced=false){
  for(let i=0;i<s.cutoff.length;i++){
   const j=i*4;if(!src[j+3])continue;
   const left=s.cutoff[i]-ms;
-  if(left<=0||ms>=2300){d[j+3]=0;continue;}
+  if(left<=0||ms>=3100){d[j+3]=0;continue;}
   const l=s.lightness[i],rgb=defeatHeatLut[l];
   // Brief color change only on the surviving pixels about to disappear.
-  const edge=ms>=700?defeatClamp((100-left)/100):0;
+  const edge=ms>=900?defeatClamp((100-left)/100):0;
   const mix=heat+(1-heat)*edge*.53;
   for(let k=0;k<3;k++){
    const n=src[j+k]*(1-mix)+rgb[k]*mix;
@@ -1271,16 +1271,16 @@ function playDefeat(v,token){
     canvas.style.transform=base;canvas.style.visibility='hidden';enemy.after(canvas);
     let vanished=false;
     const paint=ms=>{
-     if(ms>=2300){if(!vanished){vanished=true;ctx.clearRect(0,0,w,h);canvas.style.visibility='hidden';if(fx)fx.style.visibility=oldFx;}return;}
+     if(ms>=3100){if(!vanished){vanished=true;ctx.clearRect(0,0,w,h);canvas.style.visibility='hidden';if(fx)fx.style.visibility=oldFx;}return;}
      defeatMask(sprite,ms,reduced);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite.canvas,sprite.ox,sprite.oy);
      const [dx,dy]=reduced?[0,0]:defeatShake(ms);
      const scale=Math.min(canvas.clientWidth/w,canvas.clientHeight/h)*Math.max(sprite.w,sprite.h)/132;
      canvas.style.transform=`translate(${dx*scale}px,${dy*scale}px) ${base==='none'?'':base}`.trim();
     };
-    const tick=now=>{if(!active())return finish(false);try{const ms=Math.max(0,(now-start)*rate);if(ms>=2700)return finish();paint(ms);raf=requestAnimationFrame(tick);}catch(e){console.error('Defeat V24',e);failed();}};
+    const tick=now=>{if(!active())return finish(false);try{const ms=Math.max(0,(now-start)*rate);if(ms>=3500)return finish();paint(ms);raf=requestAnimationFrame(tick);}catch(e){console.error('Defeat V24',e);failed();}};
     // Commit both visibility changes in the same task, only after a successful first paint.
     paint(0);enemy.style.visibility='hidden';canvas.style.visibility='';
-    const start=performance.now();timer=setTimeout(()=>finish(active()),2700/rate+250);raf=requestAnimationFrame(tick);
+    const start=performance.now();timer=setTimeout(()=>finish(active()),3500/rate+250);raf=requestAnimationFrame(tick);
    }catch(e){console.error('Defeat V24 setup',e);failed();}
   }
   if(enemy.complete){if(enemy.naturalWidth)prepare();else failed();}
