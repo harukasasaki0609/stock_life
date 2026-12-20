@@ -203,23 +203,59 @@ function novaGeometry(robot,enemy,W,Hh){
 function playNovaProcedural(v,token,impact,chargeOnly=false){
  const d=dialog,scene=d?.querySelector('.k-scene'),robot=scene?.querySelector('.k-robot'),enemy=scene?.querySelector('.k-enemy');if(!scene||!robot||!enemy)return Promise.resolve();
  const fx=scene.querySelector('.k-fx'),mod=scene.querySelector('.k-mod');
- const valid=()=>current(v)&&token===session&&scene.isConnected;
+ const valid=()=>current(v)&&token===session&&dialog===d&&d.open&&scene.isConnected;
  let hit=false;const strike=()=>{if(hit||!valid())return;hit=true;if(impact){const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)hud.innerHTML=meter({...b.enemy,...impact.frame.enemy},monsters[v.monster].name)+meter({...b.robot,...impact.frame.robot},'オイショーグン');if(fx)fx.textContent=impact.text;if(!chargeOnly){enemy.classList.add('k-hit');if(impact.frame.enemy.hp===0)enemy.classList.add('k-dead');}}};
  const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';scene.append(c);const g=c.getContext('2d');if(!g){strike();c.remove();return Promise.resolve();}
+ const oldFxZ=fx?.style.zIndex,oldFxPointer=fx?.style.pointerEvents,oldModZ=mod?.style.zIndex;
  if(fx){fx.style.zIndex='4';fx.style.pointerEvents='none';if(!chargeOnly)fx.textContent='ノヴァバースト！';}if(mod)mod.style.zIndex='4';
  const unit=x=>Math.max(0,Math.min(1,x)),rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  function glow(x,y,r,color,a){if(r<=0)return;g.save();g.globalAlpha=unit(a);const p=g.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,color);p.addColorStop(1,'transparent');g.fillStyle=p;g.fillRect(x-r,y-r,r*2,r*2);g.restore();}
  function line(points,color,width){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.stroke();}
- // Reuse the Nova pre-fire visual for the standalone charge. Fade while particles keep moving.
- function drawCharge(x,y,R,t,opacity=1){const charge=unit(t);glow(x,y,R*(1+charge*1.8),'#258dff',charge*.85*opacity);for(let i=0;i<48;i++){const a=rnd(i+20)*Math.PI*2+t*1.4,f=1-((t*1.8+rnd(i+80))%1),r=R*(.25+f*3)*(1-charge*.35);g.globalAlpha=charge*(1-f)*.8*opacity;line([[x+Math.cos(a)*(r+R*.22),y+Math.sin(a)*(r+R*.22)],[x+Math.cos(a)*r,y+Math.sin(a)*r]],i%3?'#64dfff':'#ffffff',1.2);}g.globalAlpha=1;glow(x,y,R*.65*charge,'#eaffff',charge*opacity);}
+ // Standalone charge: 72 one-shot inward trajectories, with a bounded 360-degree spawn area.
+ // Nova's pre-fire particles, core radius and timing are kept unchanged.
+ function drawCharge(x,y,R,t,opacity=1,W=0,Hh=0){
+  const charge=unit(t),wide=chargeOnly;
+  glow(x,y,R*(1+charge*1.8),'#258dff',(wide?.12+.73*charge:charge*.85)*opacity);
+  if(wide){
+   g.save();g.lineCap='round';
+   for(let i=0;i<72;i++){
+    const a=(i+rnd(i+1200)*.9)*Math.PI/36,dx=Math.cos(a),dy=Math.sin(a);
+    const margin=Math.min(3,W*.02,Hh*.02),edge=Math.max(0,Math.min(dx>0?(W-margin-x)/dx:dx<0?(margin-x)/dx:Infinity,dy>0?(Hh-margin-y)/dy:dy<0?(margin-y)/dy:Infinity));
+    // Limit the usual spawn to twice the original 3.25R radius; a few rays reach the viewport edge.
+    const distance=Math.min(edge*.97,i%6===0?edge:R*(3.5+3*rnd(i+1300)));
+    if(distance<R*.4)continue;
+    const begin=i%8===0?0:.67*rnd(i+1400),end=Math.min(1.29,begin+.49+.19*rnd(i+1500)),u=(t-begin)/(end-begin);
+    if(u<0||u>=1)continue;
+    const bend=i%3===0?(rnd(i+1600)-.5)*.38:0;
+    // Radial distance decreases monotonically; the curved path also ends exactly at the core.
+    const point=p=>{p=unit(p);const r=distance*(1-.18*p-.82*Math.pow(p,2.1)),curve=bend*Math.sin(Math.PI*p);return [x+Math.cos(a+curve)*r,y+Math.sin(a+curve)*r];};
+    const head=point(u),prev=point(Math.max(0,u-.025)),next=point(Math.min(1,u+.025));
+    const vx=next[0]-prev[0],vy=next[1]-prev[1],speed=Math.max(.0001,Math.hypot(vx,vy)),ux=vx/speed,uy=vy/speed;
+    const size=rnd(i+1700),width=1.8+.6*size,len=Math.min(R*(.28+.38*size)*(.8+.45*u),Math.hypot(head[0]-x,head[1]-y)+R*.2);
+    const tail=f=>[head[0]-ux*len*f,head[1]-uy*len*f];
+    const alpha=opacity*(.48+.52*u)*unit((1-u)/.14)*(.7+.3*rnd(i+1800));
+    g.globalAlpha=alpha*.38;line([tail(1),head],i%4===0?'#1654dc':'#268dff',width*2.1);
+    g.globalAlpha=alpha*.86;line([tail(.82),head],i%3===0?'#39bfff':'#7ceaff',width);
+    g.globalAlpha=alpha;line([tail(.27),head],size>.65?'#ffffff':'#d9faff',Math.max(1,width*.55));
+    if(size>.76){g.fillStyle='#ffffff';g.fillRect(head[0]-.75,head[1]-.75,1.5,1.5);}
+   }
+   g.restore();
+  }else{
+   for(let i=0;i<48;i++){const a=rnd(i+20)*Math.PI*2+t*1.4,f=1-((t*1.8+rnd(i+80))%1),r=R*(.25+f*3)*(1-charge*.35);g.globalAlpha=charge*(1-f)*.8*opacity;line([[x+Math.cos(a)*(r+R*.22),y+Math.sin(a)*(r+R*.22)],[x+Math.cos(a)*r,y+Math.sin(a)*r]],i%3?'#64dfff':'#ffffff',1.2);}
+  }
+  g.globalAlpha=1;glow(x,y,R*.65*charge,'#eaffff',charge*opacity);
+ }
  // Retain the previously approved 517ms × 1.5 plus 270ms fade at speed ×1.
  const chargeBuild=775.5,chargeFade=270,totalMs=chargeOnly?chargeBuild+chargeFade:2800;
- return new Promise(resolve=>{let raf=0,watch=0,done=false;const start=performance.now(),rate=speed,previous=robot.style.transform,sceneTransform=scene.style.transform;const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);c.remove();robot.style.transform=previous;scene.style.transform=sceneTransform;if(!chargeOnly)enemy.classList.remove('k-hit');if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
+ return new Promise(resolve=>{let raf=0,watch=0,done=false;const start=performance.now(),rate=speed,previous=robot.style.transform,previousPriority=robot.style.getPropertyPriority('transform'),sceneTransform=scene.style.transform;
+  // Capture the actual CSS matrix once, not just the inline style. Translation precedes the matrix in scene coordinates.
+  const computed=chargeOnly?'none':getComputedStyle(robot).transform,baseTransform=computed&&computed!=='none'?computed:'';
+  const restoreRobot=()=>{if(previous)robot.style.setProperty('transform',previous,previousPriority);else robot.style.removeProperty('transform');};const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);c.remove();restoreRobot();scene.style.transform=sceneTransform;if(fx){fx.style.zIndex=oldFxZ;fx.style.pointerEvents=oldFxPointer;}if(mod)mod.style.zIndex=oldModZ;if(!chargeOnly)enemy.classList.remove('k-hit');if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
  const tick=now=>{if(!valid()||!c.isConnected)return finish();try{const ms=Math.max(0,(now-start)*rate);if(chargeOnly){if(ms>=chargeBuild)strike();if(ms>=totalMs)return finish();}const t=Math.min(2.8,ms/1000),W=scene.clientWidth,Hh=scene.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);if(W<1||Hh<1){raf=requestAnimationFrame(tick);return;}if(c.width!==Math.round(W*ratio)||c.height!==Math.round(Hh*ratio)){c.width=Math.round(W*ratio);c.height=Math.round(Hh*ratio);}g.setTransform(c.width/W,0,0,c.height/Hh,0,0);g.clearRect(0,0,W,Hh);
   if(chargeOnly){
    const {x,y}=novaGeometry(robot,enemy,W,Hh),R=Math.max(4,Math.min(Hh*.115,W*.07)),phase=ms/chargeBuild,opacity=unit(1-Math.max(0,ms-chargeBuild)/chargeFade);
-   g.save();g.globalCompositeOperation='screen';drawCharge(x,y,R,phase,opacity);g.restore();
+   g.save();g.globalCompositeOperation='screen';drawCharge(x,y,R,phase,opacity,W,Hh);g.restore();
    raf=requestAnimationFrame(tick);return;
   }
  // Keep the current game's core and impact anchor positions, rather than restoring older offsets.
@@ -232,7 +268,7 @@ function playNovaProcedural(v,token,impact,chargeOnly=false){
  for(let side of [-1,1]){let pts=[];for(let j=0;j<=24;j++){let f=j/24;pts.push([f*length,side*amp*(1.05+.28*(rnd(j+Math.floor(t*15)*29+side*17)-.5))]);}g.globalAlpha=power*.8;line(pts,'#766aff',2.5);line(pts,'#e7eaff',.65);}
  g.globalAlpha=1;glow(length,0,Math.max(1,amp*1.7),'#57dfff',power*.9);glow(0,0,Math.max(1,amp*1.7),'#ffffff',power*.9);g.restore();g.save();g.globalCompositeOperation='screen';}
  if(t>=1.14&&t<2.8){const a=unit((2.8-t)/.6);glow(ex,ey,R*2.8,'#61cfff',a*.8);for(let i=0;i<38;i++){const f=((t-1.14)*1.6+rnd(i+311))%1,ang=rnd(i+66)*Math.PI*2,r=R*f*3.7;g.globalAlpha=a*(1-f);line([[ex+Math.cos(ang)*r,ey+Math.sin(ang)*r],[ex+Math.cos(ang)*(r+R*.32),ey+Math.sin(ang)*(r+R*.32)]],i%3?'#80dfff':'#ffffff',1.2);}}
- g.restore();if(!reduced){robot.style.transform=recoil?`translateX(${recoil}px) ${previous}`.trim():previous;scene.style.transform=t>=1.14&&t<2.3?`translate(${Math.sin(t*95)*1.5}px,${Math.cos(t*81)}px) ${sceneTransform}`.trim():sceneTransform;}if(t>=1.14)strike();if(t>=2.8)return finish();raf=requestAnimationFrame(tick);
+ g.restore();if(!reduced){if(recoil)robot.style.setProperty('transform',`translateX(${recoil}px) ${baseTransform}`.trim(),previousPriority);else restoreRobot();scene.style.transform=t>=1.14&&t<2.3?`translate(${Math.sin(t*95)*1.5}px,${Math.cos(t*81)}px) ${sceneTransform}`.trim():sceneTransform;}if(t>=1.14)strike();if(t>=2.8)return finish();raf=requestAnimationFrame(tick);
  }catch(e){console.error('Nova Burst / Charge (procedural)',e);strike();finish();}};
  watch=setTimeout(()=>{strike();finish();},totalMs/rate+500);raf=requestAnimationFrame(tick);});
 }
