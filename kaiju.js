@@ -216,14 +216,20 @@ function novaDraw(g,img,i,geo,alpha=1,chargeOnly=false){
  g.save();g.translate(x,y);g.transform(dx,dy,-dy*sign,dx*sign,0,0);g.globalAlpha=clamp(alpha,0,1);g.imageSmoothingEnabled=false;
  try{
   if(chargeOnly||i<=novaSpec.chargeLast){g.drawImage(img,sx,sy,w,h,-ax*s,-ay*s,w*s,h*s);return;}
-  // Both end caps retain their aspect ratio. Only the central beam has a 2x thickness.
+  // Uniform 2x beam, with the original unscaled charge/impact caps layered on top.
   const a=(l-ax)*s,b=D-(bx-r)*s;
   const map=u=>u<=l?(u-ax)*s:u>=r?D+(u-bx)*s:a+(u-l)*(b-a)/(r-l);
   const piece=(u,v,m)=>{const x1=map(u),ww=map(v)-x1;if(ww>0)g.drawImage(img,sx+u,sy,v-u,h,x1,-ay*s*m,ww,h*s*m);};
+  if(i<=76){
+   // Mirror the adjoining beam texture into the cap intervals, using only the axial band.
+   // The source frame itself controls brightness/fade; never extend the impact-only frames.
+   const band=12,strip=6;
+   const extend=(u,x1,x2)=>{if(x2<=x1)return;g.save();g.translate(x2,0);g.scale(-1,1);g.drawImage(img,sx+u,sy+ay-band,strip,band*2,0,-band*s*2,x2-x1,band*s*4);g.restore();};
+   extend(l,0,a);
+   extend(r-strip,b,D);
+  }
+  piece(l,r,2);
   piece(0,l,1);
-  for(let u=l;u<l+6;u++)piece(u,u+1,1+(u-l+.5)/6);
-  piece(l+6,r-6,2);
-  for(let u=r-6;u<r;u++)piece(u,u+1,1+(r-u-.5)/6);
   piece(r,w,1);
  }finally{g.restore();}
 }
@@ -236,7 +242,7 @@ function playNova(v,token,impact,chargeOnly=false){
  const strike=()=>{if(committed||!valid())return;committed=true;const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)hud.innerHTML=meter({...b.enemy,...impact.frame.enemy},monsters[v.monster].name)+meter({...b.robot,...impact.frame.robot},'オイショーグン');if(fx)fx.textContent=impact.text;if(!chargeOnly){enemy.classList.add('k-hit');if(impact.frame.enemy.hp===0)enemy.classList.add('k-dead');}};
  const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:3;image-rendering:pixelated';scene.append(c);const g=c.getContext('2d');if(!g){strike();c.remove();return Promise.resolve();}
  if(fx){fx.style.zIndex='4';fx.style.pointerEvents='none';if(!chargeOnly)fx.textContent='ノヴァバースト！';}if(mod)mod.style.zIndex='4';
- const rate=speed,total=chargeOnly?novaChargeTime+novaFadeTime:novaTime,hitAt=chargeOnly?novaChargeTime:novaHitTime,reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const rate=speed/(chargeOnly?1.5:1),total=chargeOnly?novaChargeTime+novaFadeTime:novaTime,hitAt=chargeOnly?novaChargeTime:novaHitTime,reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  return new Promise(resolve=>{let raf=0,watch=0,loadWatch=0,done=false,started=false,start=0,readyAtStart=false;
   const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);clearTimeout(loadWatch);c.remove();scene.style.transform=oldScene;enemy.classList.remove('k-hit');if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
   const tick=now=>{if(!valid()||!c.isConnected)return finish();try{
