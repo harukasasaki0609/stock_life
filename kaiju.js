@@ -85,7 +85,7 @@ function warningView(v){
  d.addEventListener('animationend',onEnd);d.classList.add('k-alert-flashing');started=performance.now();
  timer=setTimeout(()=>{if(active()&&performance.now()-started>=2399)unlock();else if(active())timer=setTimeout(unlock,Math.max(1,2400-(performance.now()-started)));else clearWarning();},2400);
 }
-function close(){stopDestroy();stopBio();stopThunder();stopGigant();stopNormalAttack();stopAir();stopGuard();stopWorld();stopMagma();clearWarning();clearReveal();session++;busy=false;if(dialog){dialog.close();dialog.remove();dialog=null;}}
+function close(){stopDefeat();stopDestroy();stopBio();stopThunder();stopGigant();stopNormalAttack();stopAir();stopGuard();stopWorld();stopMagma();clearWarning();clearReveal();session++;busy=false;if(dialog){dialog.close();dialog.remove();dialog=null;}}
 function countNumber(el,from,to,format,ms=800){if(!el)return;const start=performance.now(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const tick=now=>{if(!el.isConnected)return;const t=reduced?1:Math.min(1,(now-start)/ms);el.textContent=format(Math.round(from+(to-from)*(1-Math.pow(1-t,3))));if(t<1)requestAnimationFrame(tick);};requestAnimationFrame(tick);}
 function animateStats(d){for(const [j,b] of [...d.querySelectorAll('.k-stats b')].entries()){const to=Number(b.textContent);b.textContent='0';setTimeout(()=>countNumber(b,0,to,String,250),j*110);}for(const b of d.querySelectorAll('.k-total strong')){const to=Number(b.textContent);b.textContent='0';setTimeout(()=>countNumber(b,0,to,String,800),550);}}
 
@@ -1161,11 +1161,143 @@ raf=requestAnimationFrame(tick);
 }
 
 
-async function play(v){if(busy)return;busy=true;const token=++session;try{const animations=v.animation||[];let guarding=false;
+// V24 defeat: only the existing enemy sprite, no imported lab art or additional particles.
+const defeatClamp=x=>Math.max(0,Math.min(1,x));
+function defeatSurface(w,h){const a=document.createElement('canvas');a.width=w;a.height=h;return a;}
+// All dissolve thresholds are fixed in sprite space; replay is time-based.
+function defeatHash(x,y,z=0){let v=Math.imul(x+127,374761393)^Math.imul(y+271,668265263)^Math.imul(z+17,1597334677);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296;}
+function defeatNoise(x,y,s,z){const a=Math.floor(x/s),b=Math.floor(y/s);let u=x/s-a,v=y/s-b;u=u*u*(3-2*u);v=v*v*(3-2*v);const p=defeatHash(a,b,z)*(1-u)+defeatHash(a+1,b,z)*u,q=defeatHash(a,b+1,z)*(1-u)+defeatHash(a+1,b+1,z)*u;return p*(1-v)+q*v;}
+function defeatPalette(hex){return hex.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);}
+const defeatHeatRGB=defeatPalette(['#18090f','#520e17','#981b23','#d4312b','#f55738','#ff9460','#ffddaa']);
+function defeatRamp(p,v){const n=defeatClamp(v)*(p.length-1),i=Math.min(p.length-2,Math.floor(n)),f=n-i;return p[i].map((a,j)=>a+(p[i+1][j]-a)*f);}
+function defeatRGBLut(p){return Array.from({length:256},(_,i)=>defeatRamp(p,i/255));}
+let defeatHeatLut=null;
+function defeatPrepare(source,anchorX,anchorY,unit){
+ const a=defeatSurface(source.width,source.height),ctx=a.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0);
+ const raw=ctx.getImageData(0,0,a.width,a.height),p=raw.data,W=a.width,H=a.height;let l=W,r=-1,top=H,bot=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);top=Math.min(top,y);bot=Math.max(bot,y);}
+ if(r<l)throw new Error('透明画像に描画部分がありません');
+ const w=r-l+1,h=bot-top+1,canvas=defeatSurface(w,h),q=canvas.getContext('2d'),original=ctx.getImageData(l,top,w,h),out=q.createImageData(w,h),src=original.data;
+ const cutoff=new Float32Array(w*h),lightness=new Uint8Array(w*h);
+ let earliest=Infinity,latest=-Infinity;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,j=i*4;if(!src[j+3]){cutoff[i]=-1;continue;}
+  const v=y/Math.max(1,h-1);
+  // Fine single-pixel thresholds with occasional adjacent two/three-pixel chips.
+  // The height term dominates; local noise makes a porous, jagged advancing front.
+  const grain=defeatHash(x,y,4),cluster=defeatNoise(x,y,2.5,3),
+        broad=defeatNoise(x,y,Math.max(8,w*.10),1),
+        mid=defeatNoise(x,y,Math.max(4,w*.035),2);
+  const shared=defeatHash(Math.floor(x/3),Math.floor(y/3),21)>.82;
+  const fine=shared?defeatHash(Math.floor(x/2),Math.floor(y/2),22):grain;
+  const order=v+.105*(fine-.5)+.055*(cluster-.5)+.13*(broad-.5)+.08*(mid-.5);
+  cutoff[i]=order;earliest=Math.min(earliest,cutoff[i]);latest=Math.max(latest,cutoff[i]);
+  lightness[i]=Math.round(src[j]*.299+src[j+1]*.587+src[j+2]*.114);
+ }
+ // Normalize over visible pixels, not transparent margins. Never re-roll per frame.
+ a.width=a.height=0;
+ const span=latest-earliest;
+ for(let i=0;i<cutoff.length;i++)if(src[i*4+3])cutoff[i]=span>0?700+1600*(cutoff[i]-earliest)/span:2300;
+ return {canvas,q,original,out,cutoff,lightness,w,h,ox:(l-anchorX)*unit,oy:(top-anchorY)*unit,unit};
+}
+function defeatShake(ms){
+ if(ms>=2300)return [0,0];
+ const f=ms<500?1:Math.pow(1-defeatClamp((ms-500)/1800),1.05),tick=Math.floor(ms/37);
+ const a=defeatHash(tick,7,15),b=defeatHash(tick,8,15);
+ return [Math.round((a-.5)*12*f*2)/2,Math.round((b-.5)*7*f*2)/2];
+}
+function defeatMask(s,ms,reduced=false){
+ const src=s.original.data,d=s.out.data;d.set(src);
+ // One short white flash; red pulses at a moderate rate, with source shading retained.
+ const flash=!reduced&&ms<80?1-ms/80:0;
+ const hot=defeatClamp((ms-300)/150),pulse=reduced?.5:.5+.5*Math.cos((ms-420)*Math.PI*2/440);
+ const heat=hot*(.10+.61*pulse);
+ for(let i=0;i<s.cutoff.length;i++){
+  const j=i*4;if(!src[j+3])continue;
+  const left=s.cutoff[i]-ms;
+  if(left<=0||ms>=2300){d[j+3]=0;continue;}
+  const l=s.lightness[i],rgb=defeatHeatLut[l];
+  // Brief color change only on the surviving pixels about to disappear.
+  const edge=ms>=700?defeatClamp((100-left)/100):0;
+  const mix=heat+(1-heat)*edge*.53;
+  for(let k=0;k<3;k++){
+   const n=src[j+k]*(1-mix)+rgb[k]*mix;
+   d[j+k]=n*(1-flash)+255*flash;
+  }
+ }
+ s.q.putImageData(s.out,0,0);
+}
+
+let defeatCleanup=null;
+function stopDefeat(){if(defeatCleanup)defeatCleanup(false);}
+function playDefeat(v,token){
+ const d=dialog,scene=d?.querySelector('.k-scene'),enemy=scene?.querySelector('img.k-enemy'),fx=scene?.querySelector('.k-fx');
+ if(!scene||!enemy)return Promise.resolve();
+ stopDefeat();
+ const rate=speed,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const active=()=>current(v)&&token===session&&dialog===d&&d.open&&enemy.isConnected&&scene.isConnected;
+ // The finish frame has HP=0, but V24 starts with the original full-colour image.
+ enemy.classList.remove('k-dead','k-critical','k-hit');
+ const oldVisibility=enemy.style.visibility,oldFx=fx?.style.visibility;
+ if(fx)fx.style.visibility='hidden';
+ return new Promise(resolve=>{
+  let raf=0,timer=0,done=false,canvas=null,sprite=null,source=null,ctx=null;
+  const detach=()=>{enemy.removeEventListener('load',prepare);enemy.removeEventListener('error',failed);};
+  const finish=(complete=true)=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(timer);detach();
+   if(canvas){canvas.remove();canvas.width=canvas.height=0;}if(sprite){sprite.canvas.width=sprite.canvas.height=0;}if(source){source.width=source.height=0;}
+   // Victory stays transparent until the next panel. On cancellation restore the old node only.
+   enemy.style.visibility=complete&&active()?'hidden':oldVisibility;
+   if(fx)fx.style.visibility=oldFx;
+   if(defeatCleanup===finish)defeatCleanup=null;resolve();
+  };defeatCleanup=finish;
+  function failed(){finish(active());}
+  function prepare(){
+   if(done||!active())return finish(false);detach();clearTimeout(timer);
+   try{
+    const nw=enemy.naturalWidth,nh=enemy.naturalHeight,bw=enemy.clientWidth,bh=enemy.clientHeight;
+    if(!nw||!nh||!bw||!bh)return failed();
+    // Match the existing object-fit box at two samples per CSS pixel (V24 backing ratio),
+    // capped at native resolution / 768 pixels. Preserve full-image transparent margins.
+    const k=Math.min(1,768/Math.max(nw,nh),2*Math.min(bw/nw,bh/nh));
+    const w=Math.max(1,Math.round(nw*k)),h=Math.max(1,Math.round(nh*k));
+    source=defeatSurface(w,h);const q=source.getContext('2d');if(!q)return failed();q.drawImage(enemy,0,0,w,h);
+    if(!defeatHeatLut)defeatHeatLut=defeatRGBLut(defeatHeatRGB);
+    sprite=defeatPrepare(source,0,0,1);source.width=source.height=0;source=null;
+    canvas=defeatSurface(w,h);ctx=canvas.getContext('2d');if(!ctx)return failed();
+    // A canvas is a replaced element too: the same CSS class preserves object-fit,
+    // object-position, size, mirroring and the alpha-derived drop shadow on resize.
+    canvas.className='k-enemy k-defeat-canvas';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='pointer-events:none;border:0;padding:0;margin:0;box-sizing:border-box';
+    const base=getComputedStyle(enemy).transform;
+    canvas.style.transform=base;enemy.after(canvas);enemy.style.visibility='hidden';
+    const start=performance.now();let vanished=false;
+    const paint=ms=>{
+     if(ms>=2300){if(!vanished){vanished=true;ctx.clearRect(0,0,w,h);canvas.style.visibility='hidden';if(fx)fx.style.visibility=oldFx;}return;}
+     defeatMask(sprite,ms,reduced);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite.canvas,sprite.ox,sprite.oy);
+     const [dx,dy]=reduced?[0,0]:defeatShake(ms);
+     const scale=Math.min(canvas.clientWidth/w,canvas.clientHeight/h)*Math.max(sprite.w,sprite.h)/132;
+     canvas.style.transform=`translate(${dx*scale}px,${dy*scale}px) ${base==='none'?'':base}`.trim();
+    };
+    const tick=now=>{if(!active())return finish(false);try{const ms=Math.max(0,(now-start)*rate);if(ms>=2700)return finish();paint(ms);raf=requestAnimationFrame(tick);}catch(e){console.error('Defeat V24',e);failed();}};
+    paint(0);timer=setTimeout(()=>finish(active()),2700/rate+250);raf=requestAnimationFrame(tick);
+   }catch(e){console.error('Defeat V24 setup',e);failed();}
+  }
+  if(enemy.complete){if(enemy.naturalWidth)prepare();else failed();}
+  else{enemy.addEventListener('load',prepare,{once:true});enemy.addEventListener('error',failed,{once:true});timer=setTimeout(failed,1500);}
+ });
+}
+
+async function play(v){if(busy)return;busy=true;const token=++session;try{const animations=v.animation||[];let guarding=false,enemyGone=false;
 const airIndex=animations.findIndex(e=>e.kind==='support'),turnLog=v.battle.log||[],lastLog=turnLog[turnLog.length-1]?.events||[],supportLogIndex=lastLog.findIndex(e=>e.kind==='support'),preAirLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...lastLog.slice(0,supportLogIndex<0?lastLog.length:supportLogIndex)].slice(-2);let airPending=airIndex>=0;
-const view=(fx)=>{const hideFuture=airPending&&(fx.kind==='support'||turnLog.flatMap(t=>t.events).slice(-2).some(e=>e.kind==='support'));battleView(v,true,hideFuture&&fx.airLog===undefined?{...fx,airLog:preAirLog}:fx);if(guarding)guardAura(v,token);};
+const view=(fx)=>{const hideFuture=airPending&&(fx.kind==='support'||turnLog.flatMap(t=>t.events).slice(-2).some(e=>e.kind==='support'));battleView(v,true,hideFuture&&fx.airLog===undefined?{...fx,airLog:preAirLog}:fx);if(enemyGone){const enemy=dialog?.querySelector("img.k-enemy");if(enemy)enemy.style.visibility="hidden";}if(guarding)guardAura(v,token);};
 const release=async()=>{if(!guarding)return;guarding=false;if(guardCleanup){guardCleanup.release();await wait(230/speed);}stopGuard();};
-for(let i=0;i<animations.length;i++){const fx=animations[i];if(!current(v)||token!==session)return;if(fx.kind==='normal'&&fx.text==='オイショーグン：オイショーガード')guarding=true;if(guarding&&(fx.kind==='heal'||fx.kind==='finish'||fx.kind==='warning'||fx.kind==='normal'&&fx.text!=='オイショーグン：オイショーガード'||fx.kind==='mod'&&fx.text.startsWith('追撃ミサイル')))await release();if(fx.kind==='special'&&fx.target==='enemy'&&fx.text.startsWith('ノヴァバースト：')){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:'ノヴァバースト！'});await playNovaProcedural(v,token,fx);continue;}if(fx.kind==='normal'&&fx.text==='オイショーグン：チャージ'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,frame:{...fx.frame,robot:{...fx.frame.robot,sp:prev.robot.sp}}});await playNovaProcedural(v,token,fx,true);continue;}if(fx.kind==='support'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:''});await playAirSupport(v,token,fx,preAirLog);airPending=false;continue;}if(normalImpact(fx)){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,target:null,frame:{...fx.frame,[fx.target]:{...fx.frame[fx.target],hp:prev[fx.target].hp}},airLog:preLog,text:fx.text.split('：')[0]+'！'});await playNormalAttack(v,token,fx,{guarded:guarding&&fx.target==='robot',preLog});if(guarding&&fx.target==='robot')await release();continue;}if(monsters[v.monster].id==='losscanoid'&&fx.kind==='special'&&fx.text==='デストロイキャノン！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('デストロイキャノン：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playDestroyCannon(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}if(monsters[v.monster].id==='shiozukera'&&fx.kind==='special'&&fx.text==='バイオテンペスト！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('バイオテンペスト：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playBioTempest(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}if(monsters[v.monster].id==='volatiras'&&fx.kind==='special'&&fx.text==='サンダーカタストロフ！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('サンダーカタストロフ：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playThunderCatastrophe(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}if(monsters[v.monster].id==='urikabedon'&&fx.kind==='special'&&fx.text==='ギガントクラッシュ！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('ギガントクラッシュ：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playGigantCrush(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}view(fx);if(guarding&&fx.target==='robot'&&fx.kind==='damage')guardPulseUntil=performance.now()+180/speed;if(monsters[v.monster].id==='inflager'&&fx.kind==='special'&&fx.text==='マグマブラスト！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('マグマブラスト：')?n:null;await playMagma(v,token,impact,guarding);if(impact){i++;if(guarding)await release();}}else if(monsters[v.monster].id==='depletion'&&fx.kind==='special'&&fx.text==='ワールドエンド！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('ワールドエンド：')?n:null;await playWorld(v,token,impact);if(impact){i++;if(guarding)await release();}}else if(fx.kind==='cutin'){const k=fx.cut,expression=['pinch','lose','timeout'].includes(k)?'pinch':['revive','win','rare'].includes(k)?'joy':'serious';const div=document.createElement('div');div.className='k-cutin';div.innerHTML=image('cutins',(v.lmt?'lmt':'iren')+'_'+expression)+`<div>${lines[k][v.lmt?1:0]}</div>`;dialog.append(div);await new Promise(r=>{const timer=setTimeout(r,1000);div.onclick=()=>{clearTimeout(timer);r();};});div.remove();}else if(fx.kind==='finish')await wait(fx.result==='rare'?3000:fx.result==='win'?1500:fx.result==='timeout'?2500:2000);else await wait((fx.kind==='special'?1000:fx.kind==='heal'?300:500)/speed);if(guarding&&fx.target==='robot'&&fx.kind==='damage')await release();}await release();if(!current(v)||token!==session)return;v.animation=[];delete v.animationInitialFrame;if(v.battle.result)v.stage='result';save(v);}finally{if(token===session){stopDestroy();stopBio();stopThunder();stopGigant();stopNormalAttack();stopAir();stopGuard();}busy=false;}if(current(v)&&token===session)show(v);}
+for(let i=0;i<animations.length;i++){const fx=animations[i];if(!current(v)||token!==session)return;
+ if(!enemyGone&&v.battle.enemy.hp===0&&['win','rare'].includes(v.battle.result)&&(fx.kind==='finish'||fx.kind==='cutin'&&['win','rare'].includes(fx.cut))){
+  await release();if(!current(v)||token!==session)return;
+  view(fx.kind==='finish'?{...fx,target:null}:{kind:'finish',text:'怪獣撃破！',result:v.battle.result});
+  await playDefeat(v,token);if(!current(v)||token!==session)return;enemyGone=true;
+  if(fx.kind==='finish')continue;
+ }
+if(fx.kind==='normal'&&fx.text==='オイショーグン：オイショーガード')guarding=true;if(guarding&&(fx.kind==='heal'||fx.kind==='finish'||fx.kind==='warning'||fx.kind==='normal'&&fx.text!=='オイショーグン：オイショーガード'||fx.kind==='mod'&&fx.text.startsWith('追撃ミサイル')))await release();if(fx.kind==='special'&&fx.target==='enemy'&&fx.text.startsWith('ノヴァバースト：')){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:'ノヴァバースト！'});await playNovaProcedural(v,token,fx);continue;}if(fx.kind==='normal'&&fx.text==='オイショーグン：チャージ'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,frame:{...fx.frame,robot:{...fx.frame.robot,sp:prev.robot.sp}}});await playNovaProcedural(v,token,fx,true);continue;}if(fx.kind==='support'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:''});await playAirSupport(v,token,fx,preAirLog);airPending=false;continue;}if(normalImpact(fx)){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,target:null,frame:{...fx.frame,[fx.target]:{...fx.frame[fx.target],hp:prev[fx.target].hp}},airLog:preLog,text:fx.text.split('：')[0]+'！'});await playNormalAttack(v,token,fx,{guarded:guarding&&fx.target==='robot',preLog});if(guarding&&fx.target==='robot')await release();continue;}if(monsters[v.monster].id==='losscanoid'&&fx.kind==='special'&&fx.text==='デストロイキャノン！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('デストロイキャノン：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playDestroyCannon(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}if(monsters[v.monster].id==='shiozukera'&&fx.kind==='special'&&fx.text==='バイオテンペスト！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('バイオテンペスト：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playBioTempest(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}if(monsters[v.monster].id==='volatiras'&&fx.kind==='special'&&fx.text==='サンダーカタストロフ！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('サンダーカタストロフ：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playThunderCatastrophe(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}if(monsters[v.monster].id==='urikabedon'&&fx.kind==='special'&&fx.text==='ギガントクラッシュ！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('ギガントクラッシュ：')?n:null,preLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...animations.slice(0,i+1).filter(e=>e.kind!=='cutin')].slice(-2);view({...fx,airLog:preLog});await playGigantCrush(v,token,impact,guarding,preLog);if(!current(v)||token!==session)return;if(impact){i++;if(guarding)await release();}continue;}view(fx);if(guarding&&fx.target==='robot'&&fx.kind==='damage')guardPulseUntil=performance.now()+180/speed;if(monsters[v.monster].id==='inflager'&&fx.kind==='special'&&fx.text==='マグマブラスト！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('マグマブラスト：')?n:null;await playMagma(v,token,impact,guarding);if(impact){i++;if(guarding)await release();}}else if(monsters[v.monster].id==='depletion'&&fx.kind==='special'&&fx.text==='ワールドエンド！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('ワールドエンド：')?n:null;await playWorld(v,token,impact);if(impact){i++;if(guarding)await release();}}else if(fx.kind==='cutin'){const k=fx.cut,expression=['pinch','lose','timeout'].includes(k)?'pinch':['revive','win','rare'].includes(k)?'joy':'serious';const div=document.createElement('div');div.className='k-cutin';div.innerHTML=image('cutins',(v.lmt?'lmt':'iren')+'_'+expression)+`<div>${lines[k][v.lmt?1:0]}</div>`;dialog.append(div);await new Promise(r=>{const timer=setTimeout(r,1000);div.onclick=()=>{clearTimeout(timer);r();};});div.remove();}else if(fx.kind==='finish')await wait(fx.result==='rare'?3000:fx.result==='win'?1500:fx.result==='timeout'?2500:2000);else await wait((fx.kind==='special'?1000:fx.kind==='heal'?300:500)/speed);if(guarding&&fx.target==='robot'&&fx.kind==='damage')await release();}await release();if(!current(v)||token!==session)return;v.animation=[];delete v.animationInitialFrame;if(v.battle.result)v.stage='result';save(v);}finally{if(token===session){stopDefeat();stopDestroy();stopBio();stopThunder();stopGigant();stopNormalAttack();stopAir();stopGuard();}busy=false;}if(current(v)&&token===session)show(v);}
 function resultView(v){const won=['win','rare'].includes(v.battle.result);card(v,won?'怪獣撃破！':'世界崩壊の危機',image('events',won?(v.lmt?'victory_lmt':'victory'):'defeat')+`<p>${won?'作戦成功！':v.battle.result==='timeout'?'TIME OVER ／ 活動限界到達':'MISSION FAILED'}</p>`,['result','reward']);}
 function rewardView(v){const r=v.reward,won=['win','rare'].includes(v.battle.result);panel(v,`<h2>${won?'作戦報酬':'経済的被害'}</h2><p class="${won?'k-gold':'k-red'}">${won?'獲得現金 <strong id="k-reward-cash">'+H.fmt(r.cash)+'</strong>':'基本ペナルティ：全通常銘柄株価 −30.0% ／ 全銘柄全5ステータス −3ランク'}</p><p>総資産 ${H.fmt(r.before)} → <strong id="k-reward-total">${H.fmt(r.after)}</strong></p><p>${won?'総資産変動額':'保有資産変動額'} ${H.fmt(r.after-r.before)}</p>${(r.protection||[]).map(x=>`<p class="k-gold">${x}</p>`).join('')}${won?`<div class="k-list k-rankrows"><div class="k-rankgrid"><span>銘柄</span>${['成長','安定','爆発','財務','還元'].map(x=>`<span>${x}</span>`).join('')}${r.ranks.map((x,j)=>`<b>${x.n}</b>${x.after.map((rank,i)=>`<span class="k-reward-rank k-r${ranks.indexOf(rank)}" data-row="${j}" data-i="${i}">${rank}</span>`).join('')}`).join('')}</div></div>`:button('保有銘柄の被害詳細','details')}${tapNext('next')}`,'k-card k-passive k-reward');countNumber(dialog.querySelector('#k-reward-total'),r.before,r.after,H.fmt);if(won){countNumber(dialog.querySelector('#k-reward-cash'),0,r.cash,H.fmt);let offset=400;for(const [j,x] of r.ranks.entries()){let maxDelta=0;for(const [i,after] of x.after.entries()){const el=dialog.querySelector(`[data-row="${j}"][data-i="${i}"]`),from=ranks.indexOf(x.before[i]),to=ranks.indexOf(after);el.textContent=ranks[from];el.className='k-reward-rank k-r'+from;maxDelta=Math.max(maxDelta,to-from);for(let n=from+1;n<=to;n++)setTimeout(()=>{if(el.isConnected){el.textContent=ranks[n];el.className='k-reward-rank k-r'+n+' k-rankpulse';}},offset+(n-from-1)*300);}offset+=maxDelta*300+100;}}bind(a=>{if(a==='details'){panel(v,`<h2>保有銘柄の被害詳細</h2><div class="k-list">${r.loss.map(x=>`<p>${x.n}　${H.fmt(x.before)} → ${H.fmt(x.after)} (${x.before?((x.after/x.before-1)*100).toFixed(1):0}%)</p>`).join('')}</div>${button('戻る','back')}`);return bind(()=>rewardView(v));}if(current(v)&&v.stage==='reward')next(v,'notices');});bindTap(v,'reward',()=>next(v,'notices'));}
 function notices(v){close();if(!H.notices(()=>{if(current(v))next(v,'title');}))next(v,'title');}
