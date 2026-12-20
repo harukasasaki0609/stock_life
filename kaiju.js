@@ -1035,6 +1035,33 @@ const destroyRnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.fl
 function destroyGlow(g,x,y,r,col,alpha=1){g.save();g.globalAlpha=alpha;const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,col);a.addColorStop(1,'transparent');g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2);g.restore();}
 const destroyEnds=[30, 70, 100, 130, 170, 200, 230, 270, 300, 330, 370, 400, 430, 470, 500, 530, 570, 600, 630, 670, 700, 730, 770, 800, 830, 870, 900, 930, 970, 1000, 1030, 1070, 1100, 1130, 1170, 1200, 1230, 1270, 1300, 1330, 1370, 1400, 1430, 1470, 1500, 1530, 1570, 1600, 1630, 1670, 1700, 1730, 1770, 1800, 1830, 1870, 1900, 1930, 1970, 2000];
 function destroyFrame(ms){let i=0;while(i<59&&ms>=destroyEnds[i])i++;return i}
+// V22: split the connected axial light from the upright impact debris once.
+// The original WebP is unchanged; both masks retain the original RGBA pixels.
+let destroyImpactCache=null;
+function destroyImpactLayers(){
+ if(destroyImpactCache)return destroyImpactCache;
+ if(!destroyAtlas.naturalWidth)return null;
+ const w=138,h=180,cols=13,count=26,W=w*cols,H=h*2;
+ const beam=document.createElement('canvas'),rest=document.createElement('canvas');
+ beam.width=rest.width=W;beam.height=rest.height=H;
+ const bg=beam.getContext('2d'),rg=rest.getContext('2d',{willReadFrequently:true});
+ if(!bg||!rg)throw Error('Destroy impact mask canvas unavailable');
+ for(let j=0;j<count;j++){const i=j+17;rg.drawImage(destroyAtlas,i%10*327+189,Math.floor(i/10)*180,w,h,j%cols*w,Math.floor(j/cols)*h,w,h);}
+ const upright=rg.getImageData(0,0,W,H),axial=bg.createImageData(W,H),a=upright.data,b=axial.data;
+ const seen=new Uint8Array(w*h),queue=new Uint16Array(w*h);
+ for(let j=0;j<count;j++){
+  seen.fill(0);let head=0,tail=0;const ox=j%cols*w,oy=Math.floor(j/cols)*h;
+  const index=(x,y)=>((oy+y)*W+ox+x)*4;
+  const add=(x,y)=>{if(x<0||x>=w||y<0||y>=h)return;const k=y*w+x;if(seen[k])return;seen[k]=1;const p=index(x,y);if(a[p+3]&&a[p]>a[p+1]+20&&a[p]>a[p+2]+20)queue[tail++]=k;};
+  // Frames 17–41 have one continuous red beam/flash connected to the seam.
+  // Frame 42 has deliberately separated axial fragments during extinction.
+  if(j<25){for(let y=63;y<=75;y++)add(0,y);}
+  else{for(let y=66;y<=72;y++)for(let x=0;x<66;x++)add(x,y);}
+  while(head<tail){const k=queue[head++],x=k%w,y=Math.floor(k/w),p=index(x,y);for(let n=0;n<4;n++){b[p+n]=a[p+n];a[p+n]=0;}for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=1;xx++)if(xx||yy)add(x+xx,y+yy);}
+ }
+ bg.putImageData(axial,0,0);rg.putImageData(upright,0,0);
+ return destroyImpactCache={beam,rest,cols};
+}
 function destroyCannonLab(g,t,sx,sy,tx,ty,pass='all',scale=1){
  if(pass==='all'){destroyCannonLab(g,t,sx,sy,tx,ty,'back',scale);destroyCannonLab(g,t,sx,sy,tx,ty,'front',scale);return}
  const ms=t*2200,hit=ms>=600,charge=destroyClamp(ms/550)*(1-destroyClamp((ms-600)/180)),power=hit?1-destroyClamp((ms-1400)/200):0;
@@ -1066,7 +1093,17 @@ function destroyCannonLab(g,t,sx,sy,tx,ty,pass='all',scale=1){
    const span=Math.max(1,right-left),cuts=37;
    for(let j=0;j<cuts;j++){const q=j/cuts,xx=156+j*3,ww=span/cuts,thick=1+Math.min(1,j/4,(cuts-1-j)/4);part(xx,117,3,114,left+q*span,-57*s*thick,ww+.12,114*s*thick)}
   }
-  if(i>=17){g.translate(d,0);g.rotate(-ang);part(267,105,138,180,-66*s,-69*s,138*s,180*s);}
+  if(i>=17){
+   g.translate(d,0);
+   if(i<=42){
+    // Keep the terminal beam and its connected flash on the same axis as
+    // the preceding beam slice. Rotate back only for detached sparks/smoke.
+    const masks=destroyImpactLayers(),j=i-17,mx=j%masks.cols*138,my=Math.floor(j/masks.cols)*180;
+    g.drawImage(masks.beam,mx,my,138,180,-66*s,-69*s,138*s,180*s);
+    g.rotate(-ang);
+    g.drawImage(masks.rest,mx,my,138,180,-66*s,-69*s,138*s,180*s);
+   }else{g.rotate(-ang);part(267,105,138,180,-66*s,-69*s,138*s,180*s);}
+  }
  }g.restore();
 }
 // Reference points in original, unmirrored illustration (normalized full-image coordinates).
@@ -1095,6 +1132,7 @@ async function playDestroyCannon(v,token,impact,guarded,preLog){
  const move=(el,base,x,y)=>{el.style.transform=`translate(${x}px,${y}px) ${base==='none'?'':base}`.trim();};
  const clean=()=>{for(const {c} of layers){c.remove();c.width=c.height=0;}for(const [el,key,value,priority] of saved.reverse()){if(value)el.style.setProperty(key,value,priority);else el.style.removeProperty(key);}saved.length=0;};
  try{
+  if(ready&&destroyAtlas.naturalWidth)destroyImpactLayers();
   for(const [pass,z] of [['back',0],['front',3]]){const c=document.createElement('canvas');c.className='k-destroy-'+pass;c.setAttribute('aria-hidden','true');c.style.cssText=`position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:${z};image-rendering:auto`;scene.append(c);const g=c.getContext('2d');layers.push({c,g,pass});if(!g)throw Error('Canvas unavailable');}
   set(enemy,'z-index','1');set(robot,'z-index','2');set(fx,'z-index','4');set(fx,'pointer-events','none');set(mod,'z-index','4');
   set(enemy,'transform',enemyBase);set(robot,'transform',robotBase);set(scene,'transform',sceneBase);
