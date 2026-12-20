@@ -713,7 +713,7 @@ function playGigantCrush(v,token,impact,guarded,preLog){
  const enemyBase=getComputedStyle(enemy).transform,robotBase=getComputedStyle(robot).transform,sceneBase=getComputedStyle(scene).transform;
  const move=(el,base,x,y)=>{el.style.transform=`translate(${x}px,${y}px) ${base==='none'?'':base}`.trim();};
  const clean=()=>{for(const {c} of layers){c.remove();c.width=c.height=0;}for(const [el,key,value,priority] of saved.reverse()){if(value)el.style.setProperty(key,value,priority);else el.style.removeProperty(key);}saved.length=0;};
- try{for(const [pass,z] of [['back',0],['front',3]]){const c=document.createElement('canvas');c.className='k-gigant-'+pass;c.setAttribute('aria-hidden','true');c.style.cssText=`position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:${z};image-rendering:auto`;scene.append(c);const g=c.getContext('2d');layers.push({c,g,pass});if(!g)throw Error('Canvas unavailable');}
+ try{for(const [pass,z] of [['back',3],['front',3]]){const c=document.createElement('canvas');c.className='k-gigant-'+pass;c.setAttribute('aria-hidden','true');c.style.cssText=`position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:${z};image-rendering:auto`;scene.append(c);const g=c.getContext('2d');layers.push({c,g,pass});if(!g)throw Error('Canvas unavailable');}
   set(enemy,'z-index','1');set(robot,'z-index','2');set(fx,'z-index','4');set(fx,'pointer-events','none');set(mod,'z-index','4');
   set(enemy,'transform',enemyBase);set(robot,'transform',robotBase);set(scene,'transform',sceneBase);
   // Guard owns its filter; never overwrite it. For other hits the dedicated flash is temporary.
