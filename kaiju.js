@@ -281,11 +281,11 @@ const normalPalettes={
  urikabedon:['#302019','#594029','#896035','#B58A45','#D4A85A','#E8C985','#FFF0C4'],
  volatiras:['#634000','#A87500','#E5A900','#FFD629','#FFF16B','#FFFACB','#FFFFFF'],
  shiozukera:['#09281B','#10583A','#168653','#32C76A','#7AE64C','#C4FF83','#EDFFD3'],
- losscanoid:['#202934','#414E5E','#687F91','#96AAB9','#C4D4DF','#E5F2F7','#FFFFFF'],
+ losscanoid:['#080A0D','#181C22','#30363E','#505861','#747D87','#A6ADB6','#DDE2E8'],
  depletion:['#08040F','#210B35','#46106C','#751DB1','#AA36E8','#DC70F4','#F4C7FF']
 };
 // V26 monster charge: shared particles, local RNG, no added image assets.
-const monsterChargePalettes={...normalPalettes,losscanoid:['#080A0D','#181C22','#30363E','#505861','#747D87','#A6ADB6','#DDE2E8']};
+const monsterChargePalettes=normalPalettes;
 const monsterChargeRnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 let monsterChargeDefs;
 function getMonsterChargeDefs(){return monsterChargeDefs||(monsterChargeDefs=Array.from({length:72},(_,i)=>{
