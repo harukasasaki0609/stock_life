@@ -85,7 +85,7 @@ function warningView(v){
  d.addEventListener('animationend',onEnd);d.classList.add('k-alert-flashing');started=performance.now();
  timer=setTimeout(()=>{if(active()&&performance.now()-started>=2399)unlock();else if(active())timer=setTimeout(unlock,Math.max(1,2400-(performance.now()-started)));else clearWarning();},2400);
 }
-function close(){stopGuard();stopWorld();stopMagma();clearWarning();clearReveal();session++;busy=false;if(dialog){dialog.close();dialog.remove();dialog=null;}}
+function close(){stopAir();stopGuard();stopWorld();stopMagma();clearWarning();clearReveal();session++;busy=false;if(dialog){dialog.close();dialog.remove();dialog=null;}}
 function countNumber(el,from,to,format,ms=800){if(!el)return;const start=performance.now(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const tick=now=>{if(!el.isConnected)return;const t=reduced?1:Math.min(1,(now-start)/ms);el.textContent=format(Math.round(from+(to-from)*(1-Math.pow(1-t,3))));if(t<1)requestAnimationFrame(tick);};requestAnimationFrame(tick);}
 function animateStats(d){for(const [j,b] of [...d.querySelectorAll('.k-stats b')].entries()){const to=Number(b.textContent);b.textContent='0';setTimeout(()=>countNumber(b,0,to,String,250),j*110);}for(const b of d.querySelectorAll('.k-total strong')){const to=Number(b.textContent);b.textContent='0';setTimeout(()=>countNumber(b,0,to,String,800),550);}}
 
@@ -130,7 +130,7 @@ function confirmAssembly(v){const st=stats(v.base,v.equipment,H.stocks());panel(
 function modify(v){panel(v,`<h2>特殊改造</h2>${image('events','reveal')}<p>総資産 ${H.fmt(H.total())} ／ 現金 ${H.fmt(H.cash())}</p><p>改造費 ${H.fmt(v.fee)} ／ 改造後 ${H.cash()>=v.fee?H.fmt(H.cash()-v.fee):'資金不足'}</p><p>10種類から均等抽選・1回限り</p>${button('特殊改造を行う','yes',H.cash()<v.fee)}${button('改造せず発進','no')}`,'k-card');bind(a=>{if(v.stage!=='modify')return;if(a==='yes'){if(H.cash()<v.fee)return;v.mod=v.debugMod||mods[int(0,9)].id;H.pay(v.fee);next(v,'modified');}else next(v,'launch');});}
 function helpText(){return '<p>通常攻撃 SP+20／オイショーガード SP+30（被ダメージ半減）／チャージ SP+50／必殺技 SP100を消費。</p><p>自機が先に行動。被弾でSP+10。ターン終了時に自動修復。活動限界は15ターン。怪獣のHPを0にすると勝利。</p>';}
 function meter(f,label){const pct=f.hp/f.max*100;return `<div class="k-meter"><button data-k="detail:${label}">${label}</button><div class="k-bar"><i style="width:${pct}%;background:${pct>70?'#54db81':pct>30?'#e9c653':'#f65c63'}"></i></div><small>HP ${f.hp}/${f.max}</small><div class="k-bar k-sp"><i style="width:${f.sp}%;background:${f.sp===100?'#ffd369':'#57c9ff'}"></i></div><small>SP ${f.sp}%</small></div>`;}
-function battleView(v,locked=false,fx=null){const original=v.battle,b=fx?.frame?{...original,turn:fx.frame.turn,robot:{...original.robot,...fx.frame.robot},enemy:{...original.enemy,...fx.frame.enemy}}:original,m=monsters[v.monster],mod=mods.find(x=>x.id===b.mod),logs=b.log.flatMap(t=>t.events).slice(-2);panel(v,`<div class="k-top"><b class="${b.turn===15?'k-red':b.turn>=11?'k-gold':''}">${b.turn===15?'FINAL TURN':`TURN ${String(b.turn).padStart(2,'0')}/15`}</b><div>${button('×'+speed,'speed',locked)}${button('?','help',locked)}</div></div><div class="k-hud">${meter(b.enemy,m.name)}${meter(b.robot,'オイショーグン')}</div><div class="k-scene" style="background-image:url('${art('backgrounds',m.rare?'rare':'normal')}')">${image('battle',m.id,'k-enemy '+(b.enemy.hp===0?'k-dead ':'')+(fx?.target==='enemy'?'k-hit ':'')+(b.enemy.hp/b.enemy.max<=.25?'k-critical':''))}${image('battle','oishogun','k-robot '+(b.robot.hp===0?'k-dead ':'')+(fx?.target==='robot'?'k-hit ':'')+(b.robot.hp/b.robot.max<=.25?'k-critical':''))}${fx?.kind==='support'?`<img class="k-air" src="${art('battle','bullstriker')}" alt="bullstriker" style="--k-air-duration:${700/speed}ms">`:''}${fx&&fx.kind!=='cutin'?`<div class="k-fx ${fx.kind}">${fx.text}</div>`:''}${mod?`<button class="k-mod" data-k="mod" ${locked?'disabled':''}>${mod.name} ⓘ</button>`:''}</div><button class="k-log" data-k="log" ${locked?'disabled':''}>${logs.map(x=>`<span class="${x.kind}">${x.text}</span>`).join('<br>')||'BATTLE START'}</button><div class="k-commands">${button('オイショーパンチ<br><small>SP+20</small>','attack',locked)}${button('ノヴァバースト<br><small>SP '+(b.mod==='condenser'?'40%残留':'100%消費')+'</small>','special',locked||b.robot.sp<100)}${button('オイショーガード<br><small>SP+30</small>','guard',locked)}${button('チャージ<br><small>SP+50</small>','charge',locked)}</div>${v.debug&&!locked?'<div class="k-debug">'+button('戦闘DEBUG','debug')+'</div>':''}`,'k-battle');bind(a=>{if(locked||busy||!current(v))return;if(commands[a])return run(v,a);if(a==='speed'){speed=speed%3+1;return battleView(v);}if(a==='help')return sub(v,'戦闘方法',helpText());if(a==='log')return sub(v,'戦闘ログ',b.log.map(t=>`<h3>TURN ${t.turn}</h3>${t.events.map(x=>`<p class="${x.kind}">${x.text}</p>`).join('')}`).join(''));if(a==='mod')return sub(v,mod.name,`<p>${mod.desc}</p><p>${b.mod==='field'?(b.field?'有効':'消滅'):b.mod==='revive'?(b.revived?'使用済み':'使用可能'):'有効'}</p>`);if(a.startsWith('detail:')){const robot=a.endsWith('オイショーグン'),f=robot?b.robot:b.enemy;return sub(v,robot?'オイショーグン':m.name,image(robot?'robots':'monsters',robot?'oishogun':m.id)+statHTML(f.stats)+`<p>攻撃 ${50+10*f.stats[0]} ／ 防御 ${5*f.stats[1]} ／ 必殺 ${150+25*f.stats[2]} ／ 最大HP ${f.max} ／ 自動修復 ${3*f.stats[4]}</p><p>${robot?v.equipment.filter(Boolean).join(' / '):m.desc}</p>`);}if(a==='debug')debugBattle(v);});}
+function battleView(v,locked=false,fx=null){const original=v.battle,b=fx?.frame?{...original,turn:fx.frame.turn,robot:{...original.robot,...fx.frame.robot},enemy:{...original.enemy,...fx.frame.enemy}}:original,m=monsters[v.monster],mod=mods.find(x=>x.id===b.mod),logs=fx?.airLog??b.log.flatMap(t=>t.events).slice(-2);panel(v,`<div class="k-top"><b class="${b.turn===15?'k-red':b.turn>=11?'k-gold':''}">${b.turn===15?'FINAL TURN':`TURN ${String(b.turn).padStart(2,'0')}/15`}</b><div>${button('×'+speed,'speed',locked)}${button('?','help',locked)}</div></div><div class="k-hud">${meter(b.enemy,m.name)}${meter(b.robot,'オイショーグン')}</div><div class="k-scene" style="background-image:url('${art('backgrounds',m.rare?'rare':'normal')}')">${image('battle',m.id,'k-enemy '+(b.enemy.hp===0?'k-dead ':'')+(fx?.target==='enemy'?'k-hit ':'')+(b.enemy.hp/b.enemy.max<=.25?'k-critical':''))}${image('battle','oishogun','k-robot '+(b.robot.hp===0?'k-dead ':'')+(fx?.target==='robot'?'k-hit ':'')+(b.robot.hp/b.robot.max<=.25?'k-critical':''))}${fx?.kind==='support'?`<img class="k-air" src="${art('battle','bullstriker')}" alt="bullstriker" style="--k-air-duration:${700/speed}ms">`:''}${fx&&fx.kind!=='cutin'?`<div class="k-fx ${fx.kind}">${fx.text}</div>`:''}${mod?`<button class="k-mod" data-k="mod" ${locked?'disabled':''}>${mod.name} ⓘ</button>`:''}</div><button class="k-log" data-k="log" ${locked?'disabled':''}>${logs.map(x=>`<span class="${x.kind}">${x.text}</span>`).join('<br>')||'BATTLE START'}</button><div class="k-commands">${button('オイショーパンチ<br><small>SP+20</small>','attack',locked)}${button('ノヴァバースト<br><small>SP '+(b.mod==='condenser'?'40%残留':'100%消費')+'</small>','special',locked||b.robot.sp<100)}${button('オイショーガード<br><small>SP+30</small>','guard',locked)}${button('チャージ<br><small>SP+50</small>','charge',locked)}</div>${v.debug&&!locked?'<div class="k-debug">'+button('戦闘DEBUG','debug')+'</div>':''}`,'k-battle');bind(a=>{if(locked||busy||!current(v))return;if(commands[a])return run(v,a);if(a==='speed'){speed=speed%3+1;return battleView(v);}if(a==='help')return sub(v,'戦闘方法',helpText());if(a==='log')return sub(v,'戦闘ログ',b.log.map(t=>`<h3>TURN ${t.turn}</h3>${t.events.map(x=>`<p class="${x.kind}">${x.text}</p>`).join('')}`).join(''));if(a==='mod')return sub(v,mod.name,`<p>${mod.desc}</p><p>${b.mod==='field'?(b.field?'有効':'消滅'):b.mod==='revive'?(b.revived?'使用済み':'使用可能'):'有効'}</p>`);if(a.startsWith('detail:')){const robot=a.endsWith('オイショーグン'),f=robot?b.robot:b.enemy;return sub(v,robot?'オイショーグン':m.name,image(robot?'robots':'monsters',robot?'oishogun':m.id)+statHTML(f.stats)+`<p>攻撃 ${50+10*f.stats[0]} ／ 防御 ${5*f.stats[1]} ／ 必殺 ${150+25*f.stats[2]} ／ 最大HP ${f.max} ／ 自動修復 ${3*f.stats[4]}</p><p>${robot?v.equipment.filter(Boolean).join(' / '):m.desc}</p>`);}if(a==='debug')debugBattle(v);});}
 function sub(v,title,body){panel(v,`<h2>${title}</h2><div class="k-list">${body}</div>${button('戻る','back')}`);bind(()=>battleView(v));}
 function debugBattle(v){const b=v.battle;panel(v,`<h2>戦闘DEBUG</h2>${['robot','enemy'].map(k=>`<p>${k} HP <input id="k-${k}-hp" type="number" min="1" max="${b[k].max}" value="${b[k].hp}"> SP <input id="k-${k}-sp" type="number" min="0" max="100" value="${b[k].sp}"></p>`).join('')}<p>TURN <input id="k-turn" type="number" min="1" max="15" value="${b.turn}"></p><p>敵次行動 <select id="k-enemy-act"><option value="">抽選</option>${Object.keys(commands).map(x=>`<option ${v.forced===x?'selected':''}>${x}</option>`).join('')}</select></p>${button('適用','apply')}${button('勝利','win')}${button('敗北','lose')}${button('戻る','back')}`);bind(a=>{if(a==='apply'){for(const k of ['robot','enemy']){b[k].hp=clamp(Math.round(+dialog.querySelector('#k-'+k+'-hp').value)||1,1,b[k].max);b[k].sp=clamp(Math.round(+dialog.querySelector('#k-'+k+'-sp').value)||0,0,100);}b.turn=clamp(Math.round(+dialog.querySelector('#k-turn').value)||1,1,15);v.forced=dialog.querySelector('#k-enemy-act').value;save(v);}else if(a==='win'||a==='lose'){b.result=a==='win'&&monsters[v.monster].rare?'rare':a;if(a==='win')b.enemy.hp=0;else b.robot.hp=0;v.animation=[{kind:'cutin',cut:b.result}];settle(v);save(v);return play(v);}battleView(v);});}
 function settle(v){if(v.battle.result&&!v.applied){v.reward=H.settle(v);v.applied=true;}}
@@ -449,12 +449,138 @@ function magmaBlastFromGif(t,mx,my,tx,ty){let ms=t*1900;
 }
 
 function wait(ms){return new Promise(r=>setTimeout(r,ms));}
-// Wait for the CSS flight to complete as well as the original support delay.
-function waitAir(){const ms=700/speed,air=dialog?.querySelector('.k-air');if(!air)return wait(ms);return Promise.all([wait(ms),new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);air.removeEventListener('animationend',end);air.removeEventListener('animationcancel',end);resolve();};const end=e=>{if(e.target===air&&e.animationName==='k-fly')done();};air.addEventListener('animationend',end);air.addEventListener('animationcancel',end);timer=setTimeout(done,ms+150);})]);}
+// AIR SUPPORT V15 — approved lab drawing, with the original DOM aircraft instead of the lab polygon.
+function airMissileV15(g,t,tx,ty,sx,sy){
+  const ms=Math.max(0,Math.min(1600,t*1600)),launch=185,hit=535;
+  const unit=x=>Math.max(0,Math.min(1,x));
+  const rand=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  const snap=x=>Math.round(x*2)/2;
+  const rgba=(r,g,b,a)=>`rgba(${r},${g},${b},${unit(a)})`;
+  const path=(p,col)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(snap(x),snap(y)):g.moveTo(snap(x),snap(y)));g.closePath();g.fillStyle=col;g.fill();};
+  const blob=(x,y,r,seed,col,a=1,stretch=1)=>{if(r<=0||a<=0)return;g.save();g.globalAlpha=unit(a);const pts=[];for(let j=0;j<20;j++){const q=j*Math.PI/10,rr=r*(.79+.23*rand(seed+j*11));pts.push([x+Math.cos(q)*rr*stretch,y+Math.sin(q)*rr]);}path(pts,col);g.restore();};
+  const halo=(x,y,r,color,a)=>{if(a<=0||r<=0)return;g.save();g.globalAlpha=unit(a);const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,color);q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);g.restore();};
+  const missileAt=p=>{const f=unit((p-launch)/(hit-launch)),u=f*(.88+.12*f);return [sx+(tx-sx)*u,sy+(ty-sy)*u-4*Math.sin(Math.PI*u)];};
+  g.save();
+  g.globalAlpha*=unit((1600-ms)/115);
+  // Long, grey-white exhaust trail, emitted only behind the moving missile.
+  if(ms>=launch){
+    for(let i=0;i<36;i++){
+      const born=launch+i*(hit-launch)/36,age=ms-born;if(age<0||age>700)continue;
+      const [x,y]=missileAt(born),f=age/700,a=(1-f)*.74;
+      const xx=x+(rand(i+19)-.5)*f*8,yy=y+(rand(i+47)-.5)*f*9-f*4;
+      const r=1.8+f*4.6+rand(i+3)*1.8;
+      blob(xx,yy,r,i*61,'#777784',a*.72,1.3);
+      blob(xx-.3,yy-.8,r*.77,i*61+3,'#c4c2ca',a*.84,1.25);
+      if(f<.38)blob(xx-.7,yy-1,r*.46,i*61+7,'#f5f2ec',a*.8,1.2);
+    }
+    const age=ms-launch;if(age<510){const f=age/510;blob(sx+6+f*5,sy+f*2,3+8*f,127,'#c2c3cc',(1-f)*.8);blob(sx+6,sy-1,2+5*f,199,'#faf9ed',(1-f)*.7);}
+  }
+  // Red-tipped metal missile, bright exhaust. Rotated along the actual flight vector.
+  if(ms>=launch&&ms<hit){const [x,y]=missileAt(ms),[nx,ny]=missileAt(Math.min(hit,ms+2));const a=Math.atan2(ny-y,nx-x);g.save();g.translate(snap(x),snap(y));g.rotate(a);
+    halo(-9,0,9,'#ffbc50',.53);const flicker=rand(Math.floor(ms/24));
+    path([[-6,-2.5],[-17-flicker*5,0],[-6,2.5],[-9,0]],'#eb852e');path([[-6,-1.6],[-15-flicker*3,0],[-6,1.6]],'#ffe185');path([[-6,-.8],[-11,0],[-6,.8]],'#fffef4');
+    path([[-8,-2.4],[4,-2.4],[8,0],[4,2.4],[-8,2.4]],'#536271');
+    path([[-8,-2],[4,-2],[4,.1],[-8,.1]],'#f2f1eb');path([[-8,.1],[4,.1],[4,1.9],[-8,1.9]],'#a7b4c0');
+    path([[4,-2],[8,0],[4,2]],'#c94337');path([[4,-1.8],[7,-.25],[4,-.25]],'#ff8064');
+    path([[-6,-2],[-10,-4],[-9,-.5],[-6,0]],'#bbc6d0');path([[-6,1],[-10,4],[-9,0]],'#73889a');g.restore();}
+  if(ms>=hit){const a=ms-hit;
+    // Dark smoke rolls upward in independently evolving, layered irregular clouds.
+    for(let i=0;i<18;i++){
+      const born=75+rand(i+200)*175,f=(a-born)/(860+rand(i+240)*140);if(f<0||f>=1)continue;
+      const angle=rand(i+300)*Math.PI*2,spread=(7+rand(i+400)*17)*(1-Math.exp(-f*4));
+      const x=tx+Math.cos(angle)*spread+(rand(i+500)-.5)*f*22,y=ty+Math.sin(angle)*spread-f*(33+rand(i+600)*32);
+      const r=5+rand(i+90)*8+f*15,opacity=unit(f*7)*(1-f)**1.15*.84*unit((1600-ms)/115);
+      blob(x,y,r,501+i*31,'#24232b',opacity,1.05);
+      blob(x-r*.13,y-r*.16,r*.82,601+i*31,'#494147',opacity*.82);
+      blob(x-r*.25,y-r*.28,r*.48,701+i*31,f<.2?'#816054':'#5d5356',opacity*.52);
+    }
+    // Flash and thin expanding white shock ring, followed by asymmetric fire lobes.
+    if(a<155){const f=a/155,r=8+49*f;g.save();g.globalAlpha=(1-f)*.95;g.strokeStyle='#fffde7';g.lineWidth=Math.max(.7,2.5*(1-f));g.beginPath();g.arc(tx,ty,r,0,Math.PI*2);g.stroke();g.restore();}
+    if(a<105){let f=a/105;halo(tx,ty,50+f*12,'#fff0bb',(1-f)*.92);blob(tx,ty,12+f*12,88,'#ffffff',1-f*.45);}
+    for(let i=0;i<11;i++){
+      const born=12+rand(i+700)*100,f=(a-born)/(220+rand(i+730)*115);if(f<0||f>1)continue;
+      const ang=i*2.399+rand(i+755)*.7,spread=(8+rand(i+790)*21)*Math.sin(Math.PI*f*.68);
+      const x=tx+Math.cos(ang)*spread,y=ty+Math.sin(ang)*spread-f*7,r=(7+rand(i+800)*11)*(.35+.85*Math.sin(Math.PI*f**.72));
+      const op=unit((1-f)*3);blob(x,y,r*1.13,i*31+900,'#a94023',op*.9);
+      blob(x,y,r,i*31+900,f<.55?'#ff9632':'#d95726',op);
+      blob(x-r*.14,y-r*.18,r*.77,i*31+900,f<.45?'#ffe252':'#ff9c35',op);
+      if(f<.65)blob(x-r*.22,y-r*.2,r*.4,i*31+912,f<.25?'#fffef0':'#fff28a',op*(1-f*.6));
+    }
+    if(a<360)halo(tx,ty,62,'#ff9b45',.25*(1-a/360));
+    for(let i=0;i<35;i++){
+      const born=rand(i+1100)*90,age=a-born,f=age/(300+rand(i+1120)*540);if(f<0||f>=1)continue;
+      const q=rand(i+1150)*Math.PI*2,r=(25+rand(i+1180)*48)*(1-(1-f)**2);
+      const x=tx+Math.cos(q)*r,y=ty+Math.sin(q)*r+f*f*12;
+      const col=f<.2?'#fff9cf':f<.58?'#ffc258':'#d87935';g.save();g.globalAlpha=(1-f)**1.4;g.strokeStyle=col;g.lineWidth=rand(i+1200)>.78?1.6:.8;g.beginPath();g.moveTo(snap(x),snap(y));g.lineTo(snap(x-Math.cos(q)*(1-f)*5),snap(y-Math.sin(q)*(1-f)*5));g.stroke();g.restore();
+    }
+  }
+  g.restore();
+}
+// Alpha-aware attachment points; sampled once per loaded art URL. No game RNG.
+const airAnchors=new Map();
+function airArtAnchor(img,nose,mirror){
+ const fallback=nose?[.09,.5]:[.5,.46];
+ if(!img||!img.complete||!img.naturalWidth)return fallback;
+ const key=(img.currentSrc||img.src)+'|'+nose+'|'+mirror;
+ if(airAnchors.has(key))return airAnchors.get(key);
+ let point=fallback;
+ try{const sample=document.createElement('canvas');sample.width=sample.height=96;const q=sample.getContext('2d',{willReadFrequently:true});q.drawImage(img,0,0,96,96);const a=q.getImageData(0,0,96,96).data,rows=Array(96).fill(0);let l=96,r=-1,u=96,b=-1;
+  const solid=(x,y)=>a[(y*96+(mirror?95-x:x))*4+3]>=96;
+  for(let y=0;y<96;y++)for(let x=0;x<96;x++)if(solid(x,y)){l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y);rows[y]++;}
+  if(r>=l&&b>=u){if(nose){let xx=0,yy=0,n=0;for(let y=u;y<=b;y++)for(let x=l;x<=Math.min(r,l+Math.max(1,Math.round((r-l)*.07)));x++)if(solid(x,y)){xx+=x;yy+=y;n++;}if(n)point=[(xx/n+.5)/96,(yy/n+.5)/96];}
+   else {const y0=Math.round(u+(b-u)*.34),y1=Math.round(u+(b-u)*.56);let best=-1,cy=y0;for(let y=y0;y<=y1;y++){const score=(rows[y-1]||0)+rows[y]+(rows[y+1]||0);if(score>best){best=score;cy=y;}}const xs=[];for(let x=l;x<=r;x++)if(solid(x,cy))xs.push(x);if(xs.length)point=[(xs[Math.floor(xs.length/2)]+.5)/96,(cy+.5)/96];}}
+  sample.width=sample.height=0;
+ }catch(_){/* Cross-origin/unavailable pixels: use the contained-image anchor. */}
+ airAnchors.set(key,point);return point;
+}
+let airCleanup=null;
+function stopAir(){if(airCleanup)airCleanup(false);}
+function playAirSupport(v,token,impact,preLog){
+ const d=dialog,scene=d?.querySelector('.k-scene'),air=scene?.querySelector('.k-air'),enemy=scene?.querySelector('.k-enemy'),fx=scene?.querySelector('.k-fx'),mod=scene?.querySelector('.k-mod');
+ if(!scene||!enemy)return Promise.resolve();
+ stopAir();const rate=speed,active=()=>current(v)&&token===session&&dialog===d&&d.open&&scene.isConnected;
+ const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';scene.append(c);
+ const g=c.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const oldFx=fx?.style.cssText,oldMod=mod?.style.zIndex,oldEnemyDuration=enemy.style.animationDuration;
+ if(fx){fx.style.visibility='hidden';fx.style.animation='none';fx.style.zIndex='4';fx.style.pointerEvents='none';}if(mod)mod.style.zIndex='4';
+ // Drive the existing k-fly endpoints from the same elapsed clock as the Canvas.
+ // The CSS base position, width, elevation and left-facing scaleX(-1) remain unchanged.
+ const planeAt=ms=>{const p=clamp(ms/700,0,1);return [1.35-4.05*p,.10-.35*p];};
+ if(air){air.style.animation='none';air.style.transform='translate(135%,10%) scaleX(-1)';if(reduced)air.style.visibility='hidden';}
+ let landed=false;
+ const land=()=>{if(landed||!active())return;landed=true;const b=v.battle,f=impact.frame?.enemy||b.enemy,hud=d.querySelector('.k-hud .k-meter');
+  if(hud){const bars=hud.querySelectorAll('.k-bar i'),labels=hud.querySelectorAll('small'),pct=f.hp/b.enemy.max*100;if(bars[0]){bars[0].style.transitionDuration=200/rate+'ms';bars[0].style.width=pct+'%';bars[0].style.background=pct>70?'#54db81':pct>30?'#e9c653':'#f65c63';}if(labels[0])labels[0].textContent='HP '+f.hp+'/'+b.enemy.max;if(bars[1]){bars[1].style.width=f.sp+'%';bars[1].style.background=f.sp===100?'#ffd369':'#57c9ff';}if(labels[1])labels[1].textContent='SP '+f.sp+'%';}
+  if(fx){fx.textContent=impact.text;fx.style.visibility='';fx.style.animation='';fx.style.animationDuration=450/rate+'ms';}
+  enemy.style.animationDuration=350/rate+'ms';enemy.classList.toggle('k-critical',f.hp/b.enemy.max<=.25);enemy.classList.toggle('k-dead',f.hp===0);enemy.classList.add('k-hit');
+  const log=d.querySelector('.k-log');if(log){log.replaceChildren();[...preLog,impact].slice(-2).forEach((e,i)=>{if(i)log.append(document.createElement('br'));const span=document.createElement('span');span.className=e.kind;span.textContent=e.text;log.append(span);});}
+ };
+ // CSS object-fit:contain and object-position:center bottom on the enemy; use visible alpha, not its box center.
+ const target=()=>{const bw=enemy.clientWidth||1,bh=enemy.clientHeight||1,iw=enemy.naturalWidth||bw,ih=enemy.naturalHeight||bh,k=Math.min(bw/iw,bh/ih),w=iw*k,h=ih*k;
+  const mirror=getComputedStyle(enemy).transform.startsWith('matrix(-1,');const [x,y]=airArtAnchor(enemy,false,mirror);return [enemy.offsetLeft+(bw-w)/2+w*x,enemy.offsetTop+bh-h+h*y];};
+ const launchPoint=(W,Hh)=>{if(!air)return [W*.64,Hh*.12];const [dx,dy]=planeAt(185),aw=air.offsetWidth||W*.35,ah=air.offsetHeight||aw*.45,[x,y]=airArtAnchor(air,true,true);return [air.offsetLeft+aw*(dx+x),air.offsetTop+ah*(dy+y)];};
+ return new Promise(resolve=>{let raf=0,watch=0,done=false,start=null,launch=null,hit=null,preStart=performance.now();
+  const finish=(apply=true)=>{if(done)return;done=true;try{if(apply)land();}finally{cancelAnimationFrame(raf);clearTimeout(watch);c.remove();air?.remove();enemy.classList.remove('k-hit');enemy.style.animationDuration=oldEnemyDuration;if(fx){fx.style.cssText=oldFx;fx.style.animation='none';if(!landed)fx.textContent='';}if(mod)mod.style.zIndex=oldMod;if(airCleanup===finish)airCleanup=null;resolve();}};
+  airCleanup=finish;
+  const tick=now=>{if(!active())return finish(false);try{
+   // Briefly allow existing sprite loads; a broken image must never hold up combat.
+   if(start===null){if(now-preStart<200&&((air&&!air.complete)||!enemy.complete)){raf=requestAnimationFrame(tick);return;}start=now;}
+   const ms=clamp((now-start)*rate,0,1600),W=scene.clientWidth,Hh=scene.clientHeight;
+   if(ms>=1600)return finish();if(!W||!Hh){if(ms>=535)land();raf=requestAnimationFrame(tick);return;}
+   if(ms>=185&&!launch){const [x,y]=launchPoint(W,Hh),[tx,ty]=target();launch=[x/W,y/Hh];hit=[tx/W,ty/Hh];}
+   if(ms>=535)land();
+   if(air?.isConnected){if(ms>=700)air.remove();else{const [x,y]=planeAt(ms);air.style.transform=`translate(${100*x}%,${100*y}%) scaleX(-1)`;}}
+   if(g&&!reduced){const ratio=Math.min(2,window.devicePixelRatio||1),cw=Math.max(1,Math.round(W*ratio)),ch=Math.max(1,Math.round(Hh*ratio));if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;}g.setTransform(cw/W,0,0,ch/Hh,0,0);g.clearRect(0,0,W,Hh);
+    if(launch){const scale=Math.min(W/400,Hh/240);g.save();g.scale(scale,scale);airMissileV15(g,ms/1600,hit[0]*W/scale,hit[1]*Hh/scale,launch[0]*W/scale,launch[1]*Hh/scale);g.restore();}}
+   raf=requestAnimationFrame(tick);
+  }catch(e){console.error('Air support V15',e);finish();}};
+  watch=setTimeout(()=>finish(active()),1600/rate+750);raf=requestAnimationFrame(tick);
+ });
+}
 async function play(v){if(busy)return;busy=true;const token=++session;try{const animations=v.animation||[];let guarding=false;
-const view=(fx)=>{battleView(v,true,fx);if(guarding)guardAura(v,token);};
+const airIndex=animations.findIndex(e=>e.kind==='support'),turnLog=v.battle.log||[],lastLog=turnLog[turnLog.length-1]?.events||[],supportLogIndex=lastLog.findIndex(e=>e.kind==='support'),preAirLog=[...turnLog.slice(0,-1).flatMap(t=>t.events),...lastLog.slice(0,supportLogIndex<0?lastLog.length:supportLogIndex)].slice(-2);let airPending=airIndex>=0;
+const view=(fx)=>{const hideFuture=airPending&&(fx.kind==='support'||turnLog.flatMap(t=>t.events).slice(-2).some(e=>e.kind==='support'));battleView(v,true,hideFuture?{...fx,airLog:preAirLog}:fx);if(guarding)guardAura(v,token);};
 const release=async()=>{if(!guarding)return;guarding=false;if(guardCleanup){guardCleanup.release();await wait(230/speed);}stopGuard();};
-for(let i=0;i<animations.length;i++){const fx=animations[i];if(!current(v)||token!==session)return;if(fx.kind==='normal'&&fx.text==='オイショーグン：オイショーガード')guarding=true;if(guarding&&(fx.kind==='heal'||fx.kind==='finish'||fx.kind==='warning'||fx.kind==='normal'&&fx.text!=='オイショーグン：オイショーガード'||fx.kind==='mod'&&fx.text.startsWith('追撃ミサイル')))await release();if(fx.kind==='special'&&fx.target==='enemy'&&fx.text.startsWith('ノヴァバースト：')){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:'ノヴァバースト！'});await playNovaProcedural(v,token,fx);continue;}if(fx.kind==='normal'&&fx.text==='オイショーグン：チャージ'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,frame:{...fx.frame,robot:{...fx.frame.robot,sp:prev.robot.sp}}});await playNovaProcedural(v,token,fx,true);continue;}if(normalImpact(fx)){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,[fx.target]:{...fx.frame[fx.target],hp:prev[fx.target].hp}},text:fx.text.split('：')[0]+'！'});await playImpactV8(v,token,fx,guarding&&fx.target==='robot');if(guarding&&fx.target==='robot')await release();continue;}view(fx);if(guarding&&fx.target==='robot'&&fx.kind==='damage')guardPulseUntil=performance.now()+180/speed;if(monsters[v.monster].id==='inflager'&&fx.kind==='special'&&fx.text==='マグマブラスト！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('マグマブラスト：')?n:null;await playMagma(v,token,impact,guarding);if(impact){i++;if(guarding)await release();}}else if(monsters[v.monster].id==='depletion'&&fx.kind==='special'&&fx.text==='ワールドエンド！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('ワールドエンド：')?n:null;await playWorld(v,token,impact);if(impact){i++;if(guarding)await release();}}else if(fx.kind==='cutin'){const k=fx.cut,expression=['pinch','lose','timeout'].includes(k)?'pinch':['revive','win','rare'].includes(k)?'joy':'serious';const div=document.createElement('div');div.className='k-cutin';div.innerHTML=image('cutins',(v.lmt?'lmt':'iren')+'_'+expression)+`<div>${lines[k][v.lmt?1:0]}</div>`;dialog.append(div);await new Promise(r=>{const timer=setTimeout(r,1000);div.onclick=()=>{clearTimeout(timer);r();};});div.remove();}else if(fx.kind==='finish')await wait(fx.result==='rare'?3000:fx.result==='win'?1500:fx.result==='timeout'?2500:2000);else if(fx.kind==='support')await waitAir();else await wait((fx.kind==='special'?1000:fx.kind==='heal'?300:500)/speed);if(guarding&&fx.target==='robot'&&fx.kind==='damage')await release();}await release();if(!current(v)||token!==session)return;v.animation=[];delete v.animationInitialFrame;if(v.battle.result)v.stage='result';save(v);}finally{if(token===session)stopGuard();busy=false;}if(current(v)&&token===session)show(v);}
+for(let i=0;i<animations.length;i++){const fx=animations[i];if(!current(v)||token!==session)return;if(fx.kind==='normal'&&fx.text==='オイショーグン：オイショーガード')guarding=true;if(guarding&&(fx.kind==='heal'||fx.kind==='finish'||fx.kind==='warning'||fx.kind==='normal'&&fx.text!=='オイショーグン：オイショーガード'||fx.kind==='mod'&&fx.text.startsWith('追撃ミサイル')))await release();if(fx.kind==='special'&&fx.target==='enemy'&&fx.text.startsWith('ノヴァバースト：')){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:'ノヴァバースト！'});await playNovaProcedural(v,token,fx);continue;}if(fx.kind==='normal'&&fx.text==='オイショーグン：チャージ'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,frame:{...fx.frame,robot:{...fx.frame.robot,sp:prev.robot.sp}}});await playNovaProcedural(v,token,fx,true);continue;}if(fx.kind==='support'){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,enemy:{...fx.frame.enemy,hp:prev.enemy.hp}},text:''});await playAirSupport(v,token,fx,preAirLog);airPending=false;continue;}if(normalImpact(fx)){const prev=animations.slice(0,i).reverse().find(e=>e.frame)?.frame||v.animationInitialFrame||fx.frame;view({...fx,target:null,frame:{...fx.frame,[fx.target]:{...fx.frame[fx.target],hp:prev[fx.target].hp}},text:fx.text.split('：')[0]+'！'});await playImpactV8(v,token,fx,guarding&&fx.target==='robot');if(guarding&&fx.target==='robot')await release();continue;}view(fx);if(guarding&&fx.target==='robot'&&fx.kind==='damage')guardPulseUntil=performance.now()+180/speed;if(monsters[v.monster].id==='inflager'&&fx.kind==='special'&&fx.text==='マグマブラスト！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('マグマブラスト：')?n:null;await playMagma(v,token,impact,guarding);if(impact){i++;if(guarding)await release();}}else if(monsters[v.monster].id==='depletion'&&fx.kind==='special'&&fx.text==='ワールドエンド！'){const n=animations[i+1],impact=n?.kind==='damage'&&n.target==='robot'&&n.text.startsWith('ワールドエンド：')?n:null;await playWorld(v,token,impact);if(impact){i++;if(guarding)await release();}}else if(fx.kind==='cutin'){const k=fx.cut,expression=['pinch','lose','timeout'].includes(k)?'pinch':['revive','win','rare'].includes(k)?'joy':'serious';const div=document.createElement('div');div.className='k-cutin';div.innerHTML=image('cutins',(v.lmt?'lmt':'iren')+'_'+expression)+`<div>${lines[k][v.lmt?1:0]}</div>`;dialog.append(div);await new Promise(r=>{const timer=setTimeout(r,1000);div.onclick=()=>{clearTimeout(timer);r();};});div.remove();}else if(fx.kind==='finish')await wait(fx.result==='rare'?3000:fx.result==='win'?1500:fx.result==='timeout'?2500:2000);else await wait((fx.kind==='special'?1000:fx.kind==='heal'?300:500)/speed);if(guarding&&fx.target==='robot'&&fx.kind==='damage')await release();}await release();if(!current(v)||token!==session)return;v.animation=[];delete v.animationInitialFrame;if(v.battle.result)v.stage='result';save(v);}finally{if(token===session){stopAir();stopGuard();}busy=false;}if(current(v)&&token===session)show(v);}
 function resultView(v){const won=['win','rare'].includes(v.battle.result);card(v,won?'怪獣撃破！':'世界崩壊の危機',image('events',won?(v.lmt?'victory_lmt':'victory'):'defeat')+`<p>${won?'作戦成功！':v.battle.result==='timeout'?'TIME OVER ／ 活動限界到達':'MISSION FAILED'}</p>`,['result','reward']);}
 function rewardView(v){const r=v.reward,won=['win','rare'].includes(v.battle.result);panel(v,`<h2>${won?'作戦報酬':'経済的被害'}</h2><p class="${won?'k-gold':'k-red'}">${won?'獲得現金 <strong id="k-reward-cash">'+H.fmt(r.cash)+'</strong>':'基本ペナルティ：全通常銘柄株価 −30.0% ／ 全銘柄全5ステータス −3ランク'}</p><p>総資産 ${H.fmt(r.before)} → <strong id="k-reward-total">${H.fmt(r.after)}</strong></p><p>${won?'総資産変動額':'保有資産変動額'} ${H.fmt(r.after-r.before)}</p>${(r.protection||[]).map(x=>`<p class="k-gold">${x}</p>`).join('')}${won?`<div class="k-list k-rankrows"><div class="k-rankgrid"><span>銘柄</span>${['成長','安定','爆発','財務','還元'].map(x=>`<span>${x}</span>`).join('')}${r.ranks.map((x,j)=>`<b>${x.n}</b>${x.after.map((rank,i)=>`<span class="k-reward-rank k-r${ranks.indexOf(rank)}" data-row="${j}" data-i="${i}">${rank}</span>`).join('')}`).join('')}</div></div>`:button('保有銘柄の被害詳細','details')}${tapNext('next')}`,'k-card k-passive k-reward');countNumber(dialog.querySelector('#k-reward-total'),r.before,r.after,H.fmt);if(won){countNumber(dialog.querySelector('#k-reward-cash'),0,r.cash,H.fmt);let offset=400;for(const [j,x] of r.ranks.entries()){let maxDelta=0;for(const [i,after] of x.after.entries()){const el=dialog.querySelector(`[data-row="${j}"][data-i="${i}"]`),from=ranks.indexOf(x.before[i]),to=ranks.indexOf(after);el.textContent=ranks[from];el.className='k-reward-rank k-r'+from;maxDelta=Math.max(maxDelta,to-from);for(let n=from+1;n<=to;n++)setTimeout(()=>{if(el.isConnected){el.textContent=ranks[n];el.className='k-reward-rank k-r'+n+' k-rankpulse';}},offset+(n-from-1)*300);}offset+=maxDelta*300+100;}}bind(a=>{if(a==='details'){panel(v,`<h2>保有銘柄の被害詳細</h2><div class="k-list">${r.loss.map(x=>`<p>${x.n}　${H.fmt(x.before)} → ${H.fmt(x.after)} (${x.before?((x.after/x.before-1)*100).toFixed(1):0}%)</p>`).join('')}</div>${button('戻る','back')}`);return bind(()=>rewardView(v));}if(current(v)&&v.stage==='reward')next(v,'notices');});bindTap(v,'reward',()=>next(v,'notices'));}
 function notices(v){close();if(!H.notices(()=>{if(current(v))next(v,'title');}))next(v,'title');}
