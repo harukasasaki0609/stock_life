@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STOCK LIFE 戦闘エフェクトデモ V23</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:#e5efff;font:14px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:14px}h1{font-size:22px;margin:4px 0}small{color:#9aafc8}.stage{margin:14px 0 10px;border:2px solid #52708e;background:#111;position:relative}canvas{width:100%;display:block;image-rendering:auto}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}button,select{font:inherit;color:#e5efff;background:#23364c;border:1px solid #526f90;border-radius:6px;padding:10px 4px;touch-action:manipulation}button:active,button.active{background:#39638c}button:disabled{opacity:.5}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.bar button{padding:8px 14px}#desc{min-height:42px;color:#bed0e7;line-height:1.5}.tag{color:#65d8ff;font-size:12px;letter-spacing:2px}footer{margin-top:12px;color:#8fa5be;font-size:12px}</style><main><div class="tag">STOCK LIFE / EFFECT LAB</div><h1>怪獣襲来・戦闘演出デモ V23 / HD-2D</h1><small>ボタンをタップして繰り返し比較できます。音声なし。</small><div class="stage"><canvas id="c" width="800" height="480"></canvas></div><div id="desc" aria-live="polite">演出を選択してください。</div><div class="bar"><label>速度 <select id="speed"><option value="0.6">ゆっくり</option><option value="1" selected>標準</option><option value="1.5">高速</option></select></label><button id="all">連続再生</button><button id="reset">リセット</button></div><div class="bar" style="margin:4px 0 10px"><label>撃破対象 <select id="defeatMonster" aria-label="怪獣撃破の対象"><option value="inflager">インフレイガー</option><option value="urikabedon">ウリカベドン</option><option value="volatiras">ボラティラス</option><option value="shiozukera">シオヅケラ</option><option value="losscanoid">ロスカノイド</option><option value="depletion">ディプレシオン</option></select></label><label style="font-size:12px;color:#9aafc8;cursor:pointer;border:1px solid #526f90;border-radius:6px;padding:7px 9px">透過画像を指定<input id="defeatFile" type="file" accept="image/png,image/webp,image/gif" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="撃破確認用の透過怪獣画像"></label><small id="defeatStatus" style="flex-basis:100%" aria-live="polite"></small></div><div class="controls" id="buttons"></div><footer>試作：機体・怪獣・背景は仮の描画素材（高精細エフェクト版）。ゲーム本体やHP計算には未接続。</footer></main><script>
-const c=document.querySelector('#c'),g=c.getContext('2d');g.scale(2,2);g.imageSmoothingEnabled=true;const $=s=>document.querySelector(s);const effects=[['punch','通常攻撃','突進 → 青い打撃爆発 → 衝撃波 → 後退'],['shield','防御','青い六角形バリアで攻撃を受け止める'],['hit','被弾','暗赤色の爆発とノックバック'],['charge','必殺技チャージ','素材0〜30フレーム：胸部コア収束 → フェードアウト'],['nova','ノヴァバースト','素材全109フレーム：胸部コア収束 → 極太ビーム → 着弾・消散'],['air','航空支援','ブルストライカー右→左飛来 → ミサイル・白煙 → 閃光・衝撃波・爆炎 → 黒煙消散（Canvas／1.6秒）'],['kill','怪獣撃破','白色フラッシュ・激しい振動 → 赤熱 → 上部から断片消滅・境界炎上 → 残火消散（Canvas／2.7秒）'],['lose','敗北','機体に火花・黒煙、画面暗転'],['crit','クリティカル','金色のダメージと強い衝撃'],['low','瀕死','HP25%以下の煙と火花'],['mod','改造能力発動','フォースフィールドの発動表示'],['ready','必殺技使用可能','ゲージ発光とREADY表示'],['warn','活動限界警告','残り3ターンの赤い警告'],['rare','レアボス出現','暗転・紫の雷・虚無の球体'],['slow','とどめ演出','スローモーションで打撃と衝撃波'],['win','勝利ポーズ','機体を中央に拡大して勝利表示'],['fire','マグマブラスト','GIF素材ベースの火球発射 → 多重爆炎・大爆発 → 残り火消散'],['crush','ギガントクラッシュ','地面を強打 → 黄金の地割れ → 巨大岩石柱5連撃 → 岩盤崩壊・瓦礫・土煙（Canvas／2.2秒）'],['thunder','サンダーカタストロフ','黄金電流による全身帯電・背鰭発光 → 極太の黄金雷撃 → 高精細な全身感電 → 火花・黒煙消散（WebP＋Canvas／2.2秒）'],['bio','バイオテンペスト','毒性エネルギー蓄積 → 全画面の猛毒暴風 → 毒霧・発光胞子・腐食エネルギー → 消散（WebP＋Canvas／3秒）'],['laser','デストロイキャノン','全身発光・単眼へのエネルギー収束 → 極太深紅レーザー → 継続照射・赤色火花・黒煙消散（WebP＋Canvas／2.2秒）'],['world','ワールドエンド','終末の分岐雷撃・連続落雷・残留電流'],['oishoShield','オイショーシールド','エネルギー展開 → 維持 → 攻撃防御 → 粒子へ消散']];let mode='',start=0,seq=-1,done=false;const dur=k=>k==='kill'?2700:k==='laser'?2200:k==='bio'?3000:k==='thunder'?2200:k==='crush'?2200:k==='air'?1600:k==='nova'?novaTotal:k==='charge'?novaChargeTotal:k==='fire'?1900:k==='oishoShield'?2400:k==='world'?3000:['nova','world','lose','rare','slow'].includes(k)?2600:1800;function play(i){defeatAwait=false;if(effects[i][0]==='kill'){const id=defeatSelect.value;defeatRequestArt(id);const pending=defeatPending.get(id);if(pending&&!defeatArt.has(id)){const requested=performance.now();start=requested;mode='';lastIdle=null;defeatActive=null;defeatAwait=true;$('#desc').textContent='怪獣撃破：正式画像を取得中…';pending.then(()=>{if(defeatAwait&&start===requested&&mode===''&&defeatSelect.value===id)play(i)});return;}}if(effects[i][0]==='laser'&&!destroyAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;destroyAtlasReady.then(()=>{if(start===requested&&mode==='')play(i)});return}if(effects[i][0]==='bio'&&!bioAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;bioAtlasReady.then(()=>{if(start===requested&&mode==='')play(i)});return}if(effects[i][0]==='thunder'&&!thunderAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;thunderAtlasReady.then(()=>{if(start===requested&&mode==='')play(i)});return}if((effects[i][0]==='nova'||effects[i][0]==='charge')&&!novaAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;novaAtlas.addEventListener('load',()=>{if(start===requested&&mode==='')play(i)},{once:true});return}lastIdle=null;mode=effects[i][0];defeatActive=null;if(mode==='kill')defeatBegin();start=performance.now();done=false;$('#desc').textContent=effects[i][1]+'：'+effects[i][2]+((mode==='laser'&&!destroyAtlas.naturalWidth||mode==='thunder'&&!thunderAtlas.naturalWidth||mode==='bio'&&!bioAtlas.naturalWidth)?'（素材の読み込み失敗）':'');document.querySelectorAll('.controls button').forEach((b,j)=>b.classList.toggle('active',i===j))}effects.forEach((e,i)=>{let b=document.createElement('button');b.textContent=e[1];b.onclick=()=>{seq=-1;play(i)};$('#buttons').append(b)});$('#all').onclick=()=>{seq=0;play(0)};$('#reset').onclick=()=>{start=performance.now();lastIdle=null;seq=-1;mode='';done=false;defeatActive=null;defeatAwait=false;$('#desc').textContent='演出を選択してください。';document.querySelectorAll('.controls button').forEach(b=>b.classList.remove('active'))};
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STOCK LIFE 戦闘エフェクトデモ V24</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#e5efff;font:14px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:14px}h1{font-size:22px;margin:4px 0}small{color:#9aafc8}.stage{margin:14px 0 10px;border:2px solid #52708e;background:#111;position:relative}canvas{width:100%;display:block;image-rendering:auto}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}button,select{font:inherit;color:#e5efff;background:#23364c;border:1px solid #526f90;border-radius:6px;padding:10px 4px;touch-action:manipulation}button:active,button.active{background:#39638c}button:disabled{opacity:.5}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.bar button{padding:8px 14px}#desc{min-height:42px;color:#bed0e7;line-height:1.5}.tag{color:#65d8ff;font-size:12px;letter-spacing:2px}footer{margin-top:12px;color:#8fa5be;font-size:12px}</style><main><div class="tag">STOCK LIFE / EFFECT LAB</div><h1>怪獣襲来・戦闘演出デモ V24 / HD-2D</h1><small>ボタンをタップして繰り返し比較できます。音声なし。</small><div class="stage"><canvas id="c" width="800" height="480"></canvas></div><div id="desc" aria-live="polite">演出を選択してください。</div><div class="bar"><label>速度 <select id="speed"><option value="0.6">ゆっくり</option><option value="1" selected>標準</option><option value="1.5">高速</option></select></label><button id="all">連続再生</button><button id="reset">リセット</button></div><div class="bar" style="margin:4px 0 10px"><label>撃破対象 <select id="defeatMonster" aria-label="怪獣撃破の対象"><option value="inflager">インフレイガー</option><option value="urikabedon">ウリカベドン</option><option value="volatiras">ボラティラス</option><option value="shiozukera">シオヅケラ</option><option value="losscanoid">ロスカノイド</option><option value="depletion">ディプレシオン</option></select></label><label style="font-size:12px;color:#9aafc8;cursor:pointer;border:1px solid #526f90;border-radius:6px;padding:7px 9px">透過画像を指定<input id="defeatFile" type="file" accept="image/png,image/webp,image/gif" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="撃破確認用の透過怪獣画像"></label><small id="defeatStatus" style="flex-basis:100%" aria-live="polite"></small></div><div class="controls" id="buttons"></div><footer>試作：機体・怪獣・背景は仮の描画素材（高精細エフェクト版）。ゲーム本体やHP計算には未接続。</footer></main><script>
+const c=document.querySelector('#c'),g=c.getContext('2d');g.scale(2,2);g.imageSmoothingEnabled=true;const $=s=>document.querySelector(s);const effects=[['punch','通常攻撃','突進 → 青い打撃爆発 → 衝撃波 → 後退'],['shield','防御','青い六角形バリアで攻撃を受け止める'],['hit','被弾','暗赤色の爆発とノックバック'],['charge','必殺技チャージ','素材0〜30フレーム：胸部コア収束 → フェードアウト'],['nova','ノヴァバースト','素材全109フレーム：胸部コア収束 → 極太ビーム → 着弾・消散'],['air','航空支援','ブルストライカー右→左飛来 → ミサイル・白煙 → 閃光・衝撃波・爆炎 → 黒煙消散（Canvas／1.6秒）'],['kill','怪獣撃破','白色フラッシュ・激しい振動 → 赤熱明滅 → 上部からドット単位の断片消滅 → 完全消滅（Canvas／2.7秒）'],['lose','敗北','機体に火花・黒煙、画面暗転'],['crit','クリティカル','金色のダメージと強い衝撃'],['low','瀕死','HP25%以下の煙と火花'],['mod','改造能力発動','フォースフィールドの発動表示'],['ready','必殺技使用可能','ゲージ発光とREADY表示'],['warn','活動限界警告','残り3ターンの赤い警告'],['rare','レアボス出現','暗転・紫の雷・虚無の球体'],['slow','とどめ演出','スローモーションで打撃と衝撃波'],['win','勝利ポーズ','機体を中央に拡大して勝利表示'],['fire','マグマブラスト','GIF素材ベースの火球発射 → 多重爆炎・大爆発 → 残り火消散'],['crush','ギガントクラッシュ','地面を強打 → 黄金の地割れ → 巨大岩石柱5連撃 → 岩盤崩壊・瓦礫・土煙（Canvas／2.2秒）'],['thunder','サンダーカタストロフ','黄金電流による全身帯電・背鰭発光 → 極太の黄金雷撃 → 高精細な全身感電 → 火花・黒煙消散（WebP＋Canvas／2.2秒）'],['bio','バイオテンペスト','毒性エネルギー蓄積 → 全画面の猛毒暴風 → 毒霧・発光胞子・腐食エネルギー → 消散（WebP＋Canvas／3秒）'],['laser','デストロイキャノン','全身発光・単眼へのエネルギー収束 → 極太深紅レーザー → 継続照射・赤色火花・黒煙消散（WebP＋Canvas／2.2秒）'],['world','ワールドエンド','終末の分岐雷撃・連続落雷・残留電流'],['oishoShield','オイショーシールド','エネルギー展開 → 維持 → 攻撃防御 → 粒子へ消散']];let mode='',start=0,seq=-1,done=false;const dur=k=>k==='kill'?2700:k==='laser'?2200:k==='bio'?3000:k==='thunder'?2200:k==='crush'?2200:k==='air'?1600:k==='nova'?novaTotal:k==='charge'?novaChargeTotal:k==='fire'?1900:k==='oishoShield'?2400:k==='world'?3000:['nova','world','lose','rare','slow'].includes(k)?2600:1800;function play(i){defeatAwait=false;if(effects[i][0]==='kill'){const id=defeatSelect.value;defeatRequestArt(id);const pending=defeatPending.get(id);if(pending&&!defeatArt.has(id)){const requested=performance.now();start=requested;mode='';lastIdle=null;defeatActive=null;defeatAwait=true;$('#desc').textContent='怪獣撃破：正式画像を取得中…';pending.then(()=>{if(defeatAwait&&start===requested&&mode===''&&defeatSelect.value===id)play(i)});return;}}if(effects[i][0]==='laser'&&!destroyAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;destroyAtlasReady.then(()=>{if(start===requested&&mode==='')play(i)});return}if(effects[i][0]==='bio'&&!bioAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;bioAtlasReady.then(()=>{if(start===requested&&mode==='')play(i)});return}if(effects[i][0]==='thunder'&&!thunderAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;thunderAtlasReady.then(()=>{if(start===requested&&mode==='')play(i)});return}if((effects[i][0]==='nova'||effects[i][0]==='charge')&&!novaAtlas.complete){const requested=performance.now();start=requested;mode='';lastIdle=null;novaAtlas.addEventListener('load',()=>{if(start===requested&&mode==='')play(i)},{once:true});return}lastIdle=null;mode=effects[i][0];defeatActive=null;if(mode==='kill')defeatBegin();start=performance.now();done=false;$('#desc').textContent=effects[i][1]+'：'+effects[i][2]+((mode==='laser'&&!destroyAtlas.naturalWidth||mode==='thunder'&&!thunderAtlas.naturalWidth||mode==='bio'&&!bioAtlas.naturalWidth)?'（素材の読み込み失敗）':'');document.querySelectorAll('.controls button').forEach((b,j)=>b.classList.toggle('active',i===j))}effects.forEach((e,i)=>{let b=document.createElement('button');b.textContent=e[1];b.onclick=()=>{seq=-1;play(i)};$('#buttons').append(b)});$('#all').onclick=()=>{seq=0;play(0)};$('#reset').onclick=()=>{start=performance.now();lastIdle=null;seq=-1;mode='';done=false;defeatActive=null;defeatAwait=false;$('#desc').textContent='演出を選択してください。';document.querySelectorAll('.controls button').forEach(b=>b.classList.remove('active'))};
 function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}function poly(p,col){g.fillStyle=col;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}function text(s,x,y,col='#fff',size=12,align='center'){g.font=`bold ${size}px monospace`;g.textAlign=align;g.fillStyle='#10131e';g.fillText(s,x+1,y+1);g.fillStyle=col;g.fillText(s,x,y)}function ring(x,y,r,col,w=3){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(x,y,Math.max(0,r),0,Math.PI*2);g.stroke()}function robot(x,y,scale=1,flash=false){g.save();g.translate(x,y);g.scale(scale,scale);let dark='#26364c',blue='#38699d',light=flash?(mode==='hit'?'#c87378':'#ffb1a1'):'#bed6e5';rect(-20,-7,17,32,dark);rect(4,-7,17,32,dark);rect(-23,17,22,9,light);rect(2,17,23,9,light);rect(-24,-49,48,40,dark);rect(-18,-46,36,34,blue);poly([[-18,-45],[0,-30],[18,-45],[13,-19],[-13,-19]],light);rect(-5,-34,10,11,'#4deaff');rect(-32,-49,14,16,light);rect(18,-49,14,16,light);rect(-34,-33,12,25,blue);rect(22,-33,12,25,blue);rect(-34,-14,12,8,light);rect(22,-14,12,8,light);rect(-13,-70,26,20,dark);rect(-10,-67,20,13,light);rect(-8,-62,16,4,'#43f5ff');poly([[-13,-65],[-23,-79],[-6,-69]],light);poly([[13,-65],[23,-79],[6,-69]],light);g.restore()}function beast(x,y,flash=false,rare=false){g.save();g.translate(x,y);let a=flash?'#ffb0a0':rare?'#46346d':'#83533e',b=rare?'#b67bff':'#f0a04c';poly([[15,-25],[40,-38],[65,-19],[37,-10],[13,3]],a);poly([[-32,-50],[-22,-76],[-5,-61],[8,-78],[25,-56],[31,-17],[19,6],[-19,6],[-34,-20]],'#352d39');poly([[-29,-47],[-12,-61],[10,-60],[25,-45],[22,-8],[-16,-6]],a);for(let i=0;i<4;i++)poly([[15+i*4,-50+i*10],[32+i*3,-65+i*10],[27+i*3,-42+i*10]],b);rect(-38,-51,27,21,a);rect(-40,-45,22,4,'#fbdc69');rect(-28,-51,6,4,'#ff3333');rect(-32,-22,15,20,a);rect(-23,-3,17,24,a);rect(8,-3,17,24,a);rect(-29,15,24,7,b);rect(4,15,25,7,b);rect(-9,-38,5,20,b);g.restore()}
 function city(){rect(0,0,400,240,'#28394f');rect(0,66,400,110,'#465366');for(let i=0;i<19;i++){let x=i*23,h=22+(i*37%72),y=163-h;rect(x,y,19,h,'#263143');rect(x+2,y+2,15,h-2,'#354458');for(let j=0;j<h-9;j+=11)for(let k=0;k<2;k++)rect(x+4+k*7,y+5+j,3,4,(i+j+k)%3?'#607080':'#bc9a67')}rect(0,163,400,77,'#454b58');rect(0,181,400,3,'#333944');for(let i=0;i<18;i++){let x=i*29%400,y=185+(i*17%49);rect(x,y,12,3,'#29313c')}poly([[130,164],[170,186],[153,200],[196,222],[190,240],[183,224],[142,200],[155,186]],'#222b36')}
 function particles(x,y,t,col,n=26,rad=65){for(let i=0;i<n;i++){let a=i*2.399,r=t*rad*(.4+(i%7)/10);rect(x+Math.cos(a)*r,y+Math.sin(a)*r+t*t*20,2+i%4,2+i%4,col)}}function bolt(x,y,seed,col){g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.moveTo(x+16,34);for(let i=1;i<=8;i++)g.lineTo(x+Math.sin(i*4+seed)*15,34+(y-34)*i/8);g.stroke()}function blast(x,y,t,col='#ffad45'){if(t<0||t>1)return;g.save();g.globalAlpha=1-t*.8;ring(x,y,8+t*48,col,4);for(let i=0;i<7;i++){let a=i*2.4;let r=(1-t)*16+3;rect(x+Math.cos(a)*t*26-r,y+Math.sin(a)*t*26-r,r*2,r*2,i%2?col:'#fff1ab')}particles(x,y,t,col);g.restore()}function meter(x,y,w,p,col){rect(x,y,w,9,'#121c2a');rect(x+1,y+1,(w-2)*p,7,col)}function banner(s,col='#7be9ff'){rect(0,92,400,34,'#111b31');rect(0,92,400,2,col);rect(0,124,400,2,col);text(s,200,114,col,17)}
@@ -742,22 +742,20 @@ function destroyCannonScene(t){
  g.restore();rect(0,0,400,30,'#111d2d');text('ロスカノイド',9,11,'#ffd5b1',10,'left');text('オイショーグン',391,11,'#bceaff',10,'right');meter(9,15,147,1,'#e56d55');meter(244,15,147,hit?.51:1,'#43d6a3');meter(301,26,90,.5,'#5bbaff');text('TURN 01/15',200,22,'#e4efff',10);
 }
 
-// V23: shared, alpha-aware top-down boss defeat. Only the kill scene uses these helpers.
+// V24: shared, alpha-aware top-down pixel dissolution (no external effects). Only the kill scene uses these helpers.
 const defeatMonsters=[['inflager','インフレイガー'],['urikabedon','ウリカベドン'],['volatiras','ボラティラス'],['shiozukera','シオヅケラ'],['losscanoid','ロスカノイド'],['depletion','ディプレシオン']];
 const defeatSelect=$('#defeatMonster'),defeatStatus=$('#defeatStatus'),defeatFile=$('#defeatFile');
 const defeatArt=new Map(),defeatPending=new Map(),defeatMocks=new Map(),defeatAttempted=new Set();
 let defeatActive=null,defeatManifest=null,defeatFileRevision=0,defeatAwait=false;
 function defeatSurface(w,h){const a=document.createElement('canvas');a.width=w;a.height=h;return a;}
-// All random fields and particle births are fixed in sprite space; replay is time-based.
+// All dissolve thresholds are fixed in sprite space; replay is time-based.
 function defeatHash(x,y,z=0){let v=Math.imul(x+127,374761393)^Math.imul(y+271,668265263)^Math.imul(z+17,1597334677);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296;}
 function defeatNoise(x,y,s,z){const a=Math.floor(x/s),b=Math.floor(y/s);let u=x/s-a,v=y/s-b;u=u*u*(3-2*u);v=v*v*(3-2*v);const p=defeatHash(a,b,z)*(1-u)+defeatHash(a+1,b,z)*u,q=defeatHash(a,b+1,z)*(1-u)+defeatHash(a+1,b+1,z)*u;return p*(1-v)+q*v;}
 function defeatPalette(hex){return hex.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);}
-const defeatFireColors=['#29060b','#540a13','#8e101b','#c51b20','#ed2923','#ff4824','#ff722a','#ff9d34','#ffc34a','#ffe67d','#fff5bd','#fff8ec'];
-const defeatFireRGB=defeatPalette(defeatFireColors);
-const defeatHeatRGB=defeatPalette(['#190711','#540b17','#97171d','#d72c25','#ff5830','#ff984b','#ffe2a5']);
+const defeatHeatRGB=defeatPalette(['#18090f','#520e17','#981b23','#d4312b','#f55738','#ff9460','#ffddaa']);
 function defeatRamp(p,v){const n=clamp(v)*(p.length-1),i=Math.min(p.length-2,Math.floor(n)),f=n-i;return p[i].map((a,j)=>a+(p[i+1][j]-a)*f);}
 function defeatRGBLut(p){return Array.from({length:256},(_,i)=>defeatRamp(p,i/255));}
-const defeatHeatLut=defeatRGBLut(defeatHeatRGB),defeatEdgeLut=defeatRGBLut(defeatFireRGB);
+const defeatHeatLut=defeatRGBLut(defeatHeatRGB);
 // Capture the unmodified V22 mock beast into a transparent temporary layer. The
 // scratch region is restored immediately so selecting an effect cannot disturb another frame.
 function defeatMock(rare){
@@ -774,24 +772,26 @@ function defeatPrepare(source,anchorX,anchorY,unit){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);top=Math.min(top,y);bot=Math.max(bot,y);}
  if(r<l)throw new Error('透明画像に描画部分がありません');
  const w=r-l+1,h=bot-top+1,canvas=defeatSurface(w,h),q=canvas.getContext('2d'),original=ctx.getImageData(l,top,w,h),out=q.createImageData(w,h),src=original.data;
- const cutoff=new Float32Array(w*h),lightness=new Uint8Array(w*h),solid=[];
+ const cutoff=new Float32Array(w*h),lightness=new Uint8Array(w*h);
+ let earliest=Infinity,latest=-Infinity;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=y*w+x,j=i*4;if(!src[j+3]){cutoff[i]=-1;continue;}
-  const u=x/w,v=y/Math.max(1,h-1),edge=Math.sin(Math.PI*v)**.40;
-  // Broad undulating front + clustered holes + fine, irregular chip edges.
-  const pocket=clamp((defeatNoise(x,y,Math.max(5,w*.045),11)-.65)/.22);
-  const n=(defeatNoise(x,y,Math.max(10,w*.13),1)-.5)*.32+(defeatNoise(x,y,Math.max(4,w*.037),2)-.5)*.21+(defeatNoise(x,y,3,3)-.5)*.085+(defeatHash(x,y,4)-.5)*.032-.12*pocket;
-  const a0=Math.sin(u*15+1.1)*.048+Math.sin(u*32+2.4)*.025;
-  cutoff[i]=700+1600*clamp(v+edge*(n+a0));lightness[i]=Math.round(src[j]*.299+src[j+1]*.587+src[j+2]*.114);
-  if(src[j+3]>170)solid.push(i);
+  const v=y/Math.max(1,h-1);
+  // Fine single-pixel thresholds with occasional adjacent two/three-pixel chips.
+  // The height term dominates; local noise makes a porous, jagged advancing front.
+  const grain=defeatHash(x,y,4),cluster=defeatNoise(x,y,2.5,3),
+        broad=defeatNoise(x,y,Math.max(8,w*.10),1),
+        mid=defeatNoise(x,y,Math.max(4,w*.035),2);
+  const shared=defeatHash(Math.floor(x/3),Math.floor(y/3),21)>.82;
+  const fine=shared?defeatHash(Math.floor(x/2),Math.floor(y/2),22):grain;
+  const order=v+.105*(fine-.5)+.055*(cluster-.5)+.13*(broad-.5)+.08*(mid-.5);
+  cutoff[i]=order;earliest=Math.min(earliest,cutoff[i]);latest=Math.max(latest,cutoff[i]);
+  lightness[i]=Math.round(src[j]*.299+src[j+1]*.587+src[j+2]*.114);
  }
- // Stratified source pixels: a bounded number of flame/ember origins tied to real fragments.
- const events=[],step=Math.max(7,Math.round(Math.sqrt(w*h/230)));
- for(let yy=0;yy<h;yy+=step)for(let xx=0;xx<w;xx+=step){
-  let chosen=-1;for(let k=0;k<12;k++){let x=Math.min(w-1,xx+Math.floor(defeatHash(xx,yy,k+12)*step)),y=Math.min(h-1,yy+Math.floor(defeatHash(xx,yy,k+39)*step)),i=y*w+x;if(src[i*4+3]>170){chosen=i;break;}}
-  if(chosen<0)continue;let i=chosen,x=i%w,y=(i/w)|0,seed=events.length+1;events.push({x,y,at:cutoff[i],seed,life:220+defeatHash(seed,2,9)*200,size:.55+defeatHash(seed,3,8)*.82});
- }
- return {canvas,q,original,out,cutoff,lightness,w,h,ox:(l-anchorX)*unit,oy:(top-anchorY)*unit,unit,events,solidCount:solid.length};
+ // Normalize over visible pixels, not transparent margins. Never re-roll per frame.
+ const span=latest-earliest;
+ for(let i=0;i<cutoff.length;i++)if(src[i*4+3])cutoff[i]=span>0?700+1600*(cutoff[i]-earliest)/span:2300;
+ return {canvas,q,original,out,cutoff,lightness,w,h,ox:(l-anchorX)*unit,oy:(top-anchorY)*unit,unit};
 }
 // Accept the existing game's transparent battle images (same origin) or local PNG/WebP.
 // Scale only a temporary render copy, never mutate a supplied asset.
@@ -819,60 +819,47 @@ function defeatRequestArt(id){
 defeatSelect.addEventListener('change',()=>{defeatFileRevision++;defeatFile.value='';defeatRequestArt(defeatSelect.value);defeatUpdateStatus();if(mode==='kill'||defeatAwait){seq=-1;play(effects.findIndex(e=>e[0]==='kill'));}});
 defeatFile.addEventListener('change',async()=>{const file=defeatFile.files[0];if(!file)return;const id=defeatSelect.value,rev=++defeatFileRevision,url=URL.createObjectURL(file);try{const s=await defeatLoadImage(url);if(rev!==defeatFileRevision)return;defeatArt.set(id,s);defeatUpdateStatus();if(mode==='kill'||defeatAwait){seq=-1;play(effects.findIndex(e=>e[0]==='kill'));}}catch(e){if(rev===defeatFileRevision)defeatStatus.textContent='撃破確認：'+e.message;}finally{URL.revokeObjectURL(url);}});
 function defeatBegin(){const id=defeatSelect.value;defeatRequestArt(id);const entry=defeatMonsters.find(m=>m[0]===id)||defeatMonsters[0];defeatActive={id:entry[0],name:entry[1],sprite:defeatArt.get(id)||defeatMock(id==='depletion')};}
-// 12-color procedural pixel-fire atlas, generated once, no added image bytes.
-let defeatFlames=null;
-function defeatFlameAtlas(){if(defeatFlames)return defeatFlames;const a=defeatSurface(24*12,32*6),q=a.getContext('2d'),im=q.createImageData(a.width,a.height),d=im.data;
- for(let v=0;v<6;v++)for(let f=0;f<12;f++)for(let y=0;y<32;y++)for(let x=0;x<24;x++){
-  const h=(31-y)/31,phase=f*Math.PI/6,center=11.5+Math.sin(h*6.2+phase+v)*3.1*h+Math.sin(h*12-phase*.5+v)*1.25;
-  let field=-2;
-  for(let j=0;j<3;j++){
-   const side=j-1,height=j===1?.96:.44+.38*defeatHash(v,j,2),hh=h/height;if(hh>1)continue;
-   const bend=side*(3.2+hh*2)+Math.sin(hh*7+phase+v+j)*2*hh;
-   const width=(j===1?6.0:4.5)*Math.pow(Math.max(0,1-hh),.73)*(.80+.20*Math.sin(phase+hh*9+j));
-   const n=(defeatNoise(x+f*.65,y-f*1.5,3.7,v*9+j)-.5)*2.6+(defeatHash(x,y,v+f*19)-.5)*.65;
-   field=Math.max(field,1-Math.abs(x-center-bend)/Math.max(.4,width)+n*.19-hh*.12);
-  }
-  if(field<.04||h>.96)continue;
-  const intensity=clamp(field*.74+(1-h)*.23+(defeatNoise(x,y+f*2,3,27+v)-.5)*.24),k=Math.min(11,Math.floor(intensity*11.6)),rgb=defeatFireRGB[k],i=((v*32+y)*a.width+f*24+x)*4;
-  d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=field<.14?180:255;
- }
- q.putImageData(im,0,0);defeatFlames=a;return a;
+// V24: no flame atlas, sparks, embers, smoke or external glow. Only sprite pixels.
+function defeatShake(ms){
+ if(ms>=2300)return [0,0];
+ const f=ms<500?1:Math.pow(1-clamp((ms-500)/1800),1.05),tick=Math.floor(ms/37);
+ const a=defeatHash(tick,7,15),b=defeatHash(tick,8,15);
+ return [Math.round((a-.5)*12*f*2)/2,Math.round((b-.5)*7*f*2)/2];
 }
-function defeatShake(ms){if(ms>=2300)return [0,0];const f=ms<500?1:Math.pow(1-clamp((ms-500)/1800),1.05),tick=Math.floor(ms/37),a=defeatHash(tick,7,15),b=defeatHash(tick,8,15);return [Math.round((a-.5)*10*f),Math.round((b-.5)*6*f)];}
 function defeatMask(s,ms){
  const src=s.original.data,d=s.out.data;d.set(src);
- const hot=clamp((ms-300)/500),heat=hot*(.71+.18*Math.sin(ms*.037)+.07*Math.sin(ms*.073));
- const flash=ms<48?1-ms/48:0;
+ // One short white flash; red pulses at a moderate rate, with source shading retained.
+ const flash=ms<80?1-ms/80:0;
+ const hot=clamp((ms-300)/150),pulse=.5+.5*Math.cos((ms-420)*Math.PI*2/440);
+ const heat=hot*(.10+.61*pulse);
  for(let i=0;i<s.cutoff.length;i++){
-  const j=i*4;if(!src[j+3])continue;const left=s.cutoff[i]-ms;if(left<=0){d[j+3]=0;continue;}
-  const l=s.lightness[i],rgb=defeatHeatLut[l],edge=ms>=570?clamp((170-left)/170):0;
-  const er=defeatEdgeLut[Math.min(255,Math.round(80+l*.38+edge*110))],e=edge*.94;
-  for(let k=0;k<3;k++){let n=src[j+k]*(1-heat)+rgb[k]*heat;n=n*(1-e)+er[k]*e;d[j+k]=n*(1-flash)+255*flash;}
+  const j=i*4;if(!src[j+3])continue;
+  const left=s.cutoff[i]-ms;
+  if(left<=0||ms>=2300){d[j+3]=0;continue;}
+  const l=s.lightness[i],rgb=defeatHeatLut[l];
+  // Brief color change only on the surviving pixels about to disappear.
+  const edge=ms>=700?clamp((100-left)/100):0;
+  const mix=heat+(1-heat)*edge*.53;
+  for(let k=0;k<3;k++){
+   const n=src[j+k]*(1-mix)+rgb[k]*mix;
+   d[j+k]=n*(1-flash)+255*flash;
+  }
  }
  s.q.putImageData(s.out,0,0);
 }
-function defeatBurn(g,s,ms,x,y){
- const [dx,dy]=defeatShake(ms),u=s.unit,px=x+s.ox,py=y+s.oy,flames=defeatFlameAtlas();
- if(ms<2300){defeatMask(s,ms);g.save();g.imageSmoothingEnabled=false;g.drawImage(s.canvas,Math.round(px+dx),Math.round(py+dy),s.w*u,s.h*u);g.restore();}
+function defeatDissolve(g,s,ms,x,y){
+ if(ms>=2300)return;
+ const [dx,dy]=defeatShake(ms),u=s.unit;
+ defeatMask(s,ms);
  g.save();g.imageSmoothingEnabled=false;
- // Flames are born just before a fragment is erased; origins follow the shaking sprite.
- for(const e of s.events){if(e.seed%5===0)continue;const age=ms-e.at+110;if(ms<700||ms>=2300||age<0||age>260)continue;
-  const env=Math.min(1,age/52,(260-age)/75)*clamp((2300-ms)/80),sz=e.size*env;
-  if(sz<.12)continue;const xx=px+e.x*u+dx,yy=py+e.y*u+dy,w=11*sz,h=17*sz;
-  g.globalAlpha=.78+.19*defeatHash(e.seed,4,8);const frame=Math.floor((age+e.seed*23)/29)%12;g.drawImage(flames,frame*24,e.seed%6*32,24,32,Math.round(xx-w/2),Math.round(yy-h+2),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
- }
- // Released embers move independently, with both ascending and falling fragments.
- for(const e of s.events){if(e.seed%3===0)continue;const age=ms-e.at;if(age<0||age>e.life||ms>=2700)continue;
-  const f=age/e.life,sec=age/1000,up=defeatHash(e.seed,8,8)>.29,[sx,sy]=defeatShake(e.at),vx=(defeatHash(e.seed,6,4)-.5)*52,vy=up?-(23+defeatHash(e.seed,5,7)*55):12+defeatHash(e.seed,5,7)*24;
-  const xx=px+e.x*u+sx+vx*sec,yy=py+e.y*u+sy+vy*sec+(up?22:84)*sec*sec;
-  const alpha=(1-f)*clamp((2700-ms)/100),r=e.size*(1-.42*f),k=Math.min(10,Math.floor(3+7*(1-f)));g.globalAlpha=alpha;g.fillStyle=defeatFireColors[Math.max(1,k-3)];g.fillRect(Math.round(xx-r*.55),Math.round(yy-r),Math.max(1,Math.round(r*2)),Math.max(1,Math.round(r*2.6)));g.fillStyle=defeatFireColors[k];g.fillRect(Math.round(xx),Math.round(yy),Math.max(1,Math.round(r)),Math.max(1,Math.round(r)));if(f<.25&&e.seed%4===0){g.fillStyle='#fff5bd';g.fillRect(Math.round(xx),Math.round(yy-1),1,1);}
- }
+ // Align to the backing canvas pixel grid, so the mask and body shake together.
+ g.drawImage(s.canvas,Math.round((x+s.ox+dx)*2)/2,Math.round((y+s.oy+dy)*2)/2,s.w*u,s.h*u);
  g.restore();
 }
 function defeatScene(t){
  if(!defeatActive)defeatBegin();const ms=clamp(t)*2700,s=defeatActive.sprite,rx=96,bx=298,by=174;
  city();shadow(rx,174);if(ms<2300){g.save();g.globalAlpha=1-clamp((ms-1750)/550);shadow(bx,by);g.restore();}
- robot(rx,174);defeatBurn(g,s,ms,bx,by);
+ robot(rx,174);defeatDissolve(g,s,ms,bx,by);
  // Original lab layout and UI; HP is already zero at confirmed defeat, not during dissolution.
  if(ms>=2700)banner('怪獣撃破！','#ffe477');rect(0,0,400,30,'#111d2d');text('オイショーグン',9,11,'#bceaff',10,'left');text(defeatActive.name,391,11,'#ffd5b1',10,'right');meter(9,15,147,1,'#43d6a3');meter(244,15,147,0,'#e56d55');meter(9,26,90,.5,'#5bbaff');text('TURN 01/15',200,22,'#e4efff',10);
 }
