@@ -295,6 +295,53 @@ function getMonsterChargeDefs(){return monsterChargeDefs||(monsterChargeDefs=Arr
   w:[2,1,1][k]+r(4)*[2,2,1][k],h:[12,6,2][k]+r(5)*[13,9,3][k],
   rise:1.02+r(6)*.18,alpha:.72+r(7)*.28,back:r(8)<.43,phase:r(9)*6.283};
 }));}
+// V27: shared, softly masked rising color patches. No particle or palette changes.
+let monsterChargeAuraDefs;
+function getMonsterChargeAuraDefs(){return monsterChargeAuraDefs||(monsterChargeAuraDefs=Array.from({length:24},(_,i)=>{
+ const r=j=>monsterChargeRnd(27001+i*47+j*131),k=i<4?0:i<12?1:2;
+ const start=(i%6)*112+r(1)*82;
+ return {x:.04+.92*((i*.61803398875+r(2)*.13)%1),start,life:Math.min(1000-start,680+r(3)*190),
+  w:[.25,.14,.065][k]+r(4)*[.10,.06,.035][k],h:[.52,.35,.20][k]+r(5)*[.30,.24,.18][k],
+  back:i%5!==1&&i%5!==3,alpha:.64+r(6)*.36,phase:r(7)*6.283,tex:i%6};
+}));}
+const monsterChargeAuraCache=new WeakMap();
+let monsterChargeAuraSurface;
+function monsterChargeAuraTextures(p){
+ if(monsterChargeAuraCache.has(p))return monsterChargeAuraCache.get(p);
+ // Create small procedural color-density textures once, with soft, irregular internal gaps.
+ const textures=Array.from({length:6},(_,i)=>{
+  const c=document.createElement('canvas');c.width=48;c.height=96;const g=c.getContext('2d'),r=j=>monsterChargeRnd(27371+i*71+j*139);
+  for(let j=0;j<5;j++){
+   const xx=24+(r(j*5+1)-.5)*15,yy=48+(r(j*5+2)-.5)*49,rx=12+r(j*5+3)*10,ry=23+r(j*5+4)*25;
+   g.save();g.translate(xx,yy);g.scale(rx,ry);const gr=g.createRadialGradient(0,0,0,0,0,1);
+   const col=p[[2,3,4,3,2][j]];gr.addColorStop(0,col+'FF');gr.addColorStop(.34,col+'CF');gr.addColorStop(.68,col+'60');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();
+  }
+  // Smooth fade at texture edges, even where several irregular lobes overlap.
+  g.globalCompositeOperation='destination-in';for(const vertical of [false,true]){
+   const gr=g.createLinearGradient(0,0,vertical?0:48,vertical?96:0);
+   gr.addColorStop(0,'transparent');gr.addColorStop(.20,'#fff');gr.addColorStop(.80,'#fff');gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(0,0,48,96);
+  }return c;
+ });monsterChargeAuraCache.set(p,textures);return textures;
+}
+function monsterChargeAura(g,ms,bounds,p,back,left,right,particleTop,power,fade){
+ const {y,w,h,ground}=bounds,top=Math.max(particleTop,ground-(ground-y+.2*h)*1.2/1.1),H=ground-top,W=right-left;
+ if(W<=0||H<=0)return;
+ // Reuse a small field-local surface, using the same logical units as the existing particles.
+ if(!monsterChargeAuraSurface)monsterChargeAuraSurface=document.createElement('canvas');
+ const surface=monsterChargeAuraSurface,sw=Math.ceil(W),sh=Math.ceil(H);
+ if(surface.width!==sw||surface.height!==sh){surface.width=sw;surface.height=sh;}
+ const a=surface.getContext('2d'),tex=monsterChargeAuraTextures(p);
+ a.clearRect(0,0,sw,sh);a.save();a.scale(sw/W,sh/H);a.translate(-left,-top);a.imageSmoothingEnabled=true;
+ for(const d of getMonsterChargeAuraDefs()){if(d.back!==back||ms<d.start)continue;const f=(ms-d.start)/d.life;if(f>=1)continue;
+  const ww=w*d.w*(.94+.06*Math.sin(d.phase+f*4)),hh=H*d.h,q=f*(.82+.18*f),cx=left+W*d.x,cy=ground+hh*.36-(H+hh*.72)*q;
+  a.globalAlpha=d.alpha*Math.min(1,f*7,(1-f)*4)*(.88+.12*Math.sin(d.phase+f*6));a.drawImage(tex[d.tex],cx-ww/2,cy-hh/2,ww,hh);
+ }
+ // Apply an envelope to the whole field: both sides fade before the clip edges.
+ a.globalAlpha=1;a.globalCompositeOperation='destination-in';
+ for(const vertical of [false,true]){const gr=a.createLinearGradient(vertical?0:left,vertical?top:0,vertical?0:right,vertical?ground:0);
+  gr.addColorStop(0,'transparent');gr.addColorStop(vertical?.12:.16,'#fff');gr.addColorStop(vertical?.94:.84,'#fff');gr.addColorStop(1,'transparent');a.fillStyle=gr;a.fillRect(left,top,W,H);}
+ a.restore();g.save();g.globalCompositeOperation='source-over';g.globalAlpha=(back?.23:.16)*(.62+.38*power)*fade;g.imageSmoothingEnabled=true;g.drawImage(surface,left,top,W,H);g.restore();
+}
 function monsterChargeLab(g,t,bounds,p,pass,right,scale=1){
  const ms=t*1000;if(ms<=0||ms>=1000)return;
  const {x,y,w,h,ground}=bounds,back=pass==='back',power=clamp(ms/750,0,1),fade=1-clamp((ms-850)/150,0,1),a=(.42+.58*power)*fade;
@@ -302,6 +349,7 @@ function monsterChargeLab(g,t,bounds,p,pass,right,scale=1){
  if(edge<=left||ground+9<=top)return;
  g.save();g.beginPath();g.rect(left,top,edge-left,ground-top+9);g.clip();
  if(back){g.save();g.translate(x+w/2,ground-2);g.scale(1,.17);const r=w*.61,gr=g.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,p[4]);gr.addColorStop(.32,p[3]);gr.addColorStop(.72,p[1]);gr.addColorStop(1,'transparent');g.globalAlpha=.45*a;g.fillStyle=gr;g.fillRect(-r,-r,r*2,r*2);g.restore();}
+ monsterChargeAura(g,ms,bounds,p,back,left,edge,top,power,fade);
  for(const d of getMonsterChargeDefs()){if(d.back!==back||ms<d.start)continue;const f=(ms-d.start)/d.life;if(f>=1)continue;
   const q=f*(.68+.32*f),px=Math.round((x+w*(1.1*d.x-.05))*2)/2,py=Math.round((ground-(ground-y+.2*h)*d.rise/1.1*q)*2)/2;
   const len=Math.min(ground-py,d.h*scale*(.75+.25*power)),wide=d.w*scale,op=d.alpha*a*Math.min(1,f*12,(1-f)*5)*(.89+.11*Math.sin(ms*.024+d.phase));
@@ -403,6 +451,8 @@ function playNormalAttack(v,token,impact,{guarded=false,preLog=[]}={}){
  c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';scene.append(c);
  const g=c.getContext('2d'),rate=speed,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const oldA=attacker.style.transform,oldT=target.style.transform,oldS=scene.style.transform,oldFx=fx?.style.cssText,oldMod=mod?.style.zIndex;
+ // Use only the two sprite layers below the existing impact canvas (3) and UI (4).
+ const spriteZ=[attacker,target].map(el=>[el,el.style.getPropertyValue('z-index'),el.style.getPropertyPriority('z-index')]);
  const baseA=getComputedStyle(attacker).transform,baseT=getComputedStyle(target).transform;
  const transform=(x,base)=>`translateX(${x}px) ${base==='none'?'':base}`.trim();
  const active=()=>current(v)&&token===session&&dialog===d&&d.open&&scene.isConnected&&c.isConnected;
@@ -422,7 +472,8 @@ function playNormalAttack(v,token,impact,{guarded=false,preLog=[]}={}){
  const ghost=document.createElement('canvas');let ghostReady=false;
  function prepareGhost(){if(ghostReady||!attacker.complete||!attacker.naturalWidth)return;const k=Math.min(1,384/Math.max(attacker.naturalWidth,attacker.naturalHeight));ghost.width=Math.max(1,Math.round(attacker.naturalWidth*k));ghost.height=Math.max(1,Math.round(attacker.naturalHeight*k));const q=ghost.getContext('2d');if(!q)return;q.drawImage(attacker,0,0,ghost.width,ghost.height);q.globalCompositeOperation='source-atop';q.globalAlpha=.35;q.fillStyle=p[4];q.fillRect(0,0,ghost.width,ghost.height);ghostReady=true;}
  return new Promise(resolve=>{let raf=0,watch=0,done=false;const start=performance.now();
- const finish=(apply=true)=>{if(done)return;done=true;try{if(apply)land();}finally{cancelAnimationFrame(raf);clearTimeout(watch);c.remove();ghost.width=ghost.height=0;attacker.style.transform=oldA;target.style.transform=oldT;scene.style.transform=oldS;if(fx)fx.style.cssText=oldFx;if(mod)mod.style.zIndex=oldMod;if(normalCleanup===finish)normalCleanup=null;resolve();}};normalCleanup=finish;
+ const finish=(apply=true)=>{if(done)return;done=true;try{if(apply)land();}finally{cancelAnimationFrame(raf);clearTimeout(watch);c.remove();ghost.width=ghost.height=0;attacker.style.transform=oldA;target.style.transform=oldT;scene.style.transform=oldS;for(const [el,z,priority] of spriteZ){if(z)el.style.setProperty('z-index',z,priority);else el.style.removeProperty('z-index');}if(fx)fx.style.cssText=oldFx;if(mod)mod.style.zIndex=oldMod;if(normalCleanup===finish)normalCleanup=null;resolve();}};normalCleanup=finish;
+ attacker.style.zIndex='2';target.style.zIndex='1';
  const tick=now=>{if(!active())return finish(false);try{const ms=Math.min(800,Math.max(0,(now-start)*rate)),W=scene.clientWidth,H=scene.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);
  if(ms>=220)land();if(ms>=800)return finish();if(!W||!H){raf=requestAnimationFrame(tick);return;}
  if(c.width!==Math.round(W*ratio)||c.height!==Math.round(H*ratio)){c.width=Math.round(W*ratio);c.height=Math.round(H*ratio);}g.setTransform(c.width/W,0,0,c.height/H,0,0);g.clearRect(0,0,W,H);
