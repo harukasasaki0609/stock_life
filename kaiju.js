@@ -441,7 +441,7 @@ function healTint(img,p){
 }
 function healDraw(g,atlas,ms,b){
  if(ms<0||ms>=healTotal)return;
- const i=healEnds.findIndex(end=>ms<end),scale=Math.max(b.w/78,b.h/82)*1.13*0.8,w=90*scale,h=96*scale;
+ const i=healEnds.findIndex(end=>ms<end),scale=Math.max(b.w/78,b.h/82)*1.13*0.8*0.6,w=90*scale,h=96*scale;
  g.save();g.imageSmoothingEnabled=false;g.drawImage(atlas,(i%10)*90,Math.floor(i/10)*96,90,96,b.x+b.w/2-w/2,b.y+b.h/2-h/2,w,h);g.restore();
 }
 function playAutoHeal(v,token,events){
