@@ -212,22 +212,24 @@
 @keyframes k-hud-cell-arrival{0%{filter:brightness(2.5)}100%{filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){#kaijuWindow.k-battle .k-sp-cells b,#kaijuWindow.k-battle .k-sp-cells,#kaijuWindow.k-battle .k-sp::after{animation:none!important;transition:none!important;}#kaijuWindow.k-battle .k-sp::after{display:none;}}
 
-/* HP-only angular armor HUD. Horizontal padding is inside the existing auto-width box. */
+/* HP-only armor HUD: 30 degrees from vertical; original outer box retained. */
 #kaijuWindow.k-battle .k-bar:not(.k-sp){
- --k-hp-skew:-45deg; --k-hp-outline:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%);
- --k-hp-inner:polygon(23px 0,100% 0,calc(100% - 23px) 100%,0 100%);
- padding:0 11px;clip-path:var(--k-hp-outline);background:linear-gradient(180deg,#a0b2c1,#405365 48%,#748899);border-color:transparent;box-shadow:none;
+ --k-hp-skew:-30deg; padding:0; border-color:transparent; background:transparent; clip-path:none; box-shadow:none;
 }
-#kaijuWindow.k-battle .k-meter-enemy .k-bar:not(.k-sp){
- --k-hp-skew:45deg;--k-hp-outline:polygon(0 0,calc(100% - 24px) 0,100% 100%,24px 100%);
- --k-hp-inner:polygon(0 0,calc(100% - 23px) 0,100% 100%,23px 100%);
+#kaijuWindow.k-battle .k-meter-enemy .k-bar:not(.k-sp){--k-hp-skew:30deg;clip-path:none;}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-hp-track{
+ position:absolute; inset:0 7px; transform:skewX(var(--k-hp-skew)); overflow:hidden; isolation:isolate;
+ background:#0a1420; outline:1px solid #8499ab; outline-offset:-1px;
+ box-shadow:inset 0 0 0 2px #405365;
 }
-#kaijuWindow.k-battle .k-bar:not(.k-sp)::before{content:'';position:absolute;inset:1px 0;clip-path:var(--k-hp-inner);background:#0a1420;z-index:0;pointer-events:none;}
-#kaijuWindow.k-battle .k-bar:not(.k-sp) i{height:calc(100% - 2px);top:1px;transform:skewX(var(--k-hp-skew));background:linear-gradient(180deg,var(--k-mid),var(--k-dark));box-shadow:inset 0 1px 0 #ffffff40,inset -2px 0 #eaffff,inset -5px 0 5px -3px #eaffff;}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-hp-track::before,
+#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-hp-track::after{content:'';position:absolute;inset:0;pointer-events:none;}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-hp-track::before{background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1.5px),#ffffff26 calc(10% - 1.5px),#ffffff26 10%);z-index:0;}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-hp-track::after{z-index:4;box-shadow:inset 0 0 0 1px #a0b2c1,inset 0 0 0 2px #748899;}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) i{height:100%;background:linear-gradient(180deg,var(--k-mid),var(--k-dark));box-shadow:inset 0 1px 0 #ffffff40,inset -2px 0 #eaffff,inset -5px 0 5px -3px #eaffff;}
 #kaijuWindow.k-battle .k-meter-enemy .k-bar:not(.k-sp) i{box-shadow:inset 0 1px 0 #ffffff40,inset 2px 0 #eaffff,inset 5px 0 5px -3px #eaffff;}
-#kaijuWindow.k-battle .k-bar:not(.k-sp)::after{content:'';position:absolute;inset:1px 11px;transform:skewX(var(--k-hp-skew));background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1px),#ffffff26 calc(10% - 1px),#ffffff26 10%);z-index:3;pointer-events:none;}
-#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-gauge-delta{top:1px;bottom:1px;transform:skewX(var(--k-hp-skew));}
-#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-gauge-delta.loss{animation-name:k-hp-angular-loss;}
-#kaijuWindow.k-battle .k-meter-enemy .k-bar:not(.k-sp) .k-gauge-delta.loss{animation-name:k-hp-angular-loss-enemy;}
-@keyframes k-hp-angular-loss{0%,35%{clip-path:inset(0);opacity:.95}100%{clip-path:inset(0 100% 0 0);opacity:0}}
-@keyframes k-hp-angular-loss-enemy{0%,35%{clip-path:inset(0);opacity:.95}100%{clip-path:inset(0 0 0 100%);opacity:0}}
+#kaijuWindow.k-battle .k-hp-track .k-hp-lines{position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1.5px),#ffffff32 calc(10% - 1.5px),#ffffff32 10%);}
+#kaijuWindow.k-battle .k-meter-enemy .k-hp-track::before{transform:scaleX(-1);}
+#kaijuWindow.k-battle .k-meter-enemy .k-hp-lines{transform:scaleX(-1);}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) .k-gauge-delta{top:0;bottom:0;}
+#kaijuWindow.k-battle .k-bar[data-level=empty] .k-hp-lines{opacity:.25;}
