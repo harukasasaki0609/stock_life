@@ -155,7 +155,7 @@ function meter(f,label,side){return `<div class="k-meter k-meter-${side}"><butto
 function updateGauge(bar,pct,rate=speed){if(!bar)return;const box=bar.parentElement,sp=box.classList.contains('k-sp'),old=parseFloat(bar.style.width)||0; pct=clamp(pct,0,100);box.dataset.level=gaugeState(pct,sp);if(old===pct)return;
  const duration=(sp&&pct<old?100:200)/rate;bar.style.transitionDuration=duration+'ms';
  const previous=box.querySelector('.k-gauge-delta');if(previous)previous.remove();
- const delta=document.createElement('span');delta.className='k-gauge-delta '+(pct<old?'loss':'gain')+(sp?' sp-delta':'');delta.style[box.closest('.k-meter-enemy')?'right':'left']=Math.min(old,pct)+'%';delta.style.width=Math.abs(pct-old)+'%';box.append(delta);
+ const delta=document.createElement('span');delta.className='k-gauge-delta '+(pct<old?'loss':'gain')+(sp?' sp-delta':'');delta.style[box.closest('.k-meter-enemy')?'right':'left']=Math.min(old,pct)+'%';delta.style.width=Math.abs(pct-old)+'%';if(!sp){const start=Math.min(old,pct)/100,span=Math.abs(pct-old)/100;delta.style[box.closest('.k-meter-enemy')?'right':'left']=`calc(${start*100}% + ${11-22*start}px)`;delta.style.width=`calc(${span*100}% - ${22*span}px)`;}box.append(delta);
  const ms=(sp?280:pct<old?650:420)/rate;delta.style.animationDuration=ms+'ms';delta.addEventListener('animationend',()=>delta.remove(),{once:true});setTimeout(()=>delta.remove(),ms+60);
  if(sp&&pct===100&&old<100){box.classList.remove('k-sp-arrival');void box.offsetWidth;box.classList.add('k-sp-arrival');setTimeout(()=>box.classList.remove('k-sp-arrival'),350/rate);}
  if(sp)setSPCells(box,pct,duration);bar.style.width=pct+'%';}
