@@ -186,3 +186,28 @@
 /* Keep original cover sizing and center crop, anchored to the unchanged bottom edge. */
 #kaijuWindow.k-battle .k-scene::before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(100% + 20px);background-image:inherit;background-size:cover;background-position:center;pointer-events:none;}
 @media(prefers-reduced-motion:reduce){#kaijuWindow.k-battle .k-bar i,#kaijuWindow.k-battle .k-sp.k-sp-arrival,#kaijuWindow.k-battle .k-gauge-delta{animation:none!important;transition:none!important;}#kaijuWindow.k-battle .k-gauge-delta{display:none;}}
+
+/* Mechanical HUD: paint-only changes; original gauge box dimensions retained. */
+#kaijuWindow.k-battle .k-bar{border-radius:0;border-color:#647989;background:#0a1420;box-shadow:inset 0 0 0 1px #263847;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);}
+#kaijuWindow.k-battle .k-meter-enemy .k-bar{clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));}
+#kaijuWindow.k-battle .k-bar:not(.k-sp) i{background:repeating-linear-gradient(125deg,#ffffff0b 0 1px,transparent 1px 7px),linear-gradient(180deg,var(--k-mid),var(--k-dark));box-shadow:inset 0 1px 0 #ffffff40,inset -2px 0 0 #eaffff,inset -5px 0 5px -3px #eaffff;}
+#kaijuWindow.k-battle .k-meter-enemy .k-bar i{margin-left:auto;}
+#kaijuWindow.k-battle .k-meter-enemy .k-bar:not(.k-sp) i{box-shadow:inset 0 1px 0 #ffffff40,inset 2px 0 0 #eaffff,inset 5px 0 5px -3px #eaffff;}
+#kaijuWindow.k-battle .k-meter-enemy .k-gauge-delta.loss{transform-origin:right;}
+#kaijuWindow.k-battle .k-sp{background:#080f19;}
+#kaijuWindow.k-battle .k-sp i{visibility:hidden;animation:none;}
+#kaijuWindow.k-battle .k-sp::after{content:none;}
+#kaijuWindow.k-battle .k-sp-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;z-index:1;pointer-events:none;}
+#kaijuWindow.k-battle .k-meter-enemy .k-sp-cells{direction:rtl;}
+#kaijuWindow.k-battle .k-sp-cells span{position:relative;min-width:0;overflow:hidden;background:#182534;box-shadow:inset 0 0 0 1px #42566a;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%);}
+#kaijuWindow.k-battle .k-meter-enemy .k-sp-cells span{clip-path:polygon(0 0,calc(100% - 3px) 0,100% 100%,3px 100%);}
+#kaijuWindow.k-battle .k-sp-cells b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,var(--k-mid),var(--k-dark));box-shadow:inset 0 1px 0 var(--k-light),inset 0 -2px 0 var(--k-mid);transition:width .2s ease-out;}
+#kaijuWindow.k-battle .k-meter-enemy .k-sp-cells b{left:auto;right:0;}
+#kaijuWindow.k-battle .k-sp[data-level=high] .k-sp-cells b{filter:brightness(1.25);}
+#kaijuWindow.k-battle .k-sp[data-level=full] .k-sp-cells b{animation:k-hud-pulse 1.3s ease-in-out infinite;}
+#kaijuWindow.k-battle .k-sp[data-level=full]::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 30%,#ffffff90 50%,transparent 70%);animation:k-hud-sweep 2s linear infinite;}
+#kaijuWindow.k-battle .k-sp.k-sp-arrival .k-sp-cells{animation:k-hud-cell-arrival .35s ease-out;}
+#kaijuWindow.k-battle .k-sp .k-gauge-delta{z-index:2;opacity:.7;}
+@keyframes k-hud-sweep{0%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}
+@keyframes k-hud-cell-arrival{0%{filter:brightness(2.5)}100%{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){#kaijuWindow.k-battle .k-sp-cells b,#kaijuWindow.k-battle .k-sp-cells,#kaijuWindow.k-battle .k-sp::after{animation:none!important;transition:none!important;}#kaijuWindow.k-battle .k-sp::after{display:none;}}
