@@ -159,3 +159,30 @@
 #kaijuWindow .k-mod-desc{text-align:center;font-size:16px;}
 @keyframes k-slot-flash{from{opacity:.75}to{opacity:0}}
 @keyframes k-mod-grow{from{transform:scale(.7)}to{transform:scale(1)}}
+
+/* Battle HUD refresh: +20px total, preserve the original scene's bottom-anchored geometry. */
+#kaijuWindow.k-battle .k-bar{position:relative;height:24px;background:#081321;border-color:#8499ab;border-radius:4px;box-shadow:inset 0 0 0 1px #263747;isolation:isolate;--k-light:#8fffc0;--k-mid:#39c977;--k-dark:#12613d;}
+#kaijuWindow.k-battle .k-bar.k-sp{height:16px;--k-light:#a6f7ff;--k-mid:#29b9ed;--k-dark:#15538f;}
+#kaijuWindow.k-battle .k-meter-enemy .k-sp{--k-light:#ffc3f5;--k-mid:#c34bd4;--k-dark:#66247e;}
+#kaijuWindow.k-battle .k-bar[data-level=yellow]{--k-light:#fff6a4;--k-mid:#e7c54c;--k-dark:#8c681b;}
+#kaijuWindow.k-battle .k-bar[data-level=orange]{--k-light:#ffd39a;--k-mid:#f29336;--k-dark:#9b421b;}
+#kaijuWindow.k-battle .k-bar[data-level=critical]{--k-light:#ffb4b7;--k-mid:#f34e58;--k-dark:#8b2333;}
+#kaijuWindow.k-battle .k-bar i{position:relative;z-index:1;background:linear-gradient(180deg,var(--k-light) 0%,var(--k-mid) 32%,var(--k-mid) 55%,var(--k-dark) 100%);box-shadow:inset 0 1px 0 #ffffff66;transition:width .2s ease-out;}
+#kaijuWindow.k-battle .k-bar[data-level=empty] i{visibility:hidden;}
+#kaijuWindow.k-battle .k-bar[data-level=critical] i{animation:k-hud-pulse 1.6s ease-in-out infinite;}
+#kaijuWindow.k-battle .k-sp::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1px),#081321a8 calc(10% - 1px),#081321a8 10%);}
+#kaijuWindow.k-battle .k-sp[data-level=high] i{filter:brightness(1.2);}
+#kaijuWindow.k-battle .k-sp[data-level=full] i{animation:k-hud-pulse 1.3s ease-in-out infinite;}
+#kaijuWindow.k-battle .k-sp.k-sp-arrival{animation:k-hud-arrival .35s ease-out;}
+#kaijuWindow.k-battle .k-gauge-delta{position:absolute;top:0;bottom:0;z-index:2;pointer-events:none;animation-fill-mode:both;}
+#kaijuWindow.k-battle .k-gauge-delta.loss{background:#f34e58;transform-origin:left;animation-name:k-hud-loss;}
+#kaijuWindow.k-battle .k-gauge-delta.gain{background:#b8ffd0;animation-name:k-hud-gain;}
+#kaijuWindow.k-battle .k-gauge-delta.sp-delta{background:var(--k-light);}
+@keyframes k-hud-loss{0%,35%{transform:scaleX(1);opacity:.95}100%{transform:scaleX(0);opacity:0}}
+@keyframes k-hud-gain{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+@keyframes k-hud-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.4)}}
+@keyframes k-hud-arrival{0%{box-shadow:inset 0 0 10px #fff,0 0 9px #fff}100%{box-shadow:inset 0 0 0 1px #263747}}
+#kaijuWindow.k-battle .k-enemy,#kaijuWindow.k-battle .k-robot{height:calc(62% + 12.4px);bottom:calc(11% + 2.2px);}
+/* Keep original cover sizing and center crop, anchored to the unchanged bottom edge. */
+#kaijuWindow.k-battle .k-scene::before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(100% + 20px);background-image:inherit;background-size:cover;background-position:center;pointer-events:none;}
+@media(prefers-reduced-motion:reduce){#kaijuWindow.k-battle .k-bar i,#kaijuWindow.k-battle .k-sp.k-sp-arrival,#kaijuWindow.k-battle .k-gauge-delta{animation:none!important;transition:none!important;}#kaijuWindow.k-battle .k-gauge-delta{display:none;}}
