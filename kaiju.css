@@ -136,3 +136,26 @@
 @media(max-height:650px){
  #kaijuWindow.k-battle .k-commands button{height:44px;min-height:44px;max-height:44px;}
 }
+
+/* Special modification reel, scoped to event panel. */
+#kaijuWindow .k-slot-machine{position:relative;aspect-ratio:1402/1122;width:100%;max-width:520px;margin:auto;isolation:isolate;transition:opacity .35s;}
+#kaijuWindow .k-slot-frame{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;}
+#kaijuWindow .k-slot-window{position:absolute;left:13%;right:13%;top:24%;bottom:23%;overflow:hidden;background:#091423;}
+#kaijuWindow .k-slot-track{position:absolute;inset:0;will-change:transform;}
+#kaijuWindow .k-slot-row{box-sizing:border-box;height:33.333333%;display:flex;align-items:center;gap:12px;padding:0 7%;border-bottom:1px solid #344c68;color:white;font-weight:750;font-size:clamp(11px,3.6vw,16px);line-height:1.15;}
+#kaijuWindow .k-slot-row span{min-width:0;overflow-wrap:anywhere;}
+#kaijuWindow .k-slot-icon{width:min(56px,25%);height:88%;object-fit:contain;flex:none;}
+#kaijuWindow .k-slot-mark{position:absolute;left:13%;right:13%;top:41.6667%;height:17.6667%;box-sizing:border-box;border:2px solid #57dfff;z-index:2;pointer-events:none;box-shadow:inset 0 0 10px #168fc8,0 -40px 0 0 #0007,0 40px 0 0 #0007;}
+#kaijuWindow .k-slot-window:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#0008 0 33.333%,transparent 33.333% 66.666%,#0008 66.666%);}
+#kaijuWindow .k-slot-mark{box-shadow:inset 0 0 10px #168fc8;}
+#kaijuWindow .k-slot-machine.won .k-slot-mark{border-color:#ffe077;box-shadow:0 0 18px #ffcc45,inset 0 0 18px #ffcc4555;}
+#kaijuWindow .k-slot-machine.won .k-slot-frame{filter:drop-shadow(0 0 9px #ffd65c);}
+#kaijuWindow .k-slot-flash{position:absolute;inset:24% 13% 23%;z-index:4;pointer-events:none;background:white;opacity:0;}
+#kaijuWindow .k-slot-machine.won .k-slot-flash{animation:k-slot-flash .2s .08s both;}
+#kaijuWindow .k-slot-machine.fade{opacity:0;}
+#kaijuWindow .k-slot-hint{text-align:right;min-height:1.5em;font-size:13px;}
+#kaijuWindow .k-mod-icon{width:96px;height:96px;object-fit:contain;margin:8px auto;animation:k-mod-grow .4s ease-out both;}
+#kaijuWindow .k-mod-name{text-align:center;color:#ffdd71;font-size:18px;}
+#kaijuWindow .k-mod-desc{text-align:center;font-size:16px;}
+@keyframes k-slot-flash{from{opacity:.75}to{opacity:0}}
+@keyframes k-mod-grow{from{transform:scale(.7)}to{transform:scale(1)}}
