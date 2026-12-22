@@ -387,7 +387,7 @@ function playNovaProcedural(v,token,impact,chargeOnly=false){
  const d=dialog,scene=d?.querySelector('.k-scene'),robot=scene?.querySelector('.k-robot'),enemy=scene?.querySelector('.k-enemy');if(!scene||!robot||!enemy)return Promise.resolve();
  const fx=scene.querySelector('.k-fx'),mod=scene.querySelector('.k-mod');
  const valid=()=>current(v)&&token===session&&dialog===d&&d.open&&scene.isConnected;
- let hit=false,hitAt=null;const strike=(at=performance.now())=>{if(hit||!valid())return;hit=true;if(impact){const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)updateImpactHUD(hud,b,impact.frame);if(fx)fx.textContent=impact.text;if(!chargeOnly){hitAt=at;enemy.classList.add('k-hit');if(impact.frame.enemy.hp===0)enemy.classList.remove('k-critical');}}};
+ let hit=false,hitAt=null;const strike=(at=performance.now())=>{if(hit||!valid())return;hit=true;if(impact){const hud=d.querySelector('.k-hud'),b=v.battle;if(hud)updateImpactHUD(hud,b,impact.frame);if(fx)fx.textContent=impact.text;if(!chargeOnly){hitAt=at;if(impact.frame.enemy.hp===0)enemy.classList.remove('k-critical');}}};
  const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';scene.append(c);const g=c.getContext('2d');if(!g){strike();c.remove();return Promise.resolve();}
  const oldFxZ=fx?.style.zIndex,oldFxPointer=fx?.style.pointerEvents,oldModZ=mod?.style.zIndex;
  if(fx){fx.style.zIndex='4';fx.style.pointerEvents='none';if(!chargeOnly)fx.textContent='ノヴァバースト！';}if(mod)mod.style.zIndex='4';
@@ -434,19 +434,21 @@ function playNovaProcedural(v,token,impact,chargeOnly=false){
   // Capture the actual CSS matrix once, not just the inline style. Translation precedes the matrix in scene coordinates.
   const computed=chargeOnly?'none':getComputedStyle(robot).transform,baseTransform=computed&&computed!=='none'?computed:'';
   const restoreRobot=()=>{if(previous)robot.style.setProperty('transform',previous,previousPriority);else robot.style.removeProperty('transform');};const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Keep the existing 350ms hit animation/flash as-is, then continue only its
-  // horizontal vibration until the last impact particles fade at 2.8s.
-  // Translation via transform leaves offsetLeft/offsetTop (Nova's anchors) unchanged.
+  // Both hit reactions share the beam's full-width interval, ending at fade onset.
+  const beamFadeEnd=2.65,beamFadeDuration=.42,hitEnd=beamFadeEnd-beamFadeDuration;
   const enemyPrevious=enemy.style.getPropertyValue('transform'),enemyPriority=enemy.style.getPropertyPriority('transform');
+  const enemyFilter=enemy.style.getPropertyValue('filter'),filterPriority=enemy.style.getPropertyPriority('filter');
   const enemyComputed=chargeOnly?'none':getComputedStyle(enemy).transform,enemyBase=enemyComputed&&enemyComputed!=='none'?enemyComputed:'';
-  let enemyExtended=false;
-  const restoreEnemy=()=>{if(!enemyExtended)return;if(enemyPrevious)enemy.style.setProperty('transform',enemyPrevious,enemyPriority);else enemy.style.removeProperty('transform');enemyExtended=false;};
-  const continueEnemyHit=(now,t)=>{if(chargeOnly||reduced||hitAt===null||t>=2.8)return;
-   const elapsed=now-hitAt-350;if(elapsed<0)return;
-   const phase=(((elapsed*rate)%350)/350)*4,index=Math.floor(phase),u=phase-index;
-   const key=[0,6,-6,6,0],easing=(1-Math.cos(u*Math.PI))*.5;
-   const dx=(key[index]+(key[index+1]-key[index])*easing)*unit((2.8-t)/.14);
-   enemy.style.setProperty('transform',`translateX(${dx}px) ${enemyBase}`.trim(),enemyPriority);enemyExtended=true;
+  let enemyExtended=false,baseFilter='';
+  const restoreEnemy=()=>{if(!enemyExtended)return;if(enemyPrevious)enemy.style.setProperty('transform',enemyPrevious,enemyPriority);else enemy.style.removeProperty('transform');if(enemyFilter)enemy.style.setProperty('filter',enemyFilter,filterPriority);else enemy.style.removeProperty('filter');enemyExtended=false;};
+  const continueEnemyHit=(now,t)=>{if(chargeOnly||reduced||hitAt===null||t>=hitEnd){restoreEnemy();return;}
+   if(!enemyExtended){const value=getComputedStyle(enemy).filter;baseFilter=value&&value!=='none'?value:'';}
+   const elapsed=Math.max(0,(now-hitAt)*rate),phase=((elapsed%350)/350)*4,index=Math.floor(phase),u=phase-index;
+   const key=[0,6,-6,6,0],easing=(1-Math.cos(u*Math.PI))*.5,envelope=unit((hitEnd-t)/.10);
+   const dx=(key[index]+(key[index+1]-key[index])*easing)*envelope;
+   const brightness=1+.8*(.35+.65*Math.abs(Math.sin(elapsed*Math.PI/175)))*envelope;
+   enemy.style.setProperty('transform',`translateX(${dx}px) ${enemyBase}`.trim(),enemyPriority);
+   enemy.style.setProperty('filter',`${baseFilter} brightness(${brightness})`.trim(),filterPriority);enemyExtended=true;
   };
   const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(watch);c.remove();restoreRobot();restoreEnemy();scene.style.transform=sceneTransform;if(fx){fx.style.zIndex=oldFxZ;fx.style.pointerEvents=oldFxPointer;}if(mod)mod.style.zIndex=oldModZ;if(!chargeOnly)enemy.classList.remove('k-hit');if(worldCleanup===finish)worldCleanup=null;resolve();};worldCleanup=finish;
  const tick=now=>{if(!valid()||!c.isConnected)return finish();try{const ms=Math.max(0,(now-start)*rate);if(chargeOnly){if(ms>=chargeBuild)strike();if(ms>=totalMs)return finish();}const t=Math.min(2.8,ms/1000),W=scene.clientWidth,Hh=scene.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);if(W<1||Hh<1){raf=requestAnimationFrame(tick);return;}if(c.width!==Math.round(W*ratio)||c.height!==Math.round(Hh*ratio)){c.width=Math.round(W*ratio);c.height=Math.round(Hh*ratio);}g.setTransform(c.width/W,0,0,c.height/Hh,0,0);g.clearRect(0,0,W,Hh);
@@ -457,7 +459,7 @@ function playNovaProcedural(v,token,impact,chargeOnly=false){
   }
  // Keep the current game's core and impact anchor positions, rather than restoring older offsets.
  const geo=novaGeometry(robot,enemy,W,Hh),{y,tx:ex,ty:ey}=geo,dir=ex<geo.x?-1:1,recoil=!reduced&&t>=1&&t<1.35?-dir*4*Math.sin(Math.PI*unit((t-1)/.35)):0,x=geo.x+recoil,L=Math.max(1,Math.hypot(ex-x,ey-y)),angle=Math.atan2(ey-y,ex-x),R=Math.max(4,Math.min(Hh*.115,W*.07));
- const charge=unit(t/1),fire=unit((t-1)/.14),fade=unit((2.65-t)/.42),power=fire*fade;g.save();g.globalCompositeOperation='screen';if(t<1)drawCharge(x,y,R,t);
+ const charge=unit(t/1),fire=unit((t-1)/.14),fade=unit((beamFadeEnd-t)/beamFadeDuration),power=fire*fade;g.save();g.globalCompositeOperation='screen';if(t<1)drawCharge(x,y,R,t);
  if(power>0){const length=L*fire,amp=R*power;g.globalAlpha=1;glow(x,y,R*2.8,'#329dff',power*.85);g.translate(x,y);g.rotate(angle);const shape=(scale,color)=>{g.beginPath();for(let side of [1,-1]){for(let j=0;j<=48;j++){const f=side===1?j/48:1-j/48,xx=f*length,edge=amp*scale*(.76+.24*Math.sin(Math.PI*f)+.055*Math.sin(f*38-t*32)+.035*Math.sin(f*83+t*24));const yy=side*edge;if(side===1&&j===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);}}g.closePath();g.fillStyle=color;g.fill();};
  const layers=[[1.7,'rgba(20,65,255,.10)'],[1.28,'rgba(35,85,255,.32)'],[1.06,'rgba(45,135,255,.65)'],[.86,'rgba(40,205,255,.8)'],[.62,'#a6f4ff'],[.38,'#f7ffff']];layers.forEach(([s,col])=>shape(s,col));
  for(let i=0;i<65;i++){const f=(rnd(i+8)+t*(.8+rnd(i+9)*1.8))%1,xx=f*length,yy=(rnd(i+90)-.5)*amp*1.7,len=4+rnd(i+170)*length*.19;g.globalAlpha=power*(.18+rnd(i+2)*.55);line([[Math.max(0,xx-len),yy],[xx,yy]],i%4===0?'#ffffff':'#73dfff',.5+rnd(i+5)*1.6);}
