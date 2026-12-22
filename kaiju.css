@@ -178,18 +178,28 @@
  position:relative;flex:none;height:106px;margin-block:-2px;min-width:0;line-height:1;letter-spacing:0;
  font-family:"StockLife HUD Oxanium",Oxanium,"Arial Narrow","Avenir Next Condensed",sans-serif;font-weight:700;
 }
-#kaijuWindow.k-battle .k-meter{display:grid;grid-template-rows:17px 10px 19px 24px 7px 16px 13px;min-width:0;--k-side:#65dfff;--k-hp-color:#65ffad;}
+#kaijuWindow.k-battle .k-meter{display:grid;grid-template-rows:17px 10px 19px 24px 7px 16px 13px;grid-template-columns:minmax(0,1fr) max-content;column-gap:0;min-width:0;--k-side:#65dfff;--k-hp-color:#65ffad;}
 #kaijuWindow.k-battle .k-meter-enemy{--k-side:#ff6c78;}
-#kaijuWindow.k-battle .k-meter button.k-hud-name{grid-row:1;display:block;box-sizing:border-box;min-height:0;max-height:none;height:17px;padding:0;margin:0;width:100%;border:0;border-radius:0;background:none;color:var(--k-side);font-family:inherit;font-weight:700;font-size:18.2px;line-height:17px;letter-spacing:.5px;white-space:nowrap;overflow:visible;text-overflow:clip;text-align:right;}
-#kaijuWindow.k-battle .k-meter-enemy button.k-hud-name{text-align:left;}
-#kaijuWindow.k-battle .k-meter button.k-long-name{font-size:clamp(10.4px,3.64vw,15.6px);letter-spacing:0;}
+#kaijuWindow.k-battle .k-meter-robot{grid-template-columns:max-content minmax(0,1fr);}
+/* Keep the original 17px top track and both readout rows: only the name moves.
+   Name and readout occupy separate columns; bars and SP retain their full original width. */
+#kaijuWindow.k-battle .k-meter button.k-hud-name{grid-row:2 / 4;grid-column:2;display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;min-width:0;min-height:0;max-height:none;height:29px;padding:0 0 0 3px;margin:0;width:100%;border:0;border-radius:0;background:none;color:var(--k-side);font-family:inherit;font-weight:700;font-size:21.84px;line-height:1.1;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:right;}
+#kaijuWindow.k-battle .k-hud-name-text{display:block;flex:none;line-height:1.1;font-size:inherit;}
+#kaijuWindow.k-battle .k-meter .k-max-value,#kaijuWindow.k-battle .k-meter .k-hp-value{grid-column:2;}
+#kaijuWindow.k-battle .k-meter-robot .k-max-value,#kaijuWindow.k-battle .k-meter-robot .k-hp-value{grid-column:1;}
+#kaijuWindow.k-battle .k-meter .k-bar,#kaijuWindow.k-battle .k-meter .k-sp-value{grid-column:1 / -1;}
+/* Reserve enough room for the maximum possible HP digit count without moving
+   either side's existing inner-edge alignment as HP gains/loses a digit. */
+#kaijuWindow.k-battle .k-meter .k-readout.k-hp-value{min-width:calc(var(--k-hp-count,4)*11.6px - .88px + 4px + 1.6em);}
+#kaijuWindow.k-battle .k-meter-enemy button.k-hud-name{grid-column:1;justify-content:flex-start;padding:0 3px 0 0;text-align:left;}
+#kaijuWindow.k-battle .k-meter button.k-long-name{font-size:clamp(12.48px,4.368vw,18.72px);letter-spacing:0;}
 @supports ((background-clip:text) or (-webkit-background-clip:text)){
- #kaijuWindow.k-battle .k-meter button.k-hud-name{background:linear-gradient(#d0faff,#38bfff);-webkit-background-clip:text;background-clip:text;color:transparent;}
- #kaijuWindow.k-battle .k-meter-enemy button.k-hud-name{background:linear-gradient(#ffc1bb,#ff4d5b);-webkit-background-clip:text;background-clip:text;}
+ #kaijuWindow.k-battle .k-meter .k-hud-name-text{background:linear-gradient(#d0faff,#38bfff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+ #kaijuWindow.k-battle .k-meter-enemy .k-hud-name-text{background:linear-gradient(#ffc1bb,#ff4d5b);-webkit-background-clip:text;background-clip:text;}
 }
 #kaijuWindow.k-battle .k-meter .k-readout{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;white-space:nowrap;}
 #kaijuWindow.k-battle .k-meter-enemy .k-readout{justify-content:flex-end;}
-#kaijuWindow.k-battle .k-meter-robot .k-max-value,#kaijuWindow.k-battle .k-meter-robot .k-hp-value{flex-direction:row-reverse;justify-content:flex-end;}
+#kaijuWindow.k-battle .k-meter-robot .k-max-value,#kaijuWindow.k-battle .k-meter-robot .k-hp-value{flex-direction:row;justify-content:flex-start;}
 #kaijuWindow.k-battle .k-max-value{grid-row:2;color:#b9cbd9;--k-digit-height:10px;font-size:7.5px;}
 #kaijuWindow.k-battle .k-hp-value{grid-row:3;box-sizing:border-box;padding-top:2px;color:#65dfff;--k-digit-height:16px;font-size:10px;}
 #kaijuWindow.k-battle .k-hp-digits{color:var(--k-hp-color);}
@@ -268,5 +278,5 @@
 @keyframes k-hud-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.4)}}
 @keyframes k-hud-arrival{0%{filter:brightness(2.4)}100%{filter:brightness(1)}}
 @keyframes k-turn-flash{0%{filter:brightness(1.65)}100%{filter:brightness(1)}}
-@media(max-width:350px){#kaijuWindow.k-battle .k-meter button.k-hud-name{font-size:15.6px;letter-spacing:0;}#kaijuWindow.k-battle .k-meter button.k-long-name{font-size:11.7px;}}
+@media(max-width:350px){#kaijuWindow.k-battle .k-meter button.k-hud-name{font-size:18.72px;letter-spacing:0;}#kaijuWindow.k-battle .k-meter button.k-long-name{font-size:14.04px;}}
 @media(prefers-reduced-motion:reduce){#kaijuWindow.k-battle .k-hud *,#kaijuWindow.k-battle .k-hud *::before,#kaijuWindow.k-battle .k-hud *::after{animation:none!important;transition:none!important;}#kaijuWindow.k-battle .k-gauge-delta{display:none;}}
