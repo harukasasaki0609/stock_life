@@ -284,3 +284,6 @@
 /* TIME OVER only: hold the final digits visible and intensify their red glow without changing frame geometry. */
 #kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-number,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-label,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-side,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-cells{animation:none;}
 #kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-number,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-label,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-side{filter:drop-shadow(0 0 var(--k-timeout-glow,0px) #ff4255);}
+
+/* TIME OVER skin only: no host canvas decoration or sizing constraints. */
+#kaijuWindow.k-battle canvas.k-timeout-skin{position:absolute!important;display:block!important;right:auto!important;bottom:auto!important;border:0!important;outline:none!important;box-shadow:none!important;padding:0!important;margin:0!important;background:transparent!important;box-sizing:border-box!important;pointer-events:none!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;object-fit:fill!important;opacity:1!important;animation:none!important;transition:none!important;}

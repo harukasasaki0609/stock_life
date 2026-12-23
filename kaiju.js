@@ -1780,26 +1780,47 @@ function playRobotTimeout(v,token){
  if(meter){meter.classList.add('k-turn-timeout');for(const cell of cells)cell.classList.remove('lit');}
  const baseFilter=getComputedStyle(robot).filter||'none';
  return new Promise(resolve=>{
-  let raf=0,watch=0,settled=false,layer=null,q=null,p=null,out=null,groups=null,failed=false,last=-1;
+  let raf=0,watch=0,settled=false,layer=null,q=null,p=null,out=null,groups=null,failed=false,last=-1,observer=null;
   const start=performance.now();
   function cleanup(){
-   cancelAnimationFrame(raf);clearTimeout(watch);layer?.remove();robot.style.cssText=oldStyle;robot.className=oldClass;
+   cancelAnimationFrame(raf);clearTimeout(watch);observer?.disconnect();root.removeEventListener('resize',syncLayer);layer?.remove();robot.style.cssText=oldStyle;robot.className=oldClass;
    if(fx)fx.style.cssText=oldFx;
    if(meter){meter.classList.remove('k-turn-timeout');meter.style.cssText=oldMeter;for(const cell of cells)cell.classList.add('lit');}
    if(robotTimeoutCleanup===cleanup)robotTimeoutCleanup=null;
    if(!settled){settled=true;resolve();}
   }
   robotTimeoutCleanup=cleanup;
+  // Match the original image's contained rectangle, not the rounded canvas bitmap ratio.
+  // Keep the original image in layout, even while hidden; its rect remains authoritative.
+  function syncLayer(){
+   if(!layer||!robot.isConnected)return;
+   const r=robot.getBoundingClientRect(),sr=scene.getBoundingClientRect(),cs=getComputedStyle(robot);
+   const n=x=>parseFloat(x)||0;
+   const bl=n(cs.borderLeftWidth)+n(cs.paddingLeft),br=n(cs.borderRightWidth)+n(cs.paddingRight),bt=n(cs.borderTopWidth)+n(cs.paddingTop),bb=n(cs.borderBottomWidth)+n(cs.paddingBottom);
+   const bw=r.width-bl-br,bh=r.height-bt-bb;
+   if(bw<=0||bh<=0||!robot.naturalWidth||!robot.naturalHeight)return;
+   const k=Math.min(bw/robot.naturalWidth,bh/robot.naturalHeight),w=robot.naturalWidth*k,h=robot.naturalHeight*k;
+   const pos=cs.objectPosition.split(/\s+/),off=(v,space)=>v==='left'||v==='top'?0:v==='right'||v==='bottom'?space:v?.endsWith('%')?space*parseFloat(v)/100:v?.endsWith('px')?parseFloat(v):space/2;
+   const mirrored=/^matrix(?:3d)?\(\s*-/.test(cs.transform);
+   const ox=off(pos[0],bw-w),oy=off(pos[1]||'50%',bh-h);
+   const x=r.left-sr.left-scene.clientLeft+scene.scrollLeft+(mirrored?br+bw-w-ox:bl+ox),y=r.top-sr.top-scene.clientTop+scene.scrollTop+bt+oy;
+   const styles={left:x+'px',top:y+'px',width:w+'px',height:h+'px',transform:mirrored?'scaleX(-1)':'none',filter:baseFilter,'image-rendering':cs.imageRendering,'z-index':cs.zIndex};
+   for(const [key,value] of Object.entries(styles))layer.style.setProperty(key,value,'important');
+  }
   function prepare(){
    if(layer||failed||!robot.complete||!robot.naturalWidth)return;
    try{
     const scale=Math.min(1,512/Math.max(robot.naturalWidth,robot.naturalHeight)),w=Math.max(1,Math.round(robot.naturalWidth*scale)),h=Math.max(1,Math.round(robot.naturalHeight*scale));
     const cv=defeatSurface(w,h);q=cv.getContext('2d',{willReadFrequently:true});q.drawImage(robot,0,0,w,h);
     p=q.getImageData(0,0,w,h).data;out=q.createImageData(w,h);groups=timeoutExpandCoreWhite(p,robotEmitterGroups(p,w,h,timeoutEmitterGroup),w,h);
-    // Same CSS object-fit, position, transform and filter as the sprite itself.
-    // Insert directly after the sprite, below the existing battle message.
-    cv.className='k-robot k-timeout-skin';cv.setAttribute('aria-hidden','true');cv.style.pointerEvents='none';cv.style.opacity='1';robot.after(cv);layer=cv;
-   }catch(e){failed=true;console.warn('TIME OVER pixel fallback',e);}
+    // Isolate the visible canvas from both generic canvas CSS and sprite sizing rules.
+    cv.className='k-timeout-skin';cv.setAttribute('aria-hidden','true');
+    const reset={position:'absolute',display:'block',right:'auto',bottom:'auto',border:'0',outline:'none','box-shadow':'none',padding:'0',margin:'0',background:'transparent','box-sizing':'border-box','pointer-events':'none',opacity:'1',visibility:'hidden','min-width':'0','min-height':'0','max-width':'none','max-height':'none','aspect-ratio':'auto','object-fit':'fill','transform-origin':'center center',animation:'none',transition:'none'};
+    for(const [key,value] of Object.entries(reset))cv.style.setProperty(key,value,'important');
+    robot.after(cv);layer=cv;syncLayer();
+    if(root.ResizeObserver){observer=new ResizeObserver(syncLayer);observer.observe(scene);observer.observe(robot);}
+    root.addEventListener('resize',syncLayer);
+   }catch(e){observer?.disconnect();root.removeEventListener('resize',syncLayer);layer?.remove();layer=null;failed=true;console.warn('TIME OVER pixel fallback',e);}
   }
   function paint(ms){
    const t=robotTimeoutTone(ms);
@@ -1818,7 +1839,7 @@ function playRobotTimeout(v,token){
      o[j+c]=Math.min(255,value*(1+flash*.26)+flash*(c===0?80:c===1?48:20))*t.dim;
     }
    }
-   q.putImageData(out,0,0);robot.style.visibility='hidden';
+   q.putImageData(out,0,0);syncLayer();layer.style.setProperty('visibility','visible','important');robot.style.visibility='hidden';
   }
   function finish(){
    if(settled)return;
