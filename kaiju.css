@@ -280,3 +280,7 @@
 @keyframes k-turn-flash{0%{filter:brightness(1.65)}100%{filter:brightness(1)}}
 @media(max-width:350px){#kaijuWindow.k-battle .k-meter button.k-hud-name{font-size:18.72px;letter-spacing:0;}#kaijuWindow.k-battle .k-meter button.k-long-name{font-size:14.04px;}}
 @media(prefers-reduced-motion:reduce){#kaijuWindow.k-battle .k-hud *,#kaijuWindow.k-battle .k-hud *::before,#kaijuWindow.k-battle .k-hud *::after{animation:none!important;transition:none!important;}#kaijuWindow.k-battle .k-gauge-delta{display:none;}}
+
+/* TIME OVER only: hold the final digits visible and intensify their red glow without changing frame geometry. */
+#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-number,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-label,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-side,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-cells{animation:none;}
+#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-number,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-label,#kaijuWindow.k-battle .k-turn-counter.k-turn-timeout .k-turn-side{filter:drop-shadow(0 0 var(--k-timeout-glow,0px) #ff4255);}
