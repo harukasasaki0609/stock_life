@@ -7586,6 +7586,14 @@ function ipoPurchase(n, next, restored = false) {
 }
 
 
+// IPO表示専用：計算値・称号判定用の基礎率は変更しない。
+function ipoPercent(rate) {
+  const v = Number(rate.toFixed(2));
+  return (v > 0 ? '+' : '') + String(v || 0) + '%';
+}
+function ipoMarketRate(rate, god, christmas) {
+  return god ? rate * 3 * (christmas ? 1.5 : 1) : rate;
+}
 function ipoSpin(n, q, next, saved = null) {
   if (!saved?.applied) q = tarotTradeLocked()?0:Math.min(wholeBudget(cash, 10000), Math.max(0, Math.floor(q)));
 
@@ -7608,7 +7616,7 @@ function ipoSpin(n, q, next, saved = null) {
 
     baseRate = rate;
 
-    if (godActive()) rate *= 3 * (rally ? 1.5 : 1);
+    rate = ipoMarketRate(rate, godActive(), rally);
 
     rate = tarotFinalRate(defenseRate({ q }, rate));
 
@@ -7618,6 +7626,12 @@ function ipoSpin(n, q, next, saved = null) {
   }
 
 
+  // 候補表示は防御通知を発生させない。確定した中心行だけ実際の保存済み最終率を使用。
+  const ipoGod = godActive(), ipoRally = rally;
+  const displayRows = ipoResults.map((row,k) => {
+    const candidate = ipoGod && k === 0 ? ipoResults[1] : row;
+    return [candidate[0], tarotFinalRate(ipoMarketRate(candidate[2], ipoGod, ipoRally))];
+  });
   const colors = ['#ff6262', '#ffffff', '#66ff9c', '#ffd45b', '#e9aaff', '#ffffff'];
 
 
@@ -7736,19 +7750,10 @@ function ipoSpin(n, q, next, saved = null) {
     for (let j = -2; j <= 2; j++) {
       let k = ((base + j) % 6 + 6) % 6, y = 235 + (j - frac) * 88;
 
-      let row = ipoResults[k];
-
-      if (godActive()) {
-        row = k === 0 ? ipoResults[1] : row;
-
-        row = [row[0], row[1], row[2] * 3 * (rally ? 1.5 : 1)]
-      }
-
+      const row = done && j === 0 ? [label, rate] : displayRows[k];
       box(76, y - 41, 268, 82, '#202d39', '#52606b');
-
       text(row[0], 210, y - 13, 24, colors[k]);
-
-      text((row[2] > 0 ? '+' : '') + row[2] + '%', 210, y + 19, 28, colors[k]);
+      text(ipoPercent(row[1]), 210, y + 19, 28, colors[k]);
     }
 
     c.restore();
@@ -7820,6 +7825,7 @@ function ipoSpin(n, q, next, saved = null) {
 
     clearTimeout(watchdog);
 
+    if (!cv.hidden) { try { draw(performance.now(), steps, true); } catch(e) { cv.hidden = true; } }
     let p = Math.round(10000 * (1 + rate / 100)), spec = ipoSpecs[n];
 
     if (!monthCheckpoint.view.applied) {
@@ -7836,7 +7842,7 @@ function ipoSpin(n, q, next, saved = null) {
 
       if (q) trades.unshift({ turn, n, buy: true, q, p: 10000, profit: null, ipo: true });
 
-      note(n + ' ' + label + ' ' + rate + '%');
+      note(n + ' ' + label + ' ' + ipoPercent(rate));
 
       monthCheckpoint.view.applied = true;
 
@@ -7860,7 +7866,7 @@ function ipoSpin(n, q, next, saved = null) {
 
       completed = true;
 
-      rateEl.textContent = label + ' ' + (rate > 0 ? '+' : '') + rate + '%';
+      rateEl.textContent = label + ' ' + ipoPercent(rate);
 
       priceEl.textContent = fmt(p);
 
@@ -7886,11 +7892,11 @@ function ipoSpin(n, q, next, saved = null) {
       if (completed) return;
 
       try {
-        let t = reduced ? 1 : Math.min(1, Math.max(0, (now - begin) / 800)), v = Math.round(rate * t);
+        let t = reduced ? 1 : Math.min(1, Math.max(0, (now - begin) / 800)), v = rate * t;
 
         if (!cv.hidden) draw(now, steps, true);
 
-        rateEl.textContent = (v > 0 ? '+' : '') + v + '%';
+        rateEl.textContent = ipoPercent(v);
 
         priceEl.textContent = fmt(Math.round(10000 + (p - 10000) * t));
 
