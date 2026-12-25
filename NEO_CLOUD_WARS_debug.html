@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08101e"><title>NEO CLOUD WARS | V4</title>
+<style>
+:root{color-scheme:dark;--bg:#080e19;--panel:#132132;--border:#3e566b;--ink:#eaf4ff;--muted:#90a9bb;--cyan:#72e2f1;--gold:#f4d282;--green:#79edb6;--red:#ff8e9a;--gap:7px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-size:14px}body{background:radial-gradient(ellipse at 50% 14%,#1c3348 0,#0d1726 37%,#080e19 77%);overscroll-behavior:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid #4a657c;border-radius:6px;background:linear-gradient(#263e54,#15263a);color:var(--ink);padding:7px 10px;min-height:36px;font-weight:700}button:disabled{opacity:.35;cursor:default}button.primary{border:1px solid #7be2f1;background:linear-gradient(110deg,#185c77,#1b829b);box-shadow:inset 0 1px #c2f0fa35,0 0 14px #3db9da20;color:#fff}button:focus-visible,input:focus-visible{outline:2px solid #f4d282;outline-offset:2px}[hidden]{display:none!important}
+#title{height:100dvh;display:grid;place-items:center;padding:24px}.title-panel{width:min(100%,390px);display:grid;gap:14px;text-align:center}.title-emblem{width:96px;height:96px;margin:0 auto 4px;display:grid;place-items:center;border:1px solid #7ad0e8;box-shadow:inset 0 0 22px #53d2ff30,0 0 40px #45c6e124;background:linear-gradient(150deg,#233d55,#112233);clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%);font-size:50px;color:var(--cyan)}h1{font-size:clamp(40px,10vw,59px);line-height:.96;letter-spacing:1px;color:#ecfaff;margin:0;text-shadow:0 0 28px #5bbcf34d;font-weight:900}h1 span{display:block;font-size:.78em;letter-spacing:6px;color:#99dceb;margin-top:8px}.subtitle{font-size:12px;color:#a5becf;letter-spacing:1px;margin-bottom:13px}.version{font-size:11px;letter-spacing:2.5px;color:#88afc3}.title-panel button{height:46px}.title-panel .primary{height:54px}
+#game{height:100dvh;width:min(100%,520px);margin:auto;padding:max(5px,env(safe-area-inset-top)) 10px max(5px,env(safe-area-inset-bottom));display:grid;grid-template-rows:36px auto minmax(0,1fr) auto clamp(115px,23dvh,186px) auto;gap:var(--gap);overflow:hidden;position:relative}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px;border-bottom:1px solid #4a6278;padding-bottom:4px}header>div{display:flex;justify-content:flex-end;gap:4px}header button{font-size:11px;min-height:29px;padding:4px 8px;justify-self:start}#round{font-weight:900;letter-spacing:1px;font-size:15px;font-variant-numeric:tabular-nums;color:#d8f5ff;white-space:nowrap}
+.panel{border:1px solid #41596e;border-top-color:#7598aa;border-radius:8px;background:linear-gradient(140deg,#203447,#101b2a 75%);box-shadow:inset 0 1px #ffffff0b,0 3px 10px #0003;padding:7px 9px;min-width:0;position:relative;overflow:hidden}.panel:after{content:"";position:absolute;width:32px;height:2px;top:0;right:7px;background:#8cdae4;opacity:.5;pointer-events:none}.company{display:grid;gap:5px}.company-top{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:4px}.company-name{font-size:12px;font-weight:900;letter-spacing:1.3px;display:flex;align-items:center;gap:5px}.company-name:before{content:"";height:8px;width:8px;border-radius:2px;background:var(--green);box-shadow:0 0 9px #4ee8b880}#cpu .company-name:before{background:var(--red);box-shadow:0 0 9px #ff8e9a80}.kpi{display:flex;gap:5px;align-items:baseline;justify-content:center;white-space:nowrap;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}.kpi b{font-size:23px;line-height:1;font-weight:900}.money{color:var(--gold)}.dc{color:#e8f9ff;justify-content:flex-end}.dc b{font-size:28px;text-shadow:0 0 12px #67dfff40}.dc mark{background:transparent;color:#91bbd0;font-size:12px;letter-spacing:.6px}.resource-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.resource{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;background:#07131f7d;border:1px solid #6b95ab30;border-radius:5px;padding:3px;font-variant-numeric:tabular-nums}.resource span{font-size:11px;font-weight:800;letter-spacing:.1px}.resource b{font-size:18px;line-height:1.1;margin-left:2px}.resource .rsym{font-size:16px}.backs{display:flex;align-items:center;justify-content:center;gap:5px;font-size:10px;color:#9ab3c4;min-height:19px}.back{border:1px solid #769bb0;display:grid;place-items:center;width:14px;height:20px;border-radius:3px;overflow:hidden;background:repeating-linear-gradient(135deg,#1f4056 0 4px,#14283c 4px 8px);color:#a4daec;font-size:9px}.back .art-img{width:100%;height:100%;object-fit:cover}
+.r0,.c0{--accent:#f3cb59;--deep:#332817;--mid:#5d4b25;color:var(--accent)}.r1,.c1{--accent:#70e6a6;--deep:#12352d;--mid:#28644d;color:var(--accent)}.r2{--accent:#72dafe;--deep:#142e4b;--mid:#285a7c;color:var(--accent)}.r3{--accent:#e6c5ff;--deep:#34254a;--mid:#63447b;color:var(--accent)}.c2{--accent:#ff839a;--deep:#3b1c2d;--mid:#6a3546;color:var(--accent)}.c3{--accent:#cdadff;--deep:#302344;--mid:#5a4278;color:var(--accent)}
+#marketSection{display:flex;flex-direction:column;min-height:0;gap:5px}.section-head{display:flex;justify-content:space-between;align-items:center;min-height:15px;color:#9fb9cc;line-height:1.2;font-size:11px}.section-head h2{font-size:11px;letter-spacing:1.9px;margin:0;color:#cde1ed;font-weight:800}.market{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.market-slot{display:flex;flex-direction:column;min-width:0;gap:4px;min-height:0;position:relative}.card-well{flex:1;min-height:0;display:grid;place-items:center;container-type:size;min-width:0}.card,.special{position:relative;isolation:isolate;border:2px solid var(--accent);border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,var(--mid),var(--deep) 76%);box-shadow:inset 0 0 0 2px #fafaff16,inset 0 0 0 4px #050a136b,0 3px 6px #0006;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:7px 5px;min-height:0;min-width:0;transition:transform .18s,box-shadow .18s,filter .18s;-webkit-tap-highlight-color:transparent}
+.card:before,.special:before{content:"";position:absolute;inset:3px;border:1px solid #ffffff22;border-radius:5px;pointer-events:none;z-index:-1}.card.r3{border-color:transparent;background:linear-gradient(135deg,#422641,#172e43,#214037) padding-box,linear-gradient(140deg,#ffe08e,#7ef0b2,#69cbff,#d6abff,#ff989c) border-box}.card{aspect-ratio:2/3;width:100%;max-width:100%;max-height:100%;width:min(100%,calc(100cqh * 2 / 3));height:auto}.card b,.special b{font-weight:900;letter-spacing:.4px;line-height:1.05;text-shadow:0 1px 2px #0a0b12;font-size:clamp(9px,2.8vw,14px)}.card .quantity{font-size:clamp(22px,6.8vw,38px);font-weight:950;line-height:1;letter-spacing:-1.3px;text-shadow:0 1px 3px #0008}.card .art{font-size:clamp(28px,8vw,55px);min-height:0;flex:1;width:100%;display:grid;place-items:center}.art{position:relative;min-width:0;overflow:hidden;text-shadow:0 0 12px var(--accent);line-height:1}.art-img{width:100%;height:100%;object-fit:contain;display:block;min-height:0;max-height:100%}.art-fallback{display:grid;place-items:center;width:100%;height:100%;line-height:1}.card.selected{box-shadow:0 0 15px color-mix(in srgb,var(--accent),transparent 30%),inset 0 0 18px color-mix(in srgb,var(--accent),transparent 77%);outline:1px solid var(--accent);outline-offset:1px}.card-win-p{outline:2px solid var(--green);outline-offset:1px;box-shadow:0 0 14px #7df0bb88}.card-win-c{outline:2px solid var(--red);outline-offset:1px;box-shadow:0 0 14px #ff788b88}.card-loss{filter:saturate(.30);opacity:.62}.card-settled{opacity:.65;filter:saturate(.62)}.slot-bid{display:grid;grid-template-columns:minmax(30px,1fr) minmax(21px,1fr) minmax(30px,1fr);align-items:center;gap:3px;height:39px}.slot-bid button{min-height:38px;padding:0;line-height:1;font-size:22px;font-weight:700;touch-action:manipulation}.slot-bid output{font-size:22px;line-height:1;font-weight:900;text-align:center;color:var(--gold);font-variant-numeric:tabular-nums}.slot-caption{font-size:10px;text-align:center;min-height:12px;color:#adc1cf;line-height:1.15}.slot-caption.leak{color:#f0cd76;font-weight:800}.slot-result{padding:4px 3px;background:#101f2c;border:1px solid #344d60;border-radius:5px;line-height:1.15;display:grid;gap:2px;font-size:10px;min-height:45px}.bidline{display:flex;justify-content:space-between;gap:3px;font-variant-numeric:tabular-nums}.bidline b{font-size:12px;white-space:nowrap}.p-color{color:var(--green)}.c-color{color:var(--red)}.result-label{font-weight:850;text-align:center;line-height:1.2;font-size:10px;color:#c9d4dc;overflow-wrap:anywhere}.result-label.p-color{color:var(--green)}.result-label.c-color{color:var(--red)}.slot-pay{font-size:9px;color:#e0d1a6;text-align:center}.market-enter .card{animation:marketIn .4s ease-out both}.market-enter .market-slot:nth-child(2) .card{animation-delay:40ms}.market-enter .market-slot:nth-child(3) .card{animation-delay:80ms}@keyframes marketIn{from{opacity:0;transform:translateY(-9px) scale(.94)}to{opacity:1;transform:none}}.market-reveal .slot-result{animation:fadeIn .3s ease-out}@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#specialSection{min-height:0;display:flex;flex-direction:column;gap:4px}#hand{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;gap:9px;container-type:size}.special{aspect-ratio:2/3;width:29%;width:min(29%,calc(100cqh * 2 / 3));max-height:100%;height:auto;flex:0 0 auto;padding:5px 3px;text-align:center}.special .art{flex:1;min-height:0;width:100%;font-size:clamp(22px,6vw,38px);display:grid;place-items:center}.special small{font-size:clamp(9px,2.3vw,12px);line-height:1.12;color:#e2f0f8;font-weight:700;word-break:keep-all}.special.selected{transform:translateY(-3px);box-shadow:0 0 16px var(--accent),inset 0 0 12px #ffffff14;outline:1px solid var(--accent)}.special.disabled{opacity:.43;filter:saturate(.45)}#detail{font-size:11px;line-height:1.3;color:#c4d7e1;text-align:center;min-height:15px;max-height:31px;overflow:hidden;overflow-wrap:anywhere}#detail button{min-height:0;padding:0;border:0;background:transparent;font-size:inherit;color:inherit;font-weight:500;line-height:inherit}
+#op{display:grid;gap:5px;align-content:center;min-height:0}.op-row{display:flex;gap:6px}.op-row button{flex:1;min-height:39px}.op-summary{display:flex;justify-content:space-between;font-size:12px;color:#9fb6ca;gap:8px;align-items:center;font-weight:650}.op-summary b{color:var(--gold);font-size:19px;font-weight:900;line-height:1}.op-summary .remain b{color:#d2ebf6}.phase-note{font-size:11px;color:#b5c9d7;line-height:1.2;text-align:center;margin:0}.op-label{font-size:12px;letter-spacing:1px;text-align:center;color:var(--cyan);font-weight:800}.primary.confirm{width:100%;min-height:41px;font-size:15px;letter-spacing:1px}.danger,.bad{color:var(--red)}.good{color:var(--green)}.small{font-size:11px;color:#abc0d1}
+dialog{width:min(94vw,510px);max-height:88dvh;background:linear-gradient(150deg,#1b3247,#0f1e2e 80%);color:var(--ink);border:1px solid #6c99ad;border-radius:13px;padding:16px;overflow:auto;box-shadow:0 12px 65px #000b;overscroll-behavior:contain}dialog::backdrop{background:#020710b3;backdrop-filter:blur(3px)}dialog h2{font-size:18px;letter-spacing:.1px;margin:0 55px 12px 0;color:#e1f6ff}dialog h3{font-size:14px;color:#8ddbf8;margin:14px 0 5px}dialog p{line-height:1.55;margin:6px 0}dialog .choice{display:block;width:100%;margin:7px 0;text-align:left;padding:10px;min-height:43px}dialog .close{float:right;padding:4px 8px;min-height:30px;font-size:11px}dialog table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}td,th{padding:6px 3px;text-align:center;border-bottom:1px solid #334b60;overflow-wrap:anywhere}th{color:#a9cbe0}dialog .foot{display:flex;gap:8px;margin-top:12px}.foot button{flex:1}dialog details{border:1px solid #31485c;border-radius:6px;margin:5px 0;padding:7px}dialog summary{cursor:pointer;color:#c0def4;font-weight:700}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px ui-monospace,monospace;color:#b8cce0}textarea{background:#08121f;color:#e8f4ff;width:100%;min-height:180px;font:12px ui-monospace,monospace;border:1px solid #52718a;border-radius:6px}input[type=number],select{background:#091729;border:1px solid #58748e;border-radius:5px;padding:6px;max-width:100%}input[type=number]{width:100%}.dbg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}label{display:block;font-size:11px;color:#c1d4de}.progress{width:100%;height:12px;border:0;border-radius:5px;overflow:hidden;accent-color:#65d7f4}.summary-log{font-size:11px;line-height:1.5;color:#c9dced}.result-banner{text-align:center;font-weight:950;font-size:clamp(30px,9vw,45px);letter-spacing:2px;color:#a7efff;text-shadow:0 0 20px #63deff75;padding:8px 0}.result-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.result-kpis div{background:linear-gradient(#254057,#12283b);border:1px solid #567890;border-radius:7px;text-align:center;padding:12px}.result-kpis strong{font-size:35px;display:block}.result-kpis div:first-child{border-color:#6be4b2}.result-kpis div:nth-child(2){border-color:#ff98a5}
+dialog.sheet{position:fixed; inset:auto 0 0 0;margin:0 auto; width:min(100vw,520px);border-radius:17px 17px 0 0;padding:18px 17px max(18px,env(safe-area-inset-bottom));max-height:75dvh;animation:sheetIn .18s ease-out}dialog.sheet:before{content:"";display:block;height:3px;width:38px;background:#728d9b;border-radius:2px;margin:-9px auto 9px}@keyframes sheetIn{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}.bid-sheet-card{display:flex;align-items:center;gap:13px}.bid-sheet-card .card{width:65px;flex:none}.bid-sheet-card .card .art{font-size:25px}.bid-sheet-card .card .quantity{font-size:23px}.bid-sheet-card .card b{font-size:10px}.sheet-amount{flex:1;text-align:center;font-size:34px;color:var(--gold);font-weight:950}.sheet-amount small{display:block;color:var(--muted);font-size:11px}.sheet-adjust{display:grid;grid-template-columns:48px 1fr 48px;gap:7px;align-items:center;margin:14px 0}.sheet-adjust button{height:44px;font-size:24px;padding:0}.sheet-adjust input{width:100%;min-width:0;accent-color:#70d8f3;height:35px;touch-action:pan-x}.sheet-totals{font-size:12px;text-align:center;color:#cbdde9;margin:8px 0}.choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.choice-grid .choice{margin:0;text-align:center;display:grid;justify-items:center;gap:5px;min-height:76px;padding:8px 3px}.choice-grid .choice strong{font-size:16px}.choice-grid .choice .art{font-size:29px}.choice-grid .choice small{font-size:10px;overflow-wrap:anywhere}.choice-list .choice{display:flex;align-items:center;justify-content:space-between;gap:8px}.choice-list .choice span{font-weight:650}.effect-strip{display:flex;gap:5px;justify-content:center;align-items:center;min-height:15px}.effect-strip span{border:1px solid #5c8295;border-radius:4px;font-size:11px;padding:2px 5px;white-space:nowrap}.effect-strip .blocked{opacity:.5;text-decoration:line-through}.effect-strip .p-color{border-color:#62d1a4}.effect-strip .c-color{border-color:#ed8b9c}
+#fxLayer{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}.fly-card{position:fixed;z-index:21;display:grid;place-items:center;gap:2px;border:2px solid var(--accent);background:linear-gradient(var(--mid),var(--deep));border-radius:7px;box-shadow:0 0 25px var(--accent);transform-origin:center;animation:fly .7s cubic-bezier(.2,.6,.3,1) both}.fly-card b{font-size:12px}.fly-card .art{font-size:30px}.fly-card strong{font-size:23px}@keyframes fly{0%{transform:translate(0,0) scale(1);opacity:1}75%{opacity:.95}100%{transform:translate(var(--dx),var(--dy)) scale(.18);opacity:0}}
+.delta-positive{color:#91ffc2!important;text-shadow:0 0 12px #4dffad}.delta-negative{color:#ff8698!important;text-shadow:0 0 12px #ff637d}.build-flash{animation:buildGlow .95s ease-out}@keyframes buildGlow{0%{box-shadow:0 0 0 #68edfc00}35%{box-shadow:inset 0 0 25px #6de3fa34,0 0 24px #6cdef6a6}100%{box-shadow:none}}.build-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,340px);border:1px solid #98efff;border-radius:11px;background:linear-gradient(140deg,#15384ef7,#0b1e31f7);box-shadow:0 0 45px #4addff55;text-align:center;padding:15px 13px;animation:buildToast .95s ease-out both}.build-toast h3{letter-spacing:2px;color:#8ae9fc;margin:0 0 8px;font-size:12px}.build-toast .build-row{display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap;padding:3px}.build-toast strong{font-size:27px;color:#e8faff}.build-toast small{font-size:12px;color:#c0dbea}@keyframes buildToast{0%{opacity:0;transform:translate(-50%,-47%) scale(.93)}16%,85%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-53%)}}
+@media(max-height:700px){:root{--gap:5px}#game{padding-left:7px;padding-right:7px;grid-template-rows:30px auto minmax(0,1fr) auto clamp(100px,21.5dvh,150px) auto}.panel{padding:5px 7px}.company{gap:3px}.company-name{font-size:11px}.kpi b{font-size:20px}.dc b{font-size:24px}.resource b{font-size:15px}.resource{padding:2px}.backs{min-height:16px}.back{width:12px;height:17px}.section-head h2{font-size:10px}.slot-bid,.slot-bid button{height:34px;min-height:34px}.slot-bid output{font-size:19px}.slot-caption{font-size:9px}.slot-result{font-size:9px;min-height:39px;gap:1px;padding:3px 2px}.card,.special{padding:4px 3px}.card .art{font-size:clamp(25px,7.5vw,48px)}.card .quantity{font-size:clamp(20px,6vw,32px)}#detail{font-size:10px;min-height:13px;max-height:25px}.op-row button,.primary.confirm{min-height:36px}.op-summary b{font-size:17px}.phase-note{font-size:10px}.market{gap:5px}#op{gap:3px}}
+@media(max-height:590px){:root{--gap:4px}#game{grid-template-rows:29px auto minmax(0,1fr) auto 120px auto}.panel{padding:3px 5px}.resource span{font-size:9px}.resource b{font-size:14px}.resource .rsym{font-size:12px}.kpi b{font-size:18px}.dc b{font-size:22px}.slot-bid,.slot-bid button{height:30px;min-height:30px}.slot-bid output{font-size:17px}.section-head{min-height:12px}.special .art{font-size:22px}.special small{font-size:9px}.special b{font-size:9px}.card b{font-size:9px}.card .quantity{font-size:20px}#op{gap:2px}.primary.confirm,.op-row button{min-height:33px}.phase-note{font-size:9px}}
+.special-reveal{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;justify-content:center;gap:16px;padding:12px 18px;background:#081524e8;border:1px solid #7bb7ce;border-radius:10px;box-shadow:0 0 30px #58d9ff4f;animation:specialShow .57s ease-out both}.special-reveal-col{display:grid;justify-items:center;gap:4px;font-weight:850;font-size:12px}.special-reveal .special{width:68px;height:102px;max-height:none;box-shadow:0 0 13px var(--accent);padding:5px 3px}.special-reveal .special .art{font-size:32px}.special-reveal .special b{font-size:10px}.special-reveal .special small{font-size:10px}@keyframes specialShow{0%{opacity:0;transform:translate(-50%,-47%) scale(.87)}15%,82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-51%) scale(.96)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* V4 result annotations: compact, readable, no loss of card area. */
+.invalid-bid{color:#ef9aa3;text-decoration:line-through;text-decoration-thickness:1px}
+.slot-reason{font-size:clamp(8px,2.25vw,10px);line-height:1.12;color:#f4d69c;overflow-wrap:anywhere;text-align:center}
+.slot-result{cursor:pointer}
+.effect-strip button{border:0;background:transparent;font-size:inherit;padding:0;min-height:0;color:inherit}
+#detail .effect-strip .p-color{color:#83f6cd}#detail .effect-strip .c-color{color:#ff98a4}
+.effect-strip button:disabled{opacity:1}
+.audit-card{border:1px solid #334d60;border-radius:8px;background:#10202e;padding:8px;margin:8px 0}
+.audit-reason{color:#f7d7a0;font-weight:600;font-size:13px}
+.effect-report{font-weight:700;margin-bottom:0}.effect-message{margin-top:3px}
+#modalBody table{font-size:11px;overflow-wrap:anywhere}
+@media(max-width:375px){.slot-result{font-size:9px;padding:2px;gap:1px}.slot-reason{font-size:8px}.slot-pay{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="title"><div class="title-panel"><div class="title-emblem">▦</div><h1>NEO CLOUD<span>WARS</span></h1><div class="subtitle">ネオクラウド企業経営対戦カードゲーム</div><button id="startBtn" class="primary">ゲームスタート</button><button id="rulesBtn">ルール説明</button><div id="debugTitle"></div><span class="version">PROTOTYPE V4</span></div></div>
+<main id="game" hidden>
+<header><button id="historyBtn">履歴</button><b id="round">ROUND 01 / 10</b><div><button id="debugBtn" hidden>DEBUG</button><button id="exitBtn">設定</button></div></header>
+<section id="cpu" class="panel company" aria-label="CPU"></section>
+<section id="marketSection"><div class="section-head"><h2>MARKET</h2><span id="summary">山札 37枚</span></div><div id="market" class="market"></div></section>
+<section id="player" class="panel company" aria-label="PLAYER"></section>
+<section id="specialSection"><div class="section-head"><h2>SPECIAL CARDS</h2><span id="phaseCaption"></span></div><div id="hand"></div><div id="detail"></div></section>
+<div id="op"></div>
+</main>
+<div id="fxLayer" aria-hidden="true"></div>
+<dialog id="modal"><button class="close" id="modalClose">閉じる</button><h2 id="modalTitle"></h2><div id="modalBody"></div></dialog>
+<script>const DEBUG=true;</script>
+<script>
+"use strict";
+// NEO CLOUD WARS V4 shared rules, CPU and round engine.
+const C=['INFLOW','EDGE','BLUFF','HALF','LEAK','DIVEST','CHARGE','EXPAND','SUPPLY','BUNDLE','SWAP','RECYCLE','BURN','BLOCK','LIMIT','DISRUPT','CANCEL','DOUBLE','RESET','BACKUP'];
+const sum=a=>a.reduce((z,x)=>z+x,0), min=a=>Math.min(...a), cap=(x,l,h)=>Math.max(l,Math.min(h,x)), seq=[0,1,2], best=(a,f)=>a.reduce((x,y)=>f(y)>f(x)?y:x,a[0]), range=n=>Array.from({length:n},(_,i)=>i), cp=a=>a.slice();
+function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(seed,special){let r=rng(seed), d=shuffle(seq.flatMap(t=>[1,1,1,1,2,2,2,2,3,3,3,4,5].map(q=>({t,q}))).concat({t:3,q:3}),r), h=shuffle(cp(C),r);return {r,d,round:1,hist:[],discard:0,p:seq.slice(0,2).map(i=>({cash:50,res:[0,0,0],dc:0,hand:special?h.slice(3*i,3*i+3):[],spent:0,wins:0,used:0,events:{},initial:special?h.slice(3*i,3*i+3):[]}))}}
+function value(res,round){let s=cp(res).sort((a,b)=>a-b), future=(10-round)/9;return 3.1*s[0]+future*(.65*Math.min(s[1],6)+.24*Math.min(s[2],6)+.12*Math.max(0,s[1]-6)) }
+function add(res,c,q,round){let t=c.t===3?best(seq,t=>{let a=cp(res);a[t]+=q;return value(a,round)}):c.t;res[t]+=q;return t}
+function gain(p,c,round){let a=cp(p.res);add(a,c,c.q,round);return value(a,round)-value(p.res,round)}
+function weights(s,i){let d=s.p[i].dc-s.p[1-i].dc;return s.round<=3?[.45,.20,.25,.10]:s.round<=7?[.40,.35,.15,.10]:d>0?[.25,.50,.20,.05]:d<0?[.50,.35,.10,.05]:[.40,.35,.15,.10]}
+function ranks(p,m,round){return cp(seq).sort((a,b)=>gain(p,m[b],round)-gain(p,m[a],round)||m[b].q-m[a].q||a-b)}
+function masks(m,p,round){let vals=[];for(let k=0;k<8;k++){let a=cp(p.res);for(let j of seq)if((k>>j&1)&&m[j].t!==3)add(a,m[j],m[j].q,round);for(let j of seq)if((k>>j&1)&&m[j].t===3)add(a,m[j],m[j].q,round);vals.push(value(a,round)-value(p.res,round))}return vals}
+// Opponent scenarios use only previous revealed bids, mapped onto current resource priority.
+// First-round priors are generic and do not depend on the opponent's actual policy.
+function predict(s,i,m,observed=null){let o=s.p[1-i], rank=ranks(o,m,s.round), templates=s.hist.slice(-5).map(h=>h.ranked[1-i]);if(!templates.length)templates=[[4,2,1],[6,0,0],[2,2,2],[1,1,1],[3,2,0]];
+return templates.map(pattern=>{let a=[0,0,0],budget=o.cash;for(let k of seq){let j=rank[k];a[j]=Math.min(pattern[k],budget);budget-=a[j]}if(observed){let [j,b]=observed;a[j]=b;let extra=sum(a)-o.cash;for(let k of rank.slice().reverse())if(k!==j&&extra>0){let d=Math.min(a[k],extra);a[k]-=d;extra-=d}}return a})}
+function bid(s,i,m,policy,observed=null,trace=null){
+ let legacy=policy==='v3'||policy==='legacy-adaptive';if(legacy)policy=policy==='v3'?'aware':'adaptive';
+ if(!legacy&&s.round===10&&['aware','adaptive','reset-final'].includes(policy))return finalBid(s,i,m,policy,observed,trace);
+ let p=s.p[i],o=s.p[1-i];if(!p.cash){if(trace)trace.bids=[0,0,0];return [0,0,0];}let left=11-s.round, w=weights(s,i), rank=ranks(p,m,s.round);
+if(policy==='all1'||policy==='all2'){let b=[0,0,0],n=+policy.slice(-1),cash=p.cash;for(let j of rank){b[j]=Math.min(n,cash);cash-=b[j]}return b}
+let pred=predict(s,i,m,observed);
+// A noisy prediction of public histories avoids deterministic mutual ties.
+if(['adaptive','aware'].includes(policy)&&o.cash>0){const pert=pred.map(x=>{let y=cp(x),j=Math.floor(s.r()*3);if(!observed||j!==observed[0]) y[j]=Math.max(0,y[j]+(s.r()<.5?-1:1));if(sum(y)>o.cash)y[j]=Math.max(0,y[j]-(sum(y)-o.cash));return y});pred=pred.concat(pert.slice(0,2))}
+if(policy==='spread'){let b=[0,0,0],budget=Math.min(p.cash,Math.max(1,Math.ceil(p.cash/left*1.5)));for(let j of rank){if(!budget)break;b[j]++;budget--}while(budget>0){let j=best(rank,j=>(w[0]*gain(p,m[j],s.round)+w[1]*gain(o,m[j],s.round)+.25)/(b[j]+1));b[j]++;budget--}return b}
+if(policy==='focus'){let j=best(seq,j=>w[0]*gain(p,m[j],s.round)+w[1]*gain(o,m[j],s.round)), base=m[j].t===3?7:[0,2,3,5,6,8][m[j].q], b=[0,0,0];b[j]=Math.max(1,Math.min(p.cash,Math.round(p.cash/left*1.5),base+1));return b}
+let own=masks(m,p,s.round), opp=masks(m,o,s.round), ownNorm=Math.max(1,own[7]), oppNorm=Math.max(1,opp[7]);
+// Distinct future-value term: estimate remaining resources from public information only.
+let remaining=publicRemaining(s,m),stock=seq.map(t=>remaining.reduce((z,c)=>z+(c.t===t?c.q:c.t===3?c.q/3:0),0));
+let scarcity=stock.map(v=>Math.min(2,Math.max(.5,(sum(stock)/3+1)/(v+1))));
+let futureUnit=m.map(c=>{let t=c.t===3?best(seq,t=>scarcity[t]/(1+p.res[t])):c.t;return scarcity[t]*Math.min(c.q,Math.max(1,6-p.res[t]))/(1+p.res[t]*.3)});
+let fNorm=Math.max(1,sum(futureUnit)),futureMasks=range(8).map(k=>s.round===10?0:seq.reduce((z,j)=>z+((k>>j&1)?futureUnit[j]:0),0)/fNorm);
+let budget=Math.min(p.cash,s.round===10?p.cash:Math.max(3,Math.ceil(p.cash/left*(p.dc<o.dc&&left<=3?2.0:1.55))));
+let opt=seq.map(j=>{let set=new Set([0,1,2,Math.min(budget,3),Math.min(budget,Math.ceil(budget/2)),budget]);for(let x of pred)for(let z of [-1,0,1])if(x[j]+z>=0&&x[j]+z<=budget)set.add(x[j]+z);return [...set].filter(x=>x<=budget).sort((a,b)=>a-b)});
+let imm0=s.round===10?range(8).map(k=>immediate(p,m,k,s.round)):null,imm1=s.round===10?range(8).map(k=>immediate(o,m,k,s.round)):null;
+// Card-aware style anticipates plausible special use with the same predicted opponent bids.
+let hand=policy==='aware'?new Set(p.hand):new Set(), advice=['EDGE','BLUFF','HALF','DOUBLE','DISRUPT'].some(k=>hand.has(k)),
+  one=seq.map(j=>own[1<<j]/ownNorm), threat=seq.map(j=>opp[1<<j]/oppNorm),
+  dg=seq.map(j=>Math.max(0,(gain(p,{...m[j],q:2*m[j].q},s.round)-gain(p,m[j],s.round))/ownNorm));
+let records=trace?[]:null;let top=-Infinity, ans=[1,0,0], n=pred.length, cashWeight=w[2], priceNorm=Math.max(2,p.cash/left), noise=seq.map(()=>s.r()*.025);
+for(let a of opt[0])for(let b of opt[1])for(let c of opt[2]){let t=a+b+c;if(!t||t>budget)continue;
+let x=[a,b,c],score=0,components=[0,0,0,0];
+for(let y of pred){let self=0,enemy=0,paid=0,opaid=0;for(let j of seq){if(x[j]>y[j]){self|=1<<j;paid+=x[j]}else if(y[j]>x[j]){enemy|=1<<j;opaid+=y[j]}}
+let selfV=own[self]/ownNorm,deny=(opp[7]-opp[enemy])/oppNorm;
+score+=w[0]*selfV+w[1]*deny-cashWeight*(paid/priceNorm)*.32+w[3]*futureMasks[self];if(trace){components[0]+=selfV;components[1]+=deny;components[2]-=(paid/priceNorm)*.32;components[3]+=futureMasks[self]}
+if(s.round===10){let pd=p.dc+imm0[self],od=o.dc+imm1[enemy];score+=pd>od?1:pd<od?-1:(p.cash-paid>o.cash-opaid?.7:p.cash-paid<o.cash-opaid?-.7:0)}
+}
+let bonus=0;
+if(advice){
+ let edge=[0,0,0],bluff=0,half=[0,0,0],dbl=[0,0,0],dis=[0,0,0];
+ for(let y of pred)for(let j of seq){
+  let q=x[j],v=y[j];
+  let benefit=w[0]*one[j]+w[1]*threat[j]*(v>q?1:.4);
+  if(q>0&&v>=q&&v<=q+2)edge[j]+=benefit;
+  if(q>0&&v===q)bluff+=benefit;else if(q>0&&v===q+1)bluff+=w[1]*threat[j];
+  if(q>v){
+   half[j]+=cashWeight*Math.floor(q/2)/priceNorm*.32;
+   if(t+q<=p.cash)dbl[j]+=Math.max(0,w[0]*dg[j]-cashWeight*q/priceNorm*.32);
+  }
+  if(v>q)dis[j]+=w[1]*threat[j];
+ }
+ if(hand.has('EDGE'))bonus=Math.max(bonus,...edge);if(hand.has('BLUFF'))bonus=Math.max(bonus,bluff);if(hand.has('HALF'))bonus=Math.max(bonus,...half);
+ if(hand.has('DOUBLE'))bonus=Math.max(bonus,...dbl);if(hand.has('DISRUPT'))bonus=Math.max(bonus,...dis);
+}
+score=score/n+.40*bonus/n+noise[0]*(a>0)+noise[1]*(b>0)+noise[2]*(c>0)-.0003*t+(s.r()-.5)*.07;
+if(records)records.push({bids:x,score,components:components.map(v=>v/n),specialBonus:.40*bonus/n});if(score>top){top=score;ans=x}}
+if(trace){trace.weights=w;trace.publicRemainingUnits=stock;trace.scarcity=scarcity;trace.budget=budget;let h=s.hist.slice(-5),b=h.map(x=>x.bids[1-i]);trace.opponentAnalysis={rounds:h.length,averageTotal:b.length?sum(b.map(sum))/b.length:0,averageCards:b.length?sum(b.map(x=>x.filter(y=>y>0).length))/b.length:0,oneChipFrequency:sum(b.flat().map(x=>+(x===1)))/Math.max(1,sum(b.flat().map(x=>+(x>0)))),concentratedRounds:b.filter(x=>x.filter(y=>y>0).length===1).length,spreadRounds:b.filter(x=>x.filter(y=>y>0).length>1).length};trace.predictions=pred;trace.bids=ans;trace.market=seq.map(j=>({card:m[j],own:one[j],denial:threat[j]}));trace.candidates=records.sort((a,b)=>b.score-a.score)}return ans}
+function immediate(p,m,k,round){let a=cp(p.res);for(let j of seq)if(k>>j&1&&m[j].t!==3)add(a,m[j],m[j].q,round);for(let j of seq)if(k>>j&1&&m[j].t===3)add(a,m[j],m[j].q,round);return min(a)}
+function giveOptions(a,n){let out=[];for(let x=0;x<=Math.min(n,a[0]);x++)for(let y=0;y<=Math.min(n-x,a[1]);y++){let z=n-x-y;if(z<=a[2])out.push([x,y,z])}return out}
+function divest(p,round){let opts=range(Math.min(3,sum(p.res))+1).flatMap(n=>giveOptions(p.res,n));return best(opts,g=>sum(g)*(p.cash<8?1.35:.65)-(value(p.res,round)-value(p.res.map((v,j)=>v-g[j]),round))*1.4)}
+// Choices use public resources only. Both SWAP choices are made from the same pre-swap snapshot.
+function swapGive(p,o,n,round){
+ let opts=giveOptions(p.res,n);
+ return best(opts,g=>value(p.res.map((v,j)=>v-g[j]),round)-.8*(value(o.res.map((v,j)=>v+g[j]),round)-value(o.res,round)));
+}
+function recycle(p,round){let opts=seq.flatMap(a=>p.res[a]?seq.filter(b=>a!==b).map(b=>[a,b]):[]);if(!opts.length)return null;return best(opts,([a,b])=>{let x=cp(p.res);x[a]--;x[b]++;return value(x,round)})}
+function cancel(o,round){return best(seq,t=>value(o.res,round)-value(o.res.map((v,j)=>j===t?Math.max(0,v-2):v),round)+Math.min(2,o.res[t])*.03)}
+const bidOnly=['EDGE','BLUFF','HALF','LEAK','DOUBLE','BACKUP'];
+const nullE=()=>({k:null,t:null});
+function validateBids(b,cash){if(!Array.isArray(b)||b.length!==3||b.some(x=>!Number.isSafeInteger(x)||x<0)||sum(b)>cash||(cash>0&&sum(b)===0))throw Error('invalid bid')}
+function resolve(B,E,cash){
+ let eff=B.map(cp), price=B.map(cp), invalid=[0,0], canceled=0,winners=[-1,-1,-1],costs=[0,0],half=[-1,-1],passes=0;
+ let bundle=E.map(e=>e.k==='BUNDLE'?7:0); // BUNDLE's own market bids are ineligible; never charge the player.
+ for(let i=0;i<2;i++)if(E[i].k==='DISRUPT')canceled|=1<<E[i].t;
+ for(let i=0;i<2;i++)for(let j of seq){if(!B[i][j])continue;if(E[i].k==='BLUFF')eff[i][j]+=1;if(E[i].k==='DOUBLE'&&E[i].t===j)price[i][j]*=2}
+ while(true){
+  if(++passes>8)throw Error('auction convergence');
+  for(let j of seq){
+   let a=B[0][j]>0&&!((invalid[0]|canceled|bundle[0])>>j&1),b=B[1][j]>0&&!((invalid[1]|canceled|bundle[1])>>j&1);
+   if(!a&&!b)winners[j]=-1;else if(a&&!b)winners[j]=0;else if(!a&&b)winners[j]=1;
+   else if(E[0].k==='EDGE'&&E[0].t===j&&eff[0][j]+2>=eff[1][j])winners[j]=0;
+   else if(E[1].k==='EDGE'&&E[1].t===j&&eff[1][j]+2>=eff[0][j])winners[j]=1;
+   else winners[j]=eff[0][j]===eff[1][j]?-1:eff[0][j]>eff[1][j]?0:1;
+  }
+  let changed=false;
+  for(let i=0;i<2;i++){
+   let won=seq.filter(j=>winners[j]===i);
+   half[i]=E[i].k==='HALF'&&won.length?best(won,j=>Math.floor(price[i][j]/2)):-1;
+   let payment=j=>j===half[i]?Math.ceil(price[i][j]/2):price[i][j],remain=cash[i];
+   for(let j of won.sort((a,b)=>payment(b)-payment(a)||a-b)){
+    let x=payment(j);if(x<=remain)remain-=x;else{invalid[i]|=1<<j;changed=true}
+   }
+   costs[i]=cash[i]-remain;
+  }
+  if(!changed)break;
+ }
+ return {winners,eff,price,invalid,canceled,bundle,costs,half}
+}
+function backupOptions(B,A,i,cash){
+ return seq.filter(j=>B[i][j]>0&&A.winners[j]!==i&&!((A.invalid[i]|A.canceled|A.bundle[i])>>j&1)&&B[i][j]<=cash[i]-A.costs[i])
+}
+function cloneState(p){return {cash:p.cash,res:cp(p.res),dc:p.dc};}
+// Deterministic, common resolver for actual games and planning. No hidden inputs used by chooser.
+// Planning uses a mean backup card (expectation over remaining composition, not actual hidden draw).
+function settle(s,m,B,E,planning=false){
+ let q=s.p.map(cloneState), active=[false,false], impact=[false,false], cash0=q.map(p=>p.cash),r=s.round,backupCount=0,extra=[[],[]];
+ for(let i=0;i<2;i++)if(E[i].k==='DIVEST'){let p=q[i],g=E[i].t||divest(p,r);p.cash+=sum(g)*3;p.res=p.res.map((v,j)=>v-g[j]);active[i]=sum(g)>0}
+ for(let i=0;i<2;i++)if(E[i].k==='INFLOW'){q[i].cash+=3;active[i]=true}
+ for(let i=0;i<2;i++)if(E[i].k==='BURN'){let o=q[1-i],old=o.cash;o.cash=Math.max(0,o.cash-3);active[i]=o.cash<old}
+ let cash=q.map(p=>p.cash),A=resolve(B,E,cash),acquired=[[],[]],won=[0,0];
+ for(let i=0;i<2;i++){
+  let k=E[i].k;
+  if(k==='EDGE'||k==='BLUFF'||k==='DISRUPT'){
+   let without=E.map((e,j)=>i===j?nullE():e),ref=resolve(B,without,cash);
+   impact[i]=ref.winners.some((w,j)=>w!==A.winners[j]);
+   active[i]=k==='EDGE'?impact[i]:k==='BLUFF'?B[i].some((b,j)=>b>0&&!(A.canceled>>j&1)):B[1-i][E[i].t]>0&&E[1-i].k!=='BUNDLE';
+  }
+  if(k==='HALF')active[i]=A.half[i]>=0&&Math.floor(A.price[i][A.half[i]]/2)>0;
+ }
+ for(let j of seq){let w=A.winners[j];if(w<0)continue;won[w]++;let n=m[j].q;
+  if(E[w].k==='DOUBLE'&&E[w].t===j){n*=2;active[w]=true}
+  if(E[1-w].k==='LIMIT'){n=Math.max(0,n-1);active[1-w]=true}
+  acquired[w].push({c:m[j],q:n})
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='BACKUP'){
+  let failed=backupOptions(B,A,i,cash);
+  if(failed.length&&(planning||s.d.length)){
+   let j=best(failed,j=>-B[i][j]);A.costs[i]+=B[i][j];active[i]=true;backupCount++;
+   if(planning){
+    // Evaluate a random draw using known original distribution, updated by publicly revealed cards.
+    // Resource card identities in the actual deck are never consulted by CPU.
+    let publicDeck=publicRemaining(s,m);
+    extra[i]=publicDeck.map(c=>({c,q:Math.max(0,c.q-(E[1-i].k==='LIMIT'?1:0))}));
+   }else{
+    let k=Math.floor(s.r()*s.d.length),c=s.d.splice(k,1)[0];acquired[i].push({c,q:Math.max(0,c.q-(E[1-i].k==='LIMIT'?1:0))});won[i]++;s.revealed.push(c);if(E[1-i].k==='LIMIT')active[1-i]=true;
+   }
+  }
+ }
+ for(let i=0;i<2;i++){let p=q[i];p.cash-=A.costs[i];for(let a of acquired[i].sort((a,b)=>a.c.t-b.c.t))if(a.q)add(p.res,a.c,a.q,r)}
+ for(let i=0;i<2;i++){let p=q[i],k=E[i].k;if(['CHARGE','EXPAND','SUPPLY'].includes(k)){p.res[['CHARGE','EXPAND','SUPPLY'].indexOf(k)]+=2;active[i]=true}if(k==='BUNDLE'){p.res=p.res.map(x=>x+1);active[i]=true}}
+ let swap=E.findIndex(e=>e.k==='SWAP');
+ if(swap>=0&&sum(q[swap].res)>=1&&sum(q[1-swap].res)>=2){
+  let g=q.map((p,i)=>swapGive(p,q[1-i],i===swap?1:2,r));
+  for(let i=0;i<2;i++)q[i].res=q[i].res.map((v,j)=>v-g[i][j]+g[1-i][j]);
+  active[swap]=true;
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='RECYCLE'){let t=recycle(q[i],r);if(t){q[i].res[t[0]]--;q[i].res[t[1]]++;active[i]=true}}
+ for(let i=0;i<2;i++)if(E[i].k==='CANCEL'){let o=q[1-i],t=cancel(o,r);active[i]=o.res[t]>0;o.res[t]=Math.max(0,o.res[t]-2)}
+ for(let i=0;i<2;i++)if(!['EDGE','BLUFF','DISRUPT'].includes(E[i].k))impact[i]=active[i];
+ // Leave pre-build resources here for forecast utility, which counts min(res) as DC construction.
+ return {q,active,impact,A,won,backupCount,extra};
+}
+function publicRemaining(s,m){
+ let d=seq.flatMap(t=>[1,1,1,1,2,2,2,2,3,3,3,4,5].map(q=>({t,q}))).concat({t:3,q:3});
+ for(let c of [...s.revealed,...m]){let j=d.findIndex(x=>x.t===c.t&&x.q===c.q);if(j>=0)d.splice(j,1)}
+ return d.length?d:m;
+}
+function utility(q,i,s){
+ let w=weights(s,i),r=s.round,p=q[i],o=q[1-i],cashUnit=(r===10?.05:.12+.09*(11-r)/10), own=p.dc*3.1+value(p.res,r),opp=o.dc*3.1+value(o.res,r);
+ // Valuation weights use game phase while cash gain/denial also affect utility.
+ let u=w[0]*own-w[1]*opp+(w[2]+.10)*cashUnit*4*(p.cash-o.cash*.65);
+ if(r===10){let d=p.dc+min(p.res)-o.dc-min(o.res);u+=d>0?5:d<0?-5:p.cash>o.cash?3:p.cash<o.cash?-3:0}
+ return u;
+}
+function expectedUtility(z,i,s){
+ let u=utility(z.q,i,s);
+ // A BACKUP forecast has one random extra draw. Average over public deck distribution.
+ for(let k=0;k<2;k++)if(z.extra[k].length){
+  let a=z.extra[k].reduce((acc,c)=>{let q=z.q.map(cloneState);add(q[k].res,c.c,c.q,s.round);return acc+utility(q,i,s)},0)/z.extra[k].length;
+  u=a;
+ }
+ return u;
+}
+function choose(s,i,m,b,policy,trace=null){
+ let legacy=policy==='v3'||policy==='legacy-adaptive';if(legacy)policy=policy==='v3'?'aware':'adaptive';
+ if(!legacy&&s.round===10&&['aware','adaptive'].includes(policy))return finalChoose(s,i,m,b,trace);
+ let p=s.p[i],o=s.p[1-i],r=s.round,left=11-r,pred=predict(s,i,m),pos=seq.filter(j=>b[j]>0),cash=p.cash;
+ const pairs=pred.map(y=>i===0?[b,y]:[y,b]), baselines=pairs.map(B=>settle(s,m,B,[nullE(),nullE()],true)),base=baselines.map(z=>expectedUtility(z,i,s));
+ let candidates=[];
+ for(let k of p.hand){
+  if(!pos.length&&bidOnly.includes(k))continue;
+  let targets=[null];
+  if(k==='EDGE')targets=pos;
+  if(k==='DOUBLE')targets=pos.filter(j=>sum(b)+b[j]<=cash);
+  if(k==='DISRUPT'||k==='LEAK')targets=seq;
+  if(k==='DIVEST'){let g=divest(p,r);targets=sum(g)?[g]:[]}
+  for(let t of targets)candidates.push({k,t})
+ }
+ let ranked=candidates.map(e=>{
+  let score=0;
+  if(e.k==='LEAK'){
+   // Information value: expected uncertainty at that specific market slot; only actual LEAK reveals the real amount.
+   let j=e.t,freq=new Map();for(let y of pred)freq.set(y[j],(freq.get(y[j])||0)+1);
+   let uncertainty=1-Math.max(...freq.values())/pred.length;
+   let tactical=gain(p,m[j],r)+gain(o,m[j],r)*.75;
+   score=['adaptive','aware'].includes(policy)?(uncertainty*(.22+tactical*.20)+.08):0;
+  }else if(e.k==='BLOCK'){
+   // Opponent hand count and round are public; identity and choice are not.
+   let chance=Math.min(.85,o.hand.length/Math.max(1,left)*1.3);
+   let stakes=pred.reduce((a,y)=>a+seq.reduce((z,j)=>z+(y[j]>0&&b[j]>0&&Math.abs(y[j]-b[j])<=2?m[j].q:0),0),0)/pred.length;
+   score=chance*(.30+.10*stakes+(r===10?.35:0));
+  }else if(e.k==='RESET'){
+   // Prefer resetting a poor current market, but do not inspect deck order or other side's choices.
+   let current=base.reduce((a,x)=>a+x,0)/base.length-utility(s.p,i,s);
+   score=Math.max(0,.12-current*.7);
+  }else{
+   for(let n=0;n<pairs.length;n++){let E=[nullE(),nullE()];E[i]=e;let z=settle(s,m,pairs[n],E,true);score+=expectedUtility(z,i,s)-base[n]}
+   score/=pairs.length;
+  }
+  if(e.k==='HALF'&&r<7&&Math.max(0,...b.map(x=>Math.floor(x/2)))<2)score*=.40;
+  if(e.k==='RECYCLE'&&r<4)score*=.75;
+  if(e.k==='LEAK'&&r<4)score*=.80;
+  return {...e,score};
+ });
+ if(!ranked.length)return nullE();
+ let opt=best(ranked,x=>x.score),threshold=left===1?0.0001:left<=p.hand.length+1?.075:.18+.025*(left-1);
+ // Use expected value vs remaining opportunities; avoid burning cards when predicted benefit is negative.
+ if(trace){trace.specialScores=ranked.sort((a,b)=>b.score-a.score);trace.threshold=threshold;trace.selected=opt.score>=threshold?opt:nullE();trace.specialDecision=opt.score>=threshold?opt.k+"：予測効果 "+opt.score.toFixed(3)+" が温存基準 "+threshold.toFixed(3)+" 以上":"温存：最大予測効果 "+opt.score.toFixed(3)+" が基準未満"}return opt.score>=threshold?opt:nullE();
+}
+function use(p,e,r){if(!p.hand.includes(e.k)||p.events[e.k])throw Error('invalid double special use');p.hand=p.hand.filter(k=>k!==e.k);p.used++;p.events[e.k]={round:r,active:false,impact:false,blocked:false}}
+
+// V2 interactive and headless execution share the exact round generator.
+const R=['POWER','LAND','GPU','FLEX'];
+const JP=['資金調達','優先落札','偽装入札','調達支援','情報漏洩','資産売却','電力調達','土地買収','優先供給','一括調達','資源交換','資源再生','資金流出','効果無効','供給制限','入札妨害','契約破棄','倍額投資','白紙撤回','代替調達'];
+const DESC=['チップ＋3。強制パス中も可。','指定した自分の入札1枚で、相手より2少なくても優先落札。','全入札の実質入札額＋1。支払額は変わらない。','落札1枚の支払額半減（端数切上げ）。','指定1枚の相手入札額だけ確認し、1回再配分。','未使用資源1につき3チップ。最大3資源。','POWER＋2。','LAND＋2。','GPU＋2。','全資源＋1。このラウンドの自分の市場入札は全無効。','自分の資源1と相手の資源2を交換。各自が提供資源を選択。','未使用資源1を別種類1へ変換。','相手チップ－3（下限0）。','相手の特殊カードの全効果を無効化。','相手の全落札カードの資源獲得量－1。','指定市場1枚の双方の入札を無効化。','相手の指定未使用資源－2。DC建設直前。','指定入札1枚の獲得量と支払額2倍。全落札を支払える場合のみ。','市場再抽選・再入札。相手の特殊カードは返却。','失敗入札1枚の当初額で山札からランダム調達。'];
+const SICON=['🪙','♜','＋','½','◉','⇄','⚡','▰','▦','✦','⇆','↻','−','⬟','⊘','✕','✂','×2','⟳','⇥'];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const nameCard=c=>R[c.t]+' +'+c.q;
+const who=i=>i===0?'PLAYER':'CPU';
+const description=k=>DESC[C.indexOf(k)]||'使用しない';
+function makeGame(seed){let s=newGame(seed,true);s.seed=seed;s.revealed=[];s.history=[];s.events=[];s.market=s.d.splice(0,3);s.debug=false;s.done=false;return s}
+function publicView(s,i){
+ let p=s.p.map((a,j)=>({cash:a.cash,res:cp(a.res),dc:a.dc,hand:j===i?cp(a.hand):Array(a.hand.length).fill(null)}));
+ return {round:s.round,p,hist:clone(s.hist),revealed:clone(s.revealed),r:s.r};
+}
+function policyBid(s,i,m,policy,observed,trace){return bid(publicView(s,i),i,m,policy,observed,trace)}
+function policySpecial(s,i,m,b,policy,trace){return choose(publicView(s,i),i,m,b,policy,trace)}
+function validSpecial(s,i,b,k,t=undefined){
+ if(k===null)return true;
+ if(!s.p[i].hand.includes(k))return false;
+ if(!sum(b)&&bidOnly.includes(k))return false;
+ if(k==='DIVEST'&&!sum(s.p[i].res))return false;
+ if(k==='DOUBLE')return seq.some(j=>b[j]>0&&sum(b)+b[j]<=s.p[i].cash&&(t===undefined||t===j));
+ if(k==='EDGE')return seq.some(j=>b[j]>0&&(t===undefined||t===j));
+ if(k==='LEAK'||k==='DISRUPT')return t===undefined||seq.includes(t);
+ return true;
+}
+function selectable(s,i,b,k){return validSpecial(s,i,b,k)?'':!sum(b)&&bidOnly.includes(k)?'強制パス中は使用不可':k==='DOUBLE'?'全落札時に倍額分を支払えない':k==='DIVEST'?'売却資源がない':'使用条件を満たしていない'}
+function parseOverride(s,i,o,b){if(!o||o.card==='auto')return null;if(o.card==='none')return nullE();let k=o.card,t=Number(o.target);if(!validSpecial(s,i,b,k,t))throw Error('CPU特殊カード指定が使用条件外');return {k,t}}
+function assertState(s,marketCount=0){
+ if(s.p.some(p=>[p.cash,p.dc,p.spent,p.wins,...p.res].some(x=>!Number.isInteger(x)||x<0)))throw Error('negative or fractional state');
+ if(!s.debug&&s.d.length+s.revealed.length+marketCount!==40)throw Error('deck conservation');
+ if(!s.debug&&s.p.flatMap(p=>p.initial).length!==6)throw Error('special deal');
+ if(new Set(s.p.flatMap(p=>[...p.hand,...Object.keys(p.events)])).size!==s.p.flatMap(p=>[...p.hand,...Object.keys(p.events)]).length)throw Error('duplicate special');
+}
+function snapshot(s){return s.p.map(p=>({cash:p.cash,res:cp(p.res),dc:p.dc,hand:p.hand.length,spent:p.spent,wins:p.wins}))}
+function rawFrame(B,E,cash){
+ let eff=B.map(cp),price=B.map(cp),invalid=[0,0],canceled=0,bundle=E.map(e=>e.k==='BUNDLE'?7:0);
+ for(let i=0;i<2;i++){if(E[i].k==='DISRUPT')canceled|=1<<E[i].t;for(let j of seq){if(!B[i][j])continue;if(E[i].k==='BLUFF')eff[i][j]++;if(E[i].k==='DOUBLE'&&E[i].t===j)price[i][j]*=2}}
+ return {eff,price,invalid,canceled,bundle,winners:[-1,-1,-1],costs:[0,0],half:[-1,-1],payments:[[0,0,0],[0,0,0]]};
+}
+function trialWinners(B,E,A){
+ return seq.map(j=>{
+  let a=B[0][j]>0&&!((A.invalid[0]|A.canceled|A.bundle[0])>>j&1),b=B[1][j]>0&&!((A.invalid[1]|A.canceled|A.bundle[1])>>j&1);
+  if(!a&&!b)return -1;if(a&&!b)return 0;if(!a&&b)return 1;
+  if(E[0].k==='EDGE'&&E[0].t===j&&A.eff[0][j]+2>=A.eff[1][j])return 0;
+  if(E[1].k==='EDGE'&&E[1].t===j&&A.eff[1][j]+2>=A.eff[0][j])return 1;
+  return A.eff[0][j]===A.eff[1][j]?-1:A.eff[0][j]>A.eff[1][j]?0:1;
+ });
+}
+function* finishAuction(B,E,cash,m,human,log){
+ let A=rawFrame(B,E,cash);
+ for(let loop=0;loop<8;loop++){
+  A.winners=trialWinners(B,E,A);let changed=false,invalidNew=cp(A.invalid);
+  for(let i=0;i<2;i++){
+   let won=seq.filter(j=>A.winners[j]===i);
+   if(E[i].k==='HALF'&&won.length&&!won.includes(A.half[i])){
+    let auto=best(won,j=>Math.floor(A.price[i][j]/2));
+    A.half[i]=i===human&&won.length>1?yield {kind:'half',side:i,options:won.map(j=>({value:j,label:nameCard(m[j])+'　'+A.price[i][j]+' → '+Math.ceil(A.price[i][j]/2)+' チップ'})),auto}:auto;
+    if(!won.includes(A.half[i]))throw Error('invalid HALF target');
+    log.push(who(i)+' HALF：'+nameCard(m[A.half[i]]));
+   }
+   if(!won.length)A.half[i]=-1;
+   let payment=j=>j===A.half[i]?Math.ceil(A.price[i][j]/2):A.price[i][j],remain=cash[i];
+   A.payments[i]=[0,0,0];
+   for(let j of won.sort((a,b)=>payment(b)-payment(a)||a-b)){
+    if(payment(j)<=remain){A.payments[i][j]=payment(j);remain-=payment(j)}
+    else{invalidNew[i]|=1<<j;changed=true;log.push(who(i)+' 支払い不能：'+nameCard(m[j])+'　残り '+remain+' / 必要 '+payment(j))}
+   }
+   A.costs[i]=cash[i]-remain;
+  }
+  A.invalid=invalidNew;
+  if(!changed)return A;
+  log.push('支払い不能の入札を除外し、落札権を再判定');
+ }
+ throw Error('auction convergence');
+}
+function pickOpts(values,label){return values.map(v=>({value:v,label:label(v)}))}
+function labelsRes(g){return g.map((n,j)=>n?R[j]+' ×'+n:'').filter(Boolean).join(' / ')||'なし'}
+function *askChoice(i,human,kind,options,auto,extra={}){
+ if(!options.length)throw Error('empty choice '+kind);
+ if(i!==human||options.length===1)return options.length===1?options[0].value:auto;
+ const v=yield {side:i,kind,options,auto,...extra};
+ if(!options.some(o=>JSON.stringify(o.value)===JSON.stringify(v)))throw Error('invalid '+kind+' choice');
+ return v;
+}
+function mark(s,i,k,active,impact=active){let e=s.p[i].events[k];if(e){e.active=!!active;e.impact=!!impact}}
+function* roundEngine(s,opts={}){
+ const human=opts.human??-1,policies=opts.policies||['aware','aware'],debug=opts.debug||null,trace=opts.trace||null;
+ if(s.done||s.round<1||s.round>10||!s.market||s.market.length!==3)throw Error('round state');
+ let m=clone(s.market),r=s.round,before=snapshot(s),log=[],B=[null,null],S=[nullE(),nullE()],firstMarket=clone(m),firstB=null,returned=null;
+ // Audit is generated by actual mutations, never by a second resolution in the UI.
+ const audit={ledger:[],cards:[],effects:[],award:null,prebuild:null};
+ function note(i,reason,old,detail='',stage='special'){
+  let p=s.p[i],delta={cash:p.cash-old.cash,res:p.res.map((v,j)=>v-old.res[j]),dc:p.dc-old.dc};
+  audit.ledger.push({side:i,reason,detail,stage,delta,before:old,after:cloneState(p)});
+ }
+ function mutation(i,reason,fn,detail='',stage='special'){let old=cloneState(s.p[i]);fn();note(i,reason,old,detail,stage)}
+ 
+ // Lock computer decisions based on strictly public views before receiving human input.
+ for(let i=0;i<2;i++)if(i!==human){
+  let d=debug&&i===1?debug:null;
+  B[i]=d&&Array.isArray(d.bids)?cp(d.bids):policyBid(s,i,m,policies[i],null,trace&&i===1?trace:null);
+  validateBids(B[i],s.p[i].cash);
+  const o=d?parseOverride(s,i,d,B[i]):null;
+  S[i]=o||policySpecial(s,i,m,B[i],policies[i],trace&&i===1?trace:null);
+  if(S[i].k&&!validSpecial(s,i,B[i],S[i].k,S[i].t))throw Error('AI special invalid');
+ }
+ if(human>=0){
+  B[human]=s.p[human].cash?yield {kind:'bid',side:human,market:clone(m),cash:s.p[human].cash,auto:[1,0,0]}:[0,0,0];
+  validateBids(B[human],s.p[human].cash);
+  if(s.p[human].hand.length){
+   let k=yield {kind:'special',side:human,bids:cp(B[human]),cards:s.p[human].hand.map(k=>({k,disabled:selectable(s,human,B[human],k)}))};
+   if(k!==null){
+    if(!validSpecial(s,human,B[human],k))throw Error('special invalid');
+    S[human]={k,t:null};
+    if(['EDGE','DOUBLE','LEAK','DISRUPT'].includes(k)){
+     let slots=seq.filter(j=>k==='EDGE'?B[human][j]>0:k==='DOUBLE'?B[human][j]>0&&sum(B[human])+B[human][j]<=s.p[human].cash:true);
+     S[human].t=yield*askChoice(human,human,'target',pickOpts(slots,j=>nameCard(m[j])+' / 自分 '+B[human][j]+'チップ'),slots[0],{card:k});
+    }
+   }
+  }
+ }
+ firstB=B.map(cp);let originalSpecial=clone(S),E=S.map(e=>({...e}));for(let i=0;i<2;i++)if(S[i].k==='BLOCK')E[1-i]=nullE();
+ let reset=E.findIndex(e=>e.k==='RESET');
+ if(reset>=0){
+  use(s.p[reset],E[reset],r);mark(s,reset,'RESET',true);returned=S[1-reset].k;
+  log.push(who(reset)+' RESET：市場・入札を再抽選'+(returned?'（相手特殊カード返却）':''));
+  s.d.push(...m);shuffle(s.d,s.r);m=s.d.splice(0,3);s.market=clone(m);B=[null,null];
+  for(let i=0;i<2;i++)if(i!==human)B[i]=policyBid(s,i,m,policies[i]==='aware'?(r===10?'reset-final':'adaptive'):policies[i]==='v3'?'legacy-adaptive':policies[i],null,trace&&i===1?trace:null);
+  if(human>=0)B[human]=s.p[human].cash?yield {kind:'rebid',side:human,market:clone(m),cash:s.p[human].cash,auto:[1,0,0],message:'RESET：市場再抽選。特殊カード使用不可。'}:[0,0,0];
+  B.forEach((b,i)=>validateBids(b,s.p[i].cash));E=[nullE(),nullE()];
+ }else{
+  for(let i=0;i<2;i++)if(S[i].k){
+   use(s.p[i],S[i],r);let ev=s.p[i].events[S[i].k];ev.blocked=!E[i].k;
+   if(ev.blocked)log.push(who(i)+' '+S[i].k+'：BLOCKで無効化');
+   if(S[i].k==='BLOCK')mark(s,i,'BLOCK',!!S[1-i].k);
+  }
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='LEAK'){
+  let j=E[i].t,other=1-i,n=firstB[other][j],old=cp(B[i]);
+  B[i]=i===human?yield {kind:'leak',side:i,market:clone(m),cash:s.p[i].cash,previous:cp(B[i]),target:j,observed:n,auto:cp(B[i])}:policyBid(s,i,m,policies[i]==='aware'?'adaptive':policies[i]==='v3'?'legacy-adaptive':policies[i],[j,n],trace&&i===1?trace:null);
+  validateBids(B[i],s.p[i].cash);mark(s,i,'LEAK',true,B[i].some((x,j)=>x!==old[j]));log.push(who(i)+' LEAK：'+nameCard(m[j])+' の相手入札 '+n+'、再配分 '+B[i].join('/'));
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='DIVEST'){
+  let p=s.p[i],options=range(Math.min(3,sum(p.res))+1).flatMap(n=>giveOptions(p.res,n)),g=yield*askChoice(i,human,'divest',pickOpts(options,a=>labelsRes(a)+' → '+sum(a)*3+'チップ'),divest(p,r));
+  mutation(i,'DIVEST',()=>{p.res=p.res.map((v,j)=>v-g[j]);p.cash+=3*sum(g)},labelsRes(g),'pre');mark(s,i,'DIVEST',sum(g)>0);log.push(who(i)+' DIVEST：'+labelsRes(g)+' / ＋'+3*sum(g)+'チップ');
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='INFLOW'){mutation(i,'INFLOW',()=>{s.p[i].cash+=3},'資金調達','pre');mark(s,i,'INFLOW',true);log.push(who(i)+' INFLOW：＋3チップ')}
+ for(let i=0;i<2;i++)if(E[i].k==='BURN'){let p=s.p[1-i],old=p.cash;mutation(1-i,'BURN',()=>{p.cash=Math.max(0,p.cash-3)},who(i)+' の資金流出','pre');mark(s,i,'BURN',p.cash<old);log.push(who(i)+' BURN：相手 −'+(old-p.cash)+'チップ')}
+ if(human>=0)yield {kind:'reveal',side:human,market:clone(m),bids:B.map(cp),original:firstB.map(cp),specials:clone(originalSpecial),effective:clone(E),eff:rawFrame(B,E,s.p.map(p=>p.cash)).eff,preLedger:clone(audit.ledger),reset:reset>=0,returned};
+ for(let i=0;i<2;i++)if(E[i].k==='BUNDLE')log.push(who(i)+' BUNDLE：全市場入札無効');
+ for(let i=0;i<2;i++)if(E[i].k==='DISRUPT')log.push(who(i)+' DISRUPT：'+nameCard(m[E[i].t])+' の双方入札無効');
+ let cash=s.p.map(p=>p.cash),A=yield*finishAuction(B,E,cash,m,human,log),gains=[[],[]],backupCount=0;
+ for(let i=0;i<2;i++){
+  let k=E[i].k;
+  if(['EDGE','BLUFF','DISRUPT'].includes(k)){
+   let ref=resolve(B,E.map((e,j)=>i===j?nullE():e),cash),impact=ref.winners.some((w,j)=>w!==A.winners[j]);
+   let active=k==='EDGE'?impact:k==='BLUFF'?B[i].some((b,j)=>b>0&&!(A.canceled>>j&1)):B[1-i][E[i].t]>0&&E[1-i].k!=='BUNDLE';
+   mark(s,i,k,active,impact);
+  }
+  if(k==='HALF')mark(s,i,k,A.half[i]>=0&&Math.floor(A.price[i][A.half[i]]/2)>0);
+ }
+ for(let j of seq){
+  let w=A.winners[j];if(w<0)continue;
+  let q=m[j].q;if(E[w].k==='DOUBLE'&&E[w].t===j){let a=q;q*=2;mark(s,w,'DOUBLE',true);log.push(who(w)+' DOUBLE：'+nameCard(m[j])+' 獲得 '+a+'→'+q+'／支払 '+B[w][j]+'→'+A.payments[w][j])}
+  if(E[1-w].k==='LIMIT'){let a=q;q=Math.max(0,q-1);mark(s,1-w,'LIMIT',true);log.push(who(1-w)+' LIMIT：'+who(w)+' '+R[m[j].t]+' 獲得 '+a+'→'+q)}
+  if(A.half[w]===j)log.push(who(w)+' HALF：支払 '+A.price[w][j]+'→'+A.payments[w][j]);
+  gains[w].push({card:m[j],q,slot:j,paid:A.payments[w][j],type:null});s.p[w].wins++;
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='BACKUP'){
+  let eligible=backupOptions(B,A,i,cash);
+  if(eligible.length&&s.d.length){
+   let j=yield*askChoice(i,human,'backup',pickOpts(eligible,k=>nameCard(m[k])+'の失敗入札 / '+B[i][k]+'チップ'),best(eligible,k=>-B[i][k]));
+   A.costs[i]+=B[i][j];let c=s.d.splice(Math.floor(s.r()*s.d.length),1)[0],q=Math.max(0,c.q-(E[1-i].k==='LIMIT'?1:0));
+   gains[i].push({card:c,q,slot:-1,source:j,paid:B[i][j],type:null});s.revealed.push(c);s.p[i].wins++;backupCount++;mark(s,i,'BACKUP',true);if(E[1-i].k==='LIMIT')mark(s,1-i,'LIMIT',true);log.push(who(i)+' BACKUP：山札から '+nameCard(c)+' / '+B[i][j]+'チップ');
+  }
+ }
+ for(let i=0;i<2;i++){
+  let p=s.p[i];
+  // All actual prices were finalized by finishAuction, including BACKUP. The itemized
+  // subtraction has the same sum as A.costs and does not change auction eligibility.
+  for(let a of gains[i]){let label=a.slot<0?'BACKUP 落札代金':A.half[i]===a.slot&&a.paid!==B[i][a.slot]?'HALF 落札代金':E[i].k==='DOUBLE'&&E[i].t===a.slot?'DOUBLE 落札代金':'落札代金';
+   let detail=nameCard(a.card)+(a.slot>=0&&a.paid!==B[i][a.slot]?' '+B[i][a.slot]+'→'+a.paid+' チップ':'');
+   mutation(i,label,()=>{p.cash-=a.paid},detail,'payment')}
+  p.spent+=A.costs[i];
+ }
+ for(let i=0;i<2;i++){
+  let p=s.p[i];for(let a of gains[i].slice().sort((a,b)=>a.card.t-b.card.t)){
+   if(!a.q){let reason=E[1-i].k==='LIMIT'?'LIMIT 獲得量0':'獲得量0';note(i,reason,cloneState(p),nameCard(a.card)+' → 0（落札成立・支払 '+a.paid+'）','gain');log.push(who(i)+' '+reason+'：'+nameCard(a.card)+'／支払 '+a.paid);continue}
+   let t=a.card.t;
+   if(t===3)t=yield*askChoice(i,human,'flex',pickOpts(seq,j=>R[j]+' ＋'+a.q),best(seq,j=>gain(p,{t:j,q:a.q},r)),{amount:a.q});
+   a.type=t;let mods=[a.slot<0?'BACKUP':'',a.slot>=0&&E[i].k==='DOUBLE'&&E[i].t===a.slot?'DOUBLE':'',E[1-i].k==='LIMIT'?'LIMIT':''].filter(Boolean);
+   mutation(i,(mods.length?mods.join(' / ')+' ':'')+'資源獲得',()=>{p.res[t]+=a.q},R[t]+' '+a.card.q+'→'+a.q,'gain');log.push(who(i)+' 落札資源 '+R[t]+' ＋'+a.q+' / 支払 '+a.paid);
+  }
+ }
+ audit.award=snapshot(s);
+ for(let i=0;i<2;i++){let p=s.p[i],k=E[i].k,j=['CHARGE','EXPAND','SUPPLY'].indexOf(k);if(j>=0){mutation(i,k,()=>{p.res[j]+=2},R[j]+' ＋2');mark(s,i,k,true);log.push(who(i)+' '+k+'：'+R[j]+' ＋2')}if(k==='BUNDLE'){mutation(i,k,()=>{p.res=p.res.map(x=>x+1)},'全資源＋1');mark(s,i,k,true);log.push(who(i)+' BUNDLE：全資源＋1')}}
+ let swap=E.findIndex(e=>e.k==='SWAP');
+ if(swap>=0&&sum(s.p[swap].res)>=1&&sum(s.p[1-swap].res)>=2){
+  // CPU locks its outgoing resources using the same pre-exchange state. The other choice is never passed to CPU.
+  let g=s.p.map((p,i)=>swapGive(p,s.p[1-i],i===swap?1:2,r));
+  if(human>=0){let n=human===swap?1:2;g[human]=yield*askChoice(human,human,'swap',pickOpts(giveOptions(s.p[human].res,n),labelsRes),g[human],{amount:n})}
+  for(let i=0;i<2;i++)mutation(i,'SWAP',()=>{s.p[i].res=s.p[i].res.map((v,j)=>v-g[i][j]+g[1-i][j])},'提供 '+labelsRes(g[i])+' ／ 受取 '+labelsRes(g[1-i]));
+  mark(s,swap,'SWAP',true);log.push('SWAP：PLAYER提供 '+labelsRes(g[0])+' ／ CPU提供 '+labelsRes(g[1]));
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='RECYCLE'){
+  let p=s.p[i],options=seq.flatMap(a=>p.res[a]?seq.filter(b=>a!==b).map(b=>[a,b]):[]);
+  if(options.length){let [a,b]=yield*askChoice(i,human,'recycle',pickOpts(options,([a,b])=>R[a]+' −1 → '+R[b]+' ＋1'),recycle(p,r));mutation(i,'RECYCLE',()=>{p.res[a]--;p.res[b]++},R[a]+' → '+R[b]);mark(s,i,'RECYCLE',true);log.push(who(i)+' RECYCLE：'+R[a]+' → '+R[b])}
+ }
+ for(let i=0;i<2;i++)if(E[i].k==='CANCEL'){
+  let o=s.p[1-i],options=seq.filter(j=>o.res[j]>0);if(options.length){
+   let t=yield*askChoice(i,human,'cancel',pickOpts(options,j=>R[j]+' '+o.res[j]+' → '+Math.max(0,o.res[j]-2)),cancel(o,r));let n=Math.min(o.res[t],2);mutation(1-i,'CANCEL',()=>{o.res[t]-=n},who(i)+' の契約破棄 '+R[t]+' −'+n);mark(s,i,'CANCEL',true);log.push(who(i)+' CANCEL：相手 '+R[t]+' −'+n);
+  }
+ }
+ audit.prebuild=snapshot(s);
+ let built=s.p.map((p,i)=>{let n=min(p.res);if(n)mutation(i,'DC建設',()=>{p.res=p.res.map(v=>v-n);p.dc+=n},'全資源 −'+n+'／DC ＋'+n,'build');return n});
+ for(let i=0;i<2;i++)if(built[i])log.push(who(i)+' DC建設 ＋'+built[i]+'棟（全資源 −'+built[i]+'）');
+ let reasons=seq.map(j=>{
+  if(A.canceled>>j&1)return 'DISRUPT：双方無効';
+  if(A.winners[j]>=0)return who(A.winners[j])+' 落札'+((A.invalid[1-A.winners[j]]>>j&1)?'（相手支払い不能）':'');
+  if((A.bundle[0]>>j&1)&&B[0][j]>0||(A.bundle[1]>>j&1)&&B[1][j]>0)return 'BUNDLE：入札無効';
+  if((A.invalid[0]|A.invalid[1])>>j&1)return '支払い不能';
+  if(B[0][j]>0&&B[1][j]>0&&A.eff[0][j]===A.eff[1][j])return '同額入札';
+  return '未落札';
+ });
+ // Record per-market decision facts, including why equal original bids may have a winner.
+ audit.cards=seq.map(j=>{
+  let w=A.winners[j],flags=[0,1].map(i=>!B[i][j]?'':A.canceled>>j&1?'DISRUPT無効':A.bundle[i]>>j&1?'BUNDLE無効':A.invalid[i]>>j&1?'支払い不能':'');
+  let why=[],gain=w>=0?gains[w].find(a=>a.slot===j):null;
+  if(A.canceled>>j&1)why.push('DISRUPT：双方入札無効');
+  else if(w>=0){let o=1-w;
+   if(flags[o])why.push(who(o)+' '+flags[o]);
+   else if(!B[o][j])why.push('競合なし');
+   else if(E[w].k==='EDGE'&&E[w].t===j&&A.eff[w][j]<=A.eff[o][j])why.push('EDGE：優先落札');
+   else if(B[w][j]<=B[o][j]&&A.eff[w][j]>A.eff[o][j])why.push('BLUFF：実質入札額で勝利');
+   else why.push('高額入札');
+  }else if(flags.some(Boolean))why.push(flags.filter(Boolean).join('／'));
+  else if(B[0][j]>0&&B[1][j]>0&&A.eff[0][j]===A.eff[1][j])why.push('同額不成立');
+  else why.push('未落札');
+  let mods=[];
+  if(w>=0){let q=m[j].q;if(E[w].k==='DOUBLE'&&E[w].t===j){mods.push('DOUBLE '+q+'→'+q*2);q*=2}if(E[1-w].k==='LIMIT')mods.push('LIMIT '+q+'→'+Math.max(0,q-1));
+   if(A.half[w]===j&&A.price[w][j]!==A.payments[w][j])mods.push('HALF 支払 '+A.price[w][j]+'→'+A.payments[w][j]);
+  }
+  return {slot:j,winner:w,flags,why:why.join('／'),mods,base:gain?m[j].q:0,quantity:gain?.q??0,gainType:gain?.type??null,paid:A.payments.map(a=>a[j])};
+ });
+ audit.effects=originalSpecial.map((e,i)=>{
+  if(!e.k)return {card:null,status:'未使用',summary:'なし',messages:[]};
+  if(reset>=0&&reset!==i)return {card:e.k,status:'返却',summary:'返却',messages:['RESETにより未使用のまま返却']};
+  let v=s.p[i].events[e.k],messages=log.filter(x=>x.startsWith(who(i)+' '+e.k+'：')||x.startsWith(who(i)+' '+e.k+' '));
+  if(e.k==='BLUFF'&&v?.active)messages.push('全対象入札：実質額＋1（支払額は不変）');
+  if(e.k==='EDGE'&&v?.active)messages.push(nameCard(m[e.t])+'：優先落札');
+  if(e.k==='BLOCK'&&v?.active)messages.push('相手 '+originalSpecial[1-i].k+' の特殊効果無効化');
+  if(e.k==='SWAP'&&v?.active)messages.push(...log.filter(x=>x.startsWith('SWAP：')));
+  let status=v?.blocked?'無効化':v?.active?'発動':'不発',summary=status;
+  if(v?.active&&!v.blocked){
+   let k=e.k,own=audit.ledger.filter(x=>x.side===i&&x.reason===k),other=audit.ledger.filter(x=>x.side===1-i&&x.reason===k);
+   if(k==='INFLOW'||k==='DIVEST')summary='チップ＋'+sum(own.map(x=>x.delta.cash));
+   if(k==='BURN')summary='相手チップ−'+Math.abs(sum(other.map(x=>x.delta.cash)));
+   if(k==='EDGE')summary=R[m[e.t].t]+' 優先落札';
+   if(k==='BLUFF')summary='実質入札＋1';
+   if(k==='HALF')summary='支払 '+A.price[i][A.half[i]]+'→'+A.payments[i][A.half[i]];
+   if(k==='LEAK')summary='1枚確認・再配分';
+   if(['CHARGE','EXPAND','SUPPLY'].includes(k))summary=R[['CHARGE','EXPAND','SUPPLY'].indexOf(k)]+'＋2';
+   if(k==='BUNDLE')summary='全入札無効／全資源＋1';
+   if(k==='SWAP')summary='資源1⇄2';
+   if(k==='RECYCLE')summary=own[0]?.detail||'資源変換';
+   if(k==='BLOCK')summary=originalSpecial[1-i].k+' 無効';
+   if(k==='LIMIT')summary='相手獲得量−1／枚';
+   if(k==='DISRUPT')summary=R[m[e.t].t]+' 双方無効';
+   if(k==='CANCEL')summary='相手 '+(other[0]?.detail.match(/(POWER|LAND|GPU) −\d+/)?.[0]||'資源減少');
+   if(k==='DOUBLE')summary=R[m[e.t].t]+' 獲得・支払×2';
+   if(k==='RESET')summary='市場再抽選';
+   if(k==='BACKUP'){let a=gains[i].find(x=>x.slot<0);summary=a?nameCard(a.card)+'／支払 '+a.paid:'山札調達'}
+  }
+  return {card:e.k,status,summary,messages};
+ });
+ s.revealed.push(...m);s.discard+=3;
+ let ranked=s.p.map((p,i)=>ranks({res:before[i].res},m,r).map(j=>B[i][j]));
+ s.hist.push({ranked,bids:B.map(cp),market:clone(m)});
+ let rec={round:r,market:clone(m),before,after:snapshot(s),firstMarket,firstB,originalSpecial,effective:clone(E),reset:reset>=0,returned,bids:B.map(cp),eff:A.eff,half:A.half,price:A.price,payments:A.payments,paid:A.costs,winners:A.winners,reasons,gains,built,backupCount,discard:s.d.length,invalid:A.invalid,canceled:A.canceled,bundle:A.bundle,log,audit};
+ s.history.push(rec);s.market=null;assertState(s,0);if(r===10)s.done=true;
+ return rec;
+}
+function advanceRound(s){if(s.done||s.market||s.round>=10)throw Error('advance invalid');s.round++;s.market=s.d.splice(0,3);if(s.market.length!==3)throw Error('deck shortage');return s}
+function drive(gen){let x=gen.next();while(!x.done){let q=x.value;if(q.kind==='reveal')x=gen.next(null);else if(q.auto!==undefined)x=gen.next(q.auto);else throw Error('unexpected auto prompt '+q.kind)}return x.value}
+function winner(s){let d=s.p[0].dc-s.p[1].dc;return Math.sign(d||s.p[0].cash-s.p[1].cash)}
+function autoGame(seed,policies=['aware','aware'],special=true){let s=makeGame(seed);if(!special){for(let p of s.p){p.hand=[];p.initial=[]}s.debug=true;}while(true){drive(roundEngine(s,{policies}));if(s.done)break;advanceRound(s)}return s}
+function emptyStats(){return {games:0,win:[0,0],draw:0,dc:[0,0],dcMin:[Infinity,Infinity],dcMax:[0,0],cash:[0,0],paid:[0,0],wins:[0,0],bids:[0,0],pass:0,contested:0,ties:0,errors:0,reversed:0,last:{paid:0,built:0,gap:0,deficit:0,reversal:0,nonloss:0},rounds:range(10).map(()=>({games:0,bids:0,dc:0})),price:range(4).map(()=>({count:0,paid:0})),cards:Object.fromEntries(C.map(k=>[k,{dealt:0,heldWin:0,used:0,usedWin:0,activated:0,impact:0,blocked:0,roundSum:0}]))}}
+function collect(a,s){
+ let win=winner(s);a.games++;if(!win)a.draw++;else a.win[win>0?0:1]++;
+ for(let i=0;i<2;i++){
+  let p=s.p[i],won=win===(i===0?1:-1);a.dc[i]+=p.dc;a.dcMin[i]=Math.min(a.dcMin[i],p.dc);a.dcMax[i]=Math.max(a.dcMax[i],p.dc);a.cash[i]+=p.cash;a.paid[i]+=p.spent;a.wins[i]+=p.wins;
+  for(let k of p.initial){let q=a.cards[k];q.dealt++;q.heldWin+=won;let ev=p.events[k];if(ev){q.used++;q.usedWin+=won;q.activated+=ev.active;q.impact+=ev.impact;q.blocked+=ev.blocked;q.roundSum+=ev.round}}
+ }
+ for(let r of s.history){let k=a.rounds[r.round-1];k.games++;k.bids+=sum(r.bids.flat());k.dc+=sum(r.after.map(p=>p.dc));for(let i=0;i<2;i++){a.bids[i]+=r.bids[i].filter(x=>x>0).length;a.pass+=sum(r.bids[i])===0;for(let g of r.gains[i]){let v=a.price[g.card.t];v.count++;v.paid+=g.paid}}for(let j of seq){a.contested+=r.bids.every(b=>b[j]>0);a.ties+=r.reasons[j]==='同額入札'}}
+ if(win){let i=win>0?0:1;if(s.history.slice(0,9).some(r=>r.after[i].dc<r.after[1-i].dc))a.reversed++}
+ let last=s.history[9];if(last){a.last.paid+=sum(last.paid);a.last.built+=sum(last.built);a.last.gap+=Math.abs(last.after[0].dc-last.after[1].dc);for(let i=0;i<2;i++)if(last.before[i].dc<last.before[1-i].dc){a.last.deficit++;a.last.reversal+=win===(i===0?1:-1);a.last.nonloss+=win===(i===0?1:-1)||win===0}}
+ return a;
+}
+function pct(x,y){return y?100*x/y:0}
+function statSummary(a){let n=a.games||1;return {games:a.games,playerWin:pct(a.win[0],n),cpuWin:pct(a.win[1],n),draw:pct(a.draw,n),dc:sum(a.dc)/(2*n),cash:sum(a.cash)/(2*n),paid:sum(a.paid)/(2*n),bidCards:sum(a.bids)/(20*n),wins:sum(a.wins)/(2*n),competition:pct(a.contested,30*n),ties:pct(a.ties,30*n),pass:pct(a.pass,20*n),used:pct(sum(Object.values(a.cards).map(x=>x.used)),6*n),reversal:pct(a.reversed,n),lastPaid:a.last.paid/(2*n),lastBuilt:a.last.built/(2*n),lastGap:a.last.gap/n,lastDeficit:a.last.deficit,lastReversal:pct(a.last.reversal,a.last.deficit),lastNonloss:pct(a.last.nonloss,a.last.deficit),errors:a.errors}}
+// V4: final round forecasts. All input comes through publicView (own hand, public history).
+// No future resource value; probabilities are scenario frequencies, not calibrated predictions.
+function terminalPred(s,i,m,observed=null){
+ const o=s.p[1-i],cash=o.cash,rank=ranks(o,m,10),out=[];
+ const addB=b=>{b=cp(b);if(observed){const [j,n]=observed;b[j]=n;let over=sum(b)-cash;for(let k of rank.slice().reverse())if(k!==j&&over>0){let d=Math.min(over,b[k]);b[k]-=d;over-=d}if(!sum(b)&&cash){let k=rank.find(k=>k!==j);b[k]=1}}
+ if(sum(b)<=cash&&(cash===0||sum(b)>0)&&(!observed||b[observed[0]]===observed[1]))out.push(b)};
+ if(cash<=3){for(let a=0;a<=cash;a++)for(let b=0;b<=cash-a;b++)for(let c=0;c<=cash-a-b;c++)if(!observed||[a,b,c][observed[0]]===observed[1])addB([a,b,c]);}
+ else{
+  for(let b of predict(s,i,m,observed)){addB(b);addB(b)}
+  for(let j of seq){let b=[0,0,0];b[j]=cash;addB(b)}
+  let b=[1,1,1];addB(b);b=[0,0,0];for(let j of rank)b[j]=Math.min(Math.ceil(cash/3),cash-sum(b));addB(b);
+  b=[0,0,0];b[rank[0]]=Math.ceil(cash*.65);b[rank[1]]=cash-sum(b);addB(b)
+ }
+ return out.length?out:[[0,0,0]];
+}
+function terminalCandidates(cash,enemy,pred){
+ if(!cash)return [[0,0,0]];
+ let opt=seq.map(j=>{
+  let v=new Set([0,1,2,3,cash,Math.floor(cash/2),Math.floor(cash/3),enemy,enemy+1]);
+  let f=new Map();for(let y of pred)f.set(y[j],(f.get(y[j])||0)+1);
+  for(let [x] of [...f].sort((a,b)=>b[1]-a[1]).slice(0,4))for(let q of [x-1,x,x+1])v.add(q);
+  return [...v].filter(v=>v>=0&&v<=cash).sort((a,b)=>a-b);
+ });
+ let arr=[];for(let a of opt[0])for(let b of opt[1])for(let c of opt[2])if(a+b+c>0&&a+b+c<=cash)arr.push([a,b,c]);return arr;
+}
+function terminalMetric(){return {win:0,draw:0,loss:0,ownDC:0,oppDC:0,gap:0,ownCash:0,oppCash:0,paid:0,denied:0,n:0}}
+function terminalAdd(z,dc,od,cash,oc,paid,denied,w=1){
+ let sign=Math.sign(dc-od||cash-oc);z.win+=w*(sign>0);z.draw+=w*(sign===0);z.loss+=w*(sign<0);z.ownDC+=w*dc;z.oppDC+=w*od;z.gap+=w*(dc-od);z.ownCash+=w*cash;z.oppCash+=w*oc;z.paid+=w*paid;z.denied+=w*denied;z.n+=w;
+}
+function terminalAverage(z){if(!z.n)return z;for(let k of Object.keys(z))if(k!=='n')z[k]/=z.n;return z}
+function terminalCompare(a,b){
+ // Compare probabilities lexicographically. When victory is certain, reduce spending before enlarging a lead.
+ let x=[a.win,a.win+a.draw],y=[b.win,b.win+b.draw];
+ if(a.win>1-1e-9&&b.win>1-1e-9){x.push(-a.paid,a.gap);y.push(-b.paid,b.gap)}
+ else{x.push(a.gap,-a.paid);y.push(b.gap,-b.paid)}
+ x.push(a.ownCash,-a.oppCash);y.push(b.ownCash,-b.oppCash);
+ for(let k=0;k<x.length;k++)if(Math.abs(x[k]-y[k])>1e-8)return Math.sign(x[k]-y[k]);return 0;
+}
+function terminalFast(s,i,m,b,pred,imm,opp){
+ let p=s.p[i],o=s.p[1-i],z=terminalMetric();
+ for(let y of pred){let a=0,c=0,paid=0,op=0;for(let j of seq){if(b[j]>y[j]){a|=1<<j;paid+=b[j]}else if(y[j]>b[j]){c|=1<<j;op+=y[j]}}
+ terminalAdd(z,p.dc+imm[a],o.dc+opp[c],p.cash-paid,o.cash-op,paid,opp[7]-opp[c]);}
+ return terminalAverage(z)
+}
+function terminalOptions(s,i,b){
+ let p=s.p[i],pos=seq.filter(j=>b[j]>0),result=[nullE()];
+ for(let k of p.hand){if(!pos.length&&bidOnly.includes(k))continue;let t=[null];
+  if(k==='EDGE')t=pos;if(k==='DOUBLE')t=pos.filter(j=>sum(b)+b[j]<=p.cash);
+  if(k==='DISRUPT'||k==='LEAK')t=seq;
+  if(k==='DIVEST'){let g=divest(p,10);t=sum(g)?[g]:[]}
+  for(let a of t)result.push({k,t:a})
+ }return result
+}
+// An opponent card is never read. Stress-test generic legal effects only if the public hand count is positive.
+// These are hypothetical scenarios, not probabilities of any actual card being held.
+function terminalStress(s,i,m,y,n){
+ let o=s.p[1-i],p=s.p[i];if(!o.hand.length)return nullE();
+ const keys=['BLUFF','BURN','LIMIT','CANCEL','BUNDLE','EDGE','DISRUPT','BLOCK','CHARGE','EXPAND','SUPPLY','INFLOW'].filter(k=>!p.hand.includes(k));
+ let k=keys[n%keys.length],rank=ranks(o,m,10);if(!sum(y)&&bidOnly.includes(k))return nullE();
+ return {k,t:k==='EDGE'?rank.find(j=>y[j]>0):k==='DISRUPT'?ranks(p,m,10)[0]:null};
+}
+function terminalExact(s,i,m,b,pred,e,stress=true){
+ let z=terminalMetric(),oppMax=immediate(s.p[1-i],m,7,10);
+ for(let n=0;n<pred.length;n++){
+  let y=pred[n],B=i===0?[b,y]:[y,b],scenarios=[{o:nullE(),w:1}];
+  if(stress&&s.p[1-i].hand.length)scenarios.push({o:terminalStress(s,i,m,y,n),w:.25});
+  for(let {o,w} of scenarios){
+   let E=i===0?[e,o]:[o,e];E=E.map(a=>({...a}));
+   // BLOCK precedence matches actual engine. LEAK and RESET modeled separately.
+   if(e.k==='BLOCK')E[1-i]=nullE();if(o.k==='BLOCK')E[i]=nullE();
+   if(E[i].k==='BLOCK')E[i]=nullE();if(E[1-i].k==='BLOCK')E[1-i]=nullE();
+   let a=settle(s,m,B,E,true),own=a.q[i],enemy=a.q[1-i];
+   let put=(ownRes,enemyRes,weight)=>{let dc=own.dc+min(ownRes),od=enemy.dc+min(enemyRes);terminalAdd(z,dc,od,own.cash,enemy.cash,a.A.costs[i],Math.max(0,oppMax-min(enemyRes)),weight)};
+   if(a.extra[i].length){for(let x of a.extra[i]){let res=cp(own.res);if(x.q)add(res,x.c,x.q,10);put(res,enemy.res,w/a.extra[i].length)}}
+   else if(a.extra[1-i].length){for(let x of a.extra[1-i]){let res=cp(enemy.res);if(x.q)add(res,x.c,x.q,10);put(own.res,res,w/a.extra[1-i].length)}}
+   else put(own.res,enemy.res,w);
+  }
+ }
+ return terminalAverage(z)
+}
+function terminalBase(s,i,m,pred,observed=null){
+ let imm=range(8).map(k=>immediate(s.p[i],m,k,10)),opp=range(8).map(k=>immediate(s.p[1-i],m,k,10));
+ let records=terminalCandidates(s.p[i].cash,s.p[1-i].cash,pred).map(b=>({bids:b,...terminalFast(s,i,m,b,pred,imm,opp)}));
+ records.sort((a,b)=>terminalCompare(b,a)||sum(a.bids)-sum(b.bids)||a.bids.join(',').localeCompare(b.bids.join(',')));
+ return records;
+}
+function terminalSpecialForecast(s,i,m,b,pred,e){
+ if(e.k==='LEAK'){
+  // Group forecasts by exactly the one observed opposing amount. Re-optimize only with that information.
+  let groups=new Map();for(let y of pred){let key=y[e.t];if(!groups.has(key))groups.set(key,[]);groups.get(key).push(y)}
+  let out=terminalMetric();
+  for(let [v,ys] of groups){let ps=terminalPred(s,i,m,[e.t,v]),a=terminalBase(s,i,m,ps)[0],z=terminalExact(s,i,m,a.bids,ys,nullE());for(let k of Object.keys(out))if(k!=='n')out[k]+=z[k]*ys.length;out.n+=ys.length}
+  return terminalAverage(out)
+ }
+ if(e.k==='RESET'){
+  // Deterministic sample of public composition after current market is returned, never actual order.
+  let deck=[...publicRemaining(s,m),...m],out=terminalMetric();
+  for(let n=0;n<4;n++){let r=rng(901+n*719+s.p[i].cash*31+s.p[1-i].cash),mm=shuffle(deck.slice(),r).slice(0,3),ps=terminalPred(s,i,mm),z=terminalBase(s,i,mm,ps)[0];for(let k of Object.keys(out))if(k!=='n')out[k]+=z[k];out.n++}
+  return terminalAverage(out);
+ }
+ return terminalExact(s,i,m,b,pred,e);
+}
+function finalBid(s,i,m,policy,observed,trace){
+ let pred=terminalPred(s,i,m,observed),records=terminalBase(s,i,m,pred),p=s.p[i],o=s.p[1-i],pool=records.slice(0,6);
+ // Keep low-cost, concentrated and special-friendly alternatives even if ordinary evaluation ranks them lower.
+ for(let j of seq){let alt=records.find(a=>a.bids[j]>0&&a.bids.every((v,k)=>k===j||v===0));if(alt)pool.push(alt)}
+ if(policy==='aware'&&p.hand.length){for(let a of records.slice(0,3))for(let j of seq)for(let d of [1,2]){let b=cp(a.bids);b[j]=Math.max(0,b[j]-d);if(sum(b)>0)pool.push({bids:b})}}
+ let seen=new Set(),scored=[];
+ for(let {bids:b} of pool){let key=b.join(',');if(seen.has(key))continue;seen.add(key);
+  let base= o.hand.length&&policy!=='reset-final'?terminalExact(s,i,m,b,pred,nullE()):terminalFast(s,i,m,b,pred,range(8).map(k=>immediate(p,m,k,10)),range(8).map(k=>immediate(o,m,k,10))),plan=nullE(),score=base;
+  if(policy==='aware')for(let e of terminalOptions(s,i,b)){if(!e.k||['LEAK','RESET','BLOCK'].includes(e.k))continue;
+   let z=terminalExact(s,i,m,b,pred,e);if(terminalCompare(z,score)>0){score=z;plan=e}}
+  scored.push({bids:b,...score,plan,ordinary:base});
+ }
+ scored.sort((a,b)=>terminalCompare(b,a)||sum(a.bids)-sum(b.bids)||a.bids.join(',').localeCompare(b.bids.join(',')));
+ let chosen=scored[0];if(trace){trace.finalRound={opponentMax:o.cash,predictions:pred,totalCandidates:records.length,refinedCandidates:scored.length,selected:chosen,reason:'予測勝率 → 非敗北率 → DC差（全勝時は支払節約優先）→ 支払額。将来資源価値0。',candidatePreview:scored,ordinaryCandidates:records.slice(0,30),model:policy==='reset-final'?'RESET再入札：特殊カードなし。公開履歴＋予算内候補。':'公開入札履歴＋予算内の集中・分散シナリオ。残り手札がある場合は仮想効果ストレス評価。予測率は実勝率の保証ではない。'};trace.bids=chosen.bids}
+ return chosen.bids;
+}
+function finalChoose(s,i,m,b,trace){
+ if(!s.p[i].hand.length){if(trace)trace.specialDecision='手札なし';return nullE()}
+ let pred=terminalPred(s,i,m),ranked=terminalOptions(s,i,b).map(e=>({ ...e,...terminalSpecialForecast(s,i,m,b,pred,e)}));
+ ranked.sort((a,b)=>terminalCompare(b,a)||Number(!!a.k)-Number(!!b.k));let best=ranked[0];
+ if(trace){trace.finalSpecial=ranked;trace.specialDecision=(best.k||'スキップ')+'：最終勝敗・DC差・支払効率で比較';trace.selected={k:best.k,t:best.t}}
+ return {k:best.k,t:best.t};
+}
+
+const Core={C,R,JP,DESC,SICON,makeGame,advanceRound,roundEngine,drive,autoGame,emptyStats,collect,statSummary,validSpecial,selectable,validateBids,assertState,winner,rng,publicView,policyBid,policySpecial,finishAuction,resolve,settle,nameCard,snapshot,description,pct,clone,seq,sum};
+if(typeof module!=='undefined')module.exports=Core;
+
+</script>
+<script>"use strict";
+(()=>{
+const $=id=>document.getElementById(id),el=(tag,cls,txt)=>{let x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x},button=(txt,fn,cls,disabled=false)=>{let x=el('button',cls,txt);x.type='button';x.disabled=disabled;x.onclick=fn;return x};
+const fmt=n=>Number(n).toFixed(2),mSymbols=['⚡','▰','▦','✦'],category=k=>{let n=C.indexOf(k);return n<6?0:n<12?1:n<17?2:3};
+// 25 independently replaceable artwork slots. Leave empty for the self-contained prototype.
+// A future data URI (or local artwork path) can be assigned to an individual key.
+const ART=Object.fromEntries([...R,...C,'BACK'].map(k=>[k,'']));
+const state={s:null,gen:null,req:null,phase:'title',amounts:[0,0,0],selected:null,rec:null,shown:null,display:null,revealSnap:null,showEffects:false,fxStep:'',settled:false,trace:{},override:{card:'auto',target:0,bids:null},lock:false,token:0,modalLocked:false,sim:null,panelSlot:null,marketEnter:false};
+const inputPhase=()=>['bid','rebid','leak'].includes(state.phase),interactive=()=>inputPhase()||['special','result'].includes(state.phase);
+const reducedMotion=()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function delay(ms,fn,token=state.token){setTimeout(()=>{if(token===state.token)fn()},reducedMotion()?0:ms)}
+function clearFx(){ $('fxLayer').replaceChildren(); $('cpu').classList.toggle('build-flash',false);$('player').classList.toggle('build-flash',false)}
+function closeModal(){if($('modal').open)$('modal').close();state.modalLocked=false;state.panelSlot=null;$('modal').className=''}
+function modal(title,locked=false,sheet=false){closeModal();$('modal').className=sheet?'sheet':'';$('modalTitle').textContent=title;$('modalBody').replaceChildren();state.modalLocked=locked;$('modalClose').hidden=locked;$('modal').showModal();return $('modalBody')}
+$('modalClose').onclick=()=>{if(!state.modalLocked)closeModal()};
+$('modal').addEventListener('cancel',e=>{if(state.modalLocked)e.preventDefault();else closeModal()});
+const randomSeed=()=>Math.floor(Math.random()*4294967296);
+function start(seed=randomSeed(),openDebug=false){state.token++;clearFx();closeModal();state.s=makeGame(seed);state.trace={};state.override={card:'auto',target:0,bids:null};state.rec=null;state.shown=null;state.display=null;state.lock=false;$('title').hidden=true;$('game').hidden=false;begin();if(openDebug)debugDialog()}
+function begin(){state.token++;clearFx();closeModal();state.rec=null;state.shown=null;state.display=null;state.revealSnap=null;state.settled=false;state.showEffects=false;state.selected=null;state.fxStep='';state.trace={};state.lock=false;state.amounts=[0,0,0];let s=state.s;state.secret=snapshot(s);state.secretHand=cp(s.p[0].hand);state.gen=roundEngine(s,{human:0,trace:DEBUG?state.trace:null,debug:DEBUG?state.override:null});state.req=null;state.marketEnter=true;resume(undefined)}
+function resume(value){
+ if(state.lock)return;state.lock=true;const token=state.token;
+ try{
+  closeModal();let x=state.gen.next(value);
+  if(x.done){state.rec=x.value;state.req=null;state.phase='settling';state.shown={market:state.rec.market,bids:state.rec.bids,original:state.rec.firstB,effective:state.rec.effective,specials:state.rec.originalSpecial,reset:state.rec.reset,returned:state.rec.returned};state.showEffects=true;state.display=clone(state.revealSnap||state.rec.before);state.fxStep='落札判定';state.lock=false;playSettlement(state.rec,token);return}
+  state.req=x.value;state.phase=x.value.kind;state.selected=null;
+  if(inputPhase()){state.amounts=x.value.previous?cp(x.value.previous):[0,0,0];state.shown=null;state.display=null;if(x.value.kind==='rebid')state.marketEnter=true;render()}
+  else if(x.value.kind==='special'){state.amounts=cp(x.value.bids);render()}
+  else if(x.value.kind==='reveal'){
+   state.shown=x.value;state.revealSnap=snapshot(state.s);state.display=clone(state.secret);state.showEffects=false;state.fxStep=state.secret[0].cash===0?'資金不足 ― 強制パス / 入札公開':'入札公開';render();state.lock=false;
+   delay(500,()=>{if(state.phase!=='reveal')return;state.showEffects=true;let a=state.shown.preLedger.filter(e=>e.delta.cash).map(e=>(e.side?'C ':'P ')+e.reason+' '+signed(e.delta.cash)+'チップ');state.fxStep=a.join(' / ')||'特殊カード公開';render();flashSpecials(state.shown);tween(state.revealSnap,570,()=>{clearFx();if(state.phase==='reveal')resume(null)},token)},token);return
+  }else{render();choiceDialog(x.value)}
+ }catch(e){console.error(e);state.phase='error';state.req=null;let b=modal('処理エラー',false);b.append(el('p','danger',e.message),button('タイトルに戻る',exit,'primary'));render()}
+ finally{state.lock=false}
+}
+function exit(){state.token++;clearFx();state.gen=null;state.s=null;state.display=null;closeModal();$('title').hidden=false;$('game').hidden=true;state.phase='title';state.req=null;state.lock=false}
+function resourceMark(t){return el('span','rsym',mSymbols[t])}
+function artNode(key,symbol,cls='art'){
+ const a=el('span',cls),fb=el('span','art-fallback',symbol);a.append(fb);const src=ART[key];
+ if(src){let im=el('img','art-img');im.alt='';im.draggable=false;im.onload=()=>{fb.hidden=true;im.hidden=false};im.onerror=()=>{fb.hidden=false;im.hidden=true};im.hidden=true;im.src=src;a.append(im)}return a
+}
+function cardFace(c,cls='card'){let x=el('button',cls+' r'+c.t);x.type='button';x.append(el('b','',R[c.t]),artNode(R[c.t],mSymbols[c.t]),el('strong','quantity','＋'+c.q));x.setAttribute('aria-label',nameCard(c));return x}
+function statsNode(p,i){let top=el('div','company-top');top.append(el('span','company-name',who(i)));for(let [cl,label,v,id] of [['money','🪙',p.cash,'cash'],['dc','DC',p.dc,'dc']]){let a=el('span','kpi '+cl),n=el('b','',v);n.id=id+i;a.append(el(cl==='dc'?'mark':'span','',label),n);top.append(a)}
+ let row=el('div','resource-row');for(let j of seq){let a=el('span','resource r'+j),n=el('b','',p.res[j]);n.id='res'+i+'_'+j;a.append(resourceMark(j),el('span','',R[j]),n);row.append(a)}
+ let wrap=document.createDocumentFragment();wrap.append(top,row);if(i===1){let z=el('div','backs');for(let k=0;k<p.hand;k++){let back=el('span','back');back.append(artNode('BACK','◆'));z.append(back)}z.append(el('span','',p.hand+'枚'));wrap.append(z)}return wrap
+}
+function marketFor(){return state.rec?state.rec.market:state.req&&state.req.market?state.req.market:state.s.market||state.shown?.market||[]}
+function secretPhase(){return !state.shown&&state.phase!=='result'&&state.phase!=='settling'}
+function showStats(){return state.display||(secretPhase()?state.secret:snapshot(state.s))}
+function renderStats(){let p=showStats();$('cpu').replaceChildren(statsNode(p[1],1));$('player').replaceChildren(statsNode(p[0],0))}
+function effectiveBids(shown){return state.rec?state.rec.eff:state.showEffects?shown.eff:shown.bids}
+function bidline(side,val,eff,flag=''){let a=el('div','bidline '+(side===0?'p-color':'c-color'));let name=el('span','',side===0?'PLAYER':'CPU'),b=el('b',flag?'invalid-bid':'',String(val)+(eff!==val?'→'+eff:'')+(flag?' ×':''));if(flag)b.title=flag;a.append(name,b);return a}
+function statusText(r,j){
+ let a=r.audit.cards[j],w=a.winner;
+ if(w>=0)return [who(w)+' 落札',a.why==='高額入札'?'':a.why.replace('BLUFF：実質入札額で勝利','BLUFF 実質額優先').replace('EDGE：優先落札','EDGE 優先落札')];
+ return [a.why==='DISRUPT：双方入札無効'?'DISRUPT 双方無効':a.why,''];
+}
+function specialStrip(){let x=el('div','effect-strip'),q=state.shown;if(!q||!state.showEffects)return x;for(let i=0;i<2;i++){let e=q.specials[i],ret=q.reset&&q.returned===e.k&&e.k,blocked=e.k&&!q.reset&&!q.effective[i].k,a=state.rec?.audit.effects[i];let txt=e.k?e.k+' '+(a?a.summary:ret?'返却':blocked?'無効':'公開'):'なし';let btn=button((i?'C ':'P ')+txt,()=>{if(state.phase==='result')resultDialog(state.rec)},(i?'c-color':'p-color')+(blocked?' blocked':''),state.phase!=='result');if(a?.messages.length)btn.title=a.messages.join('／');x.append(btn)}return x}
+function render(){
+ if(!state.s)return;let s=state.s,rec=state.rec,secret=secretPhase(),p=showStats(),current=state.req,input=inputPhase();
+ $('round').textContent='ROUND '+String(s.round).padStart(2,'0')+' / 10'+(s.debug?' *':'');
+ renderStats();let market=marketFor();$('market').replaceChildren();$('market').className='market'+(state.marketEnter?' market-enter':'')+(state.phase==='reveal'?' market-reveal':'');state.marketEnter=false;
+ for(let j of seq){let c=market[j];if(!c)continue;let cell=el('div','market-slot'),well=el('div','card-well'),card=cardFace(c);card.id='marketCard'+j;card.classList.toggle('selected',input&&state.amounts[j]>0);
+  if(input){card.onclick=()=>openBidPanel(j)}else{card.style.cursor='default';card.tabIndex=-1}
+  if(rec){if(rec.winners[j]===0)card.classList.add('card-win-p');else if(rec.winners[j]===1)card.classList.add('card-win-c');else card.classList.add('card-loss');if(state.settled&&rec.winners[j]>=0)card.classList.add('card-settled')}
+  well.append(card);cell.append(well);
+  if(input){
+   let label=state.phase==='leak'&&current.target===j?'相手入札：'+current.observed:'入札チップ';cell.append(el('div','slot-caption'+(state.phase==='leak'&&current.target===j?' leak':''),label));
+   let row=el('div','slot-bid'),minus=button('−',()=>setAmount(j,state.amounts[j]-1)),out=el('output','',state.amounts[j]),plus=button('＋',()=>setAmount(j,state.amounts[j]+1));minus.id='minus'+j;plus.id='plus'+j;out.id='amount'+j;minus.setAttribute('aria-label',R[c.t]+' 入札減少');plus.setAttribute('aria-label',R[c.t]+' 入札増加');row.append(minus,out,plus);cell.append(row)
+  }else if(state.shown){let b=state.shown.bids,eff=effectiveBids(state.shown),detail=el('div','slot-result');detail.append(bidline(0,b[0][j],eff[0][j],rec?.audit.cards[j].flags[0]),bidline(1,b[1][j],eff[1][j],rec?.audit.cards[j].flags[1]));if(rec){let [label,extra]=statusText(rec,j),a=rec.audit.cards[j],w=a.winner;detail.append(el('div','result-label '+(w===0?'p-color':w===1?'c-color':''),label));let amount='支払 '+(w>=0?a.paid[w]:0)+' / 獲得 '+(a.quantity?'+'+a.quantity:'0');if(c.t===3&&a.gainType!==null)amount+=' '+R[a.gainType];detail.append(el('div','slot-pay',amount));if(extra)detail.append(el('div','slot-reason',extra));if(a.mods.length)detail.append(el('div','slot-reason',a.mods.join(' / ')));detail.onclick=()=>{if(state.phase==='result')resultDialog(rec)}}cell.append(detail)
+  }else{let q=el('div','slot-result');q.append(el('div','bidline p-color','PLAYER '+state.amounts[j]),el('div','bidline c-color','CPU —'));cell.append(q)}
+  $('market').append(cell)
+ }
+ $('summary').textContent='山札 '+s.d.length+'枚';
+ let hand=secret?state.secretHand:s.p[0].hand;$('hand').replaceChildren();
+ for(let k of hand){let c=el('button','special c'+category(k)+(k===state.selected?' selected':''));c.type='button';c.dataset.card=k;c.append(el('b','',k),artNode(k,SICON[C.indexOf(k)]),el('small','',JP[C.indexOf(k)]));let reason=state.phase==='special'&&current.cards.find(x=>x.k===k)?.disabled;if(reason)c.classList.add('disabled');
+  c.setAttribute('aria-label',k+' '+JP[C.indexOf(k)]+(reason?' '+reason:''));c.onclick=()=>{if(!interactive())return;if(state.phase!=='special'){showCard(k);return}state.selected=k;render()};$('hand').append(c)
+ }
+ if(!hand.length)$('hand').append(el('div','small','手札なし'));
+ let detail=$('detail');detail.replaceChildren();let phaseCaption=$('phaseCaption');phaseCaption.textContent=state.phase==='special'?'1枚選択':input?'残り '+hand.length+'枚':state.fxStep||'';
+ if(state.shown&&state.showEffects){detail.append(specialStrip())}
+ else if(state.selected){let k=state.selected,reason=current?.cards?.find(x=>x.k===k)?.disabled,bt=button(description(k)+(reason?' ／ '+reason:''),()=>showCard(k));bt.setAttribute('aria-label',k+' 効果詳細');detail.append(bt)}
+ else detail.textContent=state.phase==='special'?'カードをタップして効果確認':state.phase==='leak'?'指定カードのみ公開':state.phase==='reveal'?'双方の入札内容を同時公開':input?'タップで効果確認':'';
+ let op=$('op');op.replaceChildren();
+ if(input){
+  if(state.phase!=='bid')op.append(el('p','phase-note',state.phase==='leak'?'LEAK：全入札額を再配分できます。':'RESET：特殊カードなしで再入札。'));
+  let summ=el('div','op-summary'),allocated=el('span','','入札合計 '),total=el('b','',sum(state.amounts)),remain=el('span','remain','未配分 '),left=el('b','',current.cash-sum(state.amounts));total.id='bidTotal';left.id='bidRemain';allocated.append(total);remain.append(left);summ.append(allocated,remain);op.append(summ);
+  let b=button(state.phase==='leak'?'再入札確定':'入札確定',()=>{if(inputPhase()&&!state.lock&&sum(state.amounts)>0)resume(cp(state.amounts))},'primary confirm',sum(state.amounts)===0);b.id='confirmBid';op.append(b);updateAmountUI();
+ }else if(state.phase==='special'){let row=el('div','op-row'),reason=state.selected?current.cards.find(x=>x.k===state.selected)?.disabled:'';op.append(el('p',reason?'phase-note danger':'phase-note',reason||(!p[0].cash?'資金不足 ― 強制パス':'入札確定済み／特殊カードを選択')));row.append(button('スキップ',()=>{if(state.phase==='special')resume(null)}),button('使用する',()=>{if(state.phase==='special'&&state.selected&&!reason)resume(state.selected)},'primary',!state.selected||!!reason));op.append(row)
+ }else if(state.phase==='result'){let row=el('div','op-row'),extra=rec.backupCount?'　BACKUP '+rec.gains.flatMap((gs,i)=>gs.filter(g=>g.slot<0).map(g=>(i?'C':'P')+' '+R[g.type===null?g.card.t:g.type]+'＋'+g.q)).join(' / '):'';op.append(el('p','phase-note','支払 P '+rec.paid[0]+' / C '+rec.paid[1]+'　DC P+'+rec.built[0]+' / C+'+rec.built[1]+extra));row.append(button('結果詳細',()=>resultDialog(rec)),button(s.done?'最終結果':'次のラウンド',next,'primary'));op.append(row)
+ }else if(state.phase==='reveal'||state.phase==='settling'){op.append(el('div','op-label',state.fxStep||'処理中…'));let b=button('処理中…',()=>{},'primary confirm',true);op.append(b)}
+ else if(state.phase==='error')op.append(button('タイトル',exit,'primary'));else op.append(el('p','phase-note','選択してください'));
+ $('debugBtn').hidden=!DEBUG;$('historyBtn').disabled=!interactive()||!s.history.length;$('exitBtn').disabled=!interactive();$('debugBtn').disabled=!['bid','special','result'].includes(state.phase);
+}
+function setAmount(j,v){if(!inputPhase()||state.lock)return;let x=state.amounts,capN=state.req.cash-sum(x)+x[j];x[j]=Math.max(0,Math.min(capN,Math.floor(Number(v)||0)));updateAmountUI()}
+function updateAmountUI(){
+ if(!inputPhase())return;let cash=state.req.cash,total=sum(state.amounts);if($('bidTotal'))$('bidTotal').textContent=total;if($('bidRemain'))$('bidRemain').textContent=cash-total;
+ for(let j of seq){let out=$('amount'+j),card=$('marketCard'+j);if(!out)continue;out.value=state.amounts[j];out.textContent=state.amounts[j];$('minus'+j).disabled=state.amounts[j]===0;$('plus'+j).disabled=total>=cash;card.classList.toggle('selected',state.amounts[j]>0)}if($('confirmBid'))$('confirmBid').disabled=total===0;
+ let j=state.panelSlot;if(j!==null&&$('sheetSlider')){$('sheetSlider').max=String(cash-total+state.amounts[j]);$('sheetSlider').value=String(state.amounts[j]);$('sheetValue').textContent=state.amounts[j];$('sheetMinus').disabled=state.amounts[j]===0;$('sheetPlus').disabled=total>=cash;$('sheetClear').disabled=state.amounts[j]===0;$('sheetTotals').textContent='入札合計 '+total+' ／ 未配分 '+(cash-total)}
+}
+function openBidPanel(j){
+ if(!inputPhase()||state.lock)return;let c=marketFor()[j],b=modal(nameCard(c)+'｜入札額調整',false,true);state.panelSlot=j;
+ let box=el('div','bid-sheet-card'),card=cardFace(c);card.tabIndex=-1;card.style.cursor='default';let amt=el('div','sheet-amount'),n=el('span','',state.amounts[j]);n.id='sheetValue';amt.append(n,el('small','','入札チップ'));box.append(card,amt);b.append(box);
+ let row=el('div','sheet-adjust'),mi=button('−',()=>setAmount(j,state.amounts[j]-1)),sl=el('input'),pl=button('＋',()=>setAmount(j,state.amounts[j]+1));mi.id='sheetMinus';pl.id='sheetPlus';sl.id='sheetSlider';sl.type='range';sl.min='0';sl.step='1';sl.setAttribute('aria-label',R[c.t]+' 入札額');sl.oninput=()=>setAmount(j,Number(sl.value));row.append(mi,sl,pl);
+ let totals=el('div','sheet-totals');totals.id='sheetTotals';let actions=el('div','foot'),clear=button('クリア',()=>setAmount(j,0)),done=button('閉じる',closeModal,'primary');clear.id='sheetClear';actions.append(clear,done);b.append(row,totals,actions);updateAmountUI()
+}
+function choiceDialog(q){
+ const names={target:'対象市場カード選択',half:'HALF｜半額にする落札カード',divest:'DIVEST｜売却資源選択',backup:'BACKUP｜失敗入札選択',flex:'FLEX｜資源種類選択',swap:'SWAP｜提供資源選択',recycle:'RECYCLE｜変換資源選択',cancel:'CANCEL｜相手の資源選択'};
+ let b=modal(names[q.kind]||'選択',true,true);if(q.card)b.append(el('p','small',q.card+'：'+description(q.card)));if(q.kind==='swap')b.append(el('p','small','自分が渡す資源 '+q.amount+'ポイントを選択してください。相手の選択は非公開です。'));
+ let slotKinds=['target','half','backup'],resKinds=['flex','cancel'],visual=slotKinds.includes(q.kind)||resKinds.includes(q.kind),g=el('div',visual?'choice-grid':'choice-list');
+ for(let o of q.options){let bt=button('',()=>{if(state.req===q&&!state.lock)resume(o.value)},'choice');if(visual&&Number.isInteger(o.value)){let c=slotKinds.includes(q.kind)?marketFor()[o.value]:{t:o.value,q:q.amount??0};if(c){bt.className+=' r'+c.t;bt.append(el('strong','',R[c.t]),artNode(R[c.t],mSymbols[c.t]),el('small','',o.label))}else bt.textContent=o.label}else{bt.append(el('span','',o.label),el('span','small','›'))}g.append(bt)}b.append(g)
+}
+function showCard(k){if(!interactive())return;let b=modal(k+'｜'+JP[C.indexOf(k)],false,true),x=el('div','bid-sheet-card'),face=el('div','special c'+category(k));face.style.width='72px';face.append(el('b','',k),artNode(k,SICON[C.indexOf(k)]),el('small','',JP[C.indexOf(k)]));x.append(face,el('p','',description(k)));b.append(x);let reason=state.req?.cards?.find(a=>a.k===k)?.disabled;if(reason)b.append(el('p','danger',reason))}
+function updateNumbers(from,to,step,steps){const n=(a,b)=>Math.round(a+(b-a)*step/steps);let view=clone(to);
+ for(let i=0;i<2;i++){for(let [id,a,b] of [['cash'+i,from[i].cash,to[i].cash],['dc'+i,from[i].dc,to[i].dc],...seq.map(j=>['res'+i+'_'+j,from[i].res[j],to[i].res[j]])]){let t=$(id);if(t){t.textContent=n(a,b);t.classList.toggle('delta-positive',b>a);t.classList.toggle('delta-negative',b<a)}}view[i].cash=n(from[i].cash,to[i].cash);view[i].dc=n(from[i].dc,to[i].dc);view[i].res=seq.map(j=>n(from[i].res[j],to[i].res[j]))}state.display=view
+}
+function tween(target,ms,done,token=state.token){let from=clone(state.display||showStats()),steps=reducedMotion()?1:7;
+ for(let k=1;k<=steps;k++)delay(Math.round(ms*k/steps),()=>{updateNumbers(from,target,k,steps);if(k===steps){state.display=clone(target);renderStats();done()}},token)
+}
+function flight(c,i,slot){if(reducedMotion())return;let origin=slot>=0?$('marketCard'+slot):$('market');let target=i===0?$('player'):$('cpu');if(!origin?.getBoundingClientRect||!target?.getBoundingClientRect)return;let r=origin.getBoundingClientRect(),t=target.getBoundingClientRect(),w=slot>=0?r.width:Math.min(80,r.width/3),h=slot>=0?r.height:w*1.5,x=slot>=0?r.left:r.left+r.width/2-w/2,y=slot>=0?r.top:r.top+r.height/2-h/2;let f=el('div','fly-card r'+c.t);f.append(el('b','',R[c.t]),artNode(R[c.t],mSymbols[c.t]),el('strong','','＋'+c.q));f.style.left=x+'px';f.style.top=y+'px';f.style.width=w+'px';f.style.height=h+'px';f.style.setProperty('--dx',(t.left+t.width/2-x-w/2)+'px');f.style.setProperty('--dy',(t.top+t.height/2-y-h/2)+'px');$('fxLayer').append(f)}
+function flashSpecials(q){if(!q?.specials.some(e=>e.k)||reducedMotion())return;let wrap=el('div','special-reveal');for(let i=0;i<2;i++){let e=q.specials[i];if(!e.k)continue;let col=el('div','special-reveal-col'),face=el('div','special c'+category(e.k)),ret=q.reset&&q.returned===e.k,blocked=!q.reset&&!q.effective[i].k;face.append(el('b','',e.k),artNode(e.k,SICON[C.indexOf(e.k)]),el('small','',JP[C.indexOf(e.k)]));if(blocked||ret)face.classList.add('disabled');col.append(el('span',i?'c-color':'p-color',who(i)),face,el('span','small',ret?'返却':blocked?'無効化':'公開'));wrap.append(col)}$('fxLayer').append(wrap)}
+function buildToast(r){let box=el('div','build-toast');box.append(el('h3','','DATA CENTER BUILD'));for(let i=0;i<2;i++)if(r.built[i]){let a=el('div','build-row');a.append(el('span',i?'c-color':'p-color',who(i)),el('strong','','▦ DC ＋'+r.built[i]),el('small','','⚡ −'+r.built[i]+'　▰ −'+r.built[i]+'　▦ −'+r.built[i]),el('small','',r.before[i].dc+' → '+r.after[i].dc+'棟'));box.append(a);$(i?'cpu':'player').classList.toggle('build-flash',true)}$('fxLayer').append(box)}
+function playSettlement(r,token){
+ render();delay(500,()=>{
+  if(state.phase!=='settling')return;state.fxStep='チップ支払い・資源獲得';render();for(let i=0;i<2;i++)for(let a of r.gains[i])flight(a.card,i,a.slot);
+  // Reconstruct only the presentation snapshots from the engine's finalized record. They do not affect the engine.
+  let acquired=clone(r.audit.award);
+  tween(acquired,700,()=>{
+   clearFx();state.settled=true;let adjust=r.audit.ledger.filter(e=>e.stage==='special').map(e=>(e.side?'C ':'P ')+e.reason);state.fxStep=adjust.length?adjust.join(' / '):'資源調整';render();
+   let prebuild=clone(r.audit.prebuild);
+   let changed=prebuild.some((p,i)=>p.res.some((v,j)=>v!==state.display[i].res[j]));
+   const construction=()=>{if(r.built.some(Boolean)){state.fxStep='DATA CENTER BUILD';render();buildToast(r);let consumed=r.after.map((p,i)=>({...clone(p),dc:r.before[i].dc}));tween(consumed,360,()=>tween(r.after,560,finish,token),token)}else finish()};
+   if(changed)tween(prebuild,260,construction,token);else{state.display=clone(prebuild);construction()}
+  },token)
+ },token);
+ function finish(){if(state.phase!=='settling')return;clearFx();state.display=clone(r.after);state.settled=true;state.fxStep='';state.phase='result';state.lock=false;render()}
+}
+function table(headers,rows){let t=el('table'),head=el('thead'),tr=el('tr');for(let x of headers)tr.append(el('th','',x));head.append(tr);t.append(head);let body=el('tbody');for(let r of rows){let tr=el('tr');for(let x of r)tr.append(el('td','',String(x)));body.append(tr)}t.append(body);return t}
+const signed=n=>n>0?'＋'+n:n<0?'−'+Math.abs(n):'0';
+function renderRec(b,r,full=true){
+ let audit=r.audit;
+ b.append(el('h3','','特殊カード'));
+ for(let i=0;i<2;i++){let a=audit.effects[i];b.append(el('p','effect-report '+(i?'c-color':'p-color'),who(i)+'：'+(a.card||'なし')+' '+a.status+(a.card&&a.status==='発動'?' — '+a.summary:'')));for(let msg of a.messages)b.append(el('p','small effect-message',msg))}
+ if(r.reset)b.append(el('p','small','RESET前：'+r.firstMarket.map(nameCard).join(' / ')+' ｜ P '+r.firstB[0].join('/')+' C '+r.firstB[1].join('/')));
+ else if(r.firstB.some((a,i)=>a.some((v,j)=>v!==r.bids[i][j])))b.append(el('p','small','当初入札 P '+r.firstB[0].join('/')+' / C '+r.firstB[1].join('/')+' → LEAK後の再配分'));
+ b.append(el('h3','','落札の理由'));
+ for(let j of seq){let c=r.market[j],a=audit.cards[j],x=el('div','audit-card'),w=a.winner;
+  x.append(el('strong','r'+c.t,nameCard(c)+' ｜ '+(w>=0?who(w)+' 落札':'未落札')));
+  x.append(table(['企業',r.firstB.some((b,i)=>b.some((v,j)=>v!==r.bids[i][j]))&&!r.reset?'再配分→実質入札':'入札→実質入札','実支払'],[0,1].map(i=>[who(i),r.bids[i][j]+'→'+r.eff[i][j]+(a.flags[i]?'（'+a.flags[i]+'）':''),a.paid[i]])));
+  x.append(el('p','audit-reason',a.why+(a.mods.length?' ／ '+a.mods.join(' ／ '):'')));
+  x.append(el('p','small','基本資源量 '+c.q+' ／ 実獲得 '+a.quantity+(a.gainType!==null?' '+R[a.gainType]:'')+(w>=0&&a.quantity===0?'（落札成立・獲得0）':'')));
+  b.append(x)
+ }
+ if(r.backupCount)b.append(el('h3','','BACKUP 代替調達'),table(['企業','カード','支払','獲得'],r.gains.flatMap((gs,i)=>gs.filter(g=>g.slot<0).map(g=>[who(i),nameCard(g.card),g.paid,g.q+' '+(g.type!==null?R[g.type]:'')]))));
+ for(let i=0;i<2;i++){let p=r.before[i],q=r.after[i],entries=audit.ledger.filter(e=>e.side===i);
+  b.append(el('h3',i?'c-color':'p-color',who(i)+' ｜チップ・資源増減内訳'));
+  let rows=[['開始',p.cash,...p.res,p.dc],...entries.map(e=>[e.reason+(e.detail?'：'+e.detail:''),signed(e.delta.cash),...e.delta.res.map(signed),signed(e.delta.dc)]),['終了',q.cash,...q.res,q.dc]];
+  b.append(table(['理由','チップ','⚡','▰','▦','DC'],rows));
+  b.append(el('p','small','落札代金 −'+r.paid[i]+'（BACKUP含む）／ チップ '+p.cash+' → '+q.cash+' ／ 新規DC ＋'+r.built[i]+'棟'));
+  for(let j of seq){let changes=entries.filter(e=>e.delta.res[j]!==0).map(e=>signed(e.delta.res[j])+' ['+e.reason+']');b.append(el('p','small',R[j]+' '+p.res[j]+' '+changes.join(' ')+' ＝ '+q.res[j]))}
+ }
+ if(full){let d=el('details');d.append(el('summary','','詳細処理ログ'),el('pre','summary-log',r.log.join('\n')||'なし'));b.append(d)}
+}
+function resultDialog(rec){let b=modal('ROUND '+String(rec.round).padStart(2,'0')+' 結果');renderRec(b,rec);let f=el('div','foot');f.append(button(state.s.done?'最終結果':'次のラウンド',next,'primary'));b.append(f)}
+function next(){if(!state.rec||state.phase!=='result')return;closeModal();if(state.s.done){finalDialog();return}advanceRound(state.s);state.override={card:"auto",target:0,bids:null};begin()}
+function finalDialog(){let s=state.s,w=winner(s),b=modal('対戦終了'),banner=el('div','result-banner',w>0?'VICTORY':w<0?'DEFEAT':'DRAW');b.append(banner);
+ let k=el('div','result-kpis');for(let i=0;i<2;i++){let d=el('div');d.append(el('span','small',who(i)),el('strong','',s.p[i].dc+'棟'),el('span','money',s.p[i].cash+'チップ'));k.append(d)}b.append(k);
+ b.append(el('p','',s.p[0].dc!==s.p[1].dc?'勝敗判定：DC建設棟数':s.p[0].cash!==s.p[1].cash?'勝敗判定：残存チップ数':'DC棟数・残存チップ数とも同じ'));
+ b.append(table(['企業','POWER','LAND','GPU','落札','支払','使用特殊カード'],s.p.map((p,i)=>[who(i),...p.res,p.wins,p.spent,Object.keys(p.events).join(' / ')||'なし'])));
+ b.append(el('h3','','ラウンド別DC推移'),table(['ROUND','PLAYER DC','CPU DC'],s.history.map(r=>[r.round,r.after[0].dc,r.after[1].dc])));
+ let f=el('div','foot');f.append(button('再戦',()=>start(),'primary'),button('タイトル',exit));b.append(f)
+}
+function historyDialog(){let s=state.s,b=modal('対戦履歴');if(!s.history.length){b.append(el('p','small','終了したラウンドはありません。'));return}for(let r of s.history.slice().reverse()){let d=el('details');d.append(el('summary','', 'ROUND '+r.round+' ｜ DC '+r.after[0].dc+' - '+r.after[1].dc));renderRec(d,r);b.append(d)}}
+function rules(){let b=modal('ルール説明 V4');b.append(el('p','','初期50チップ / 10ラウンド / 1対1。市場3枚への自由入札。資源3種類を各1消費してDCを自動建設。DC棟数、同点時は残存チップで勝敗を判定します。'),el('p','','入札は非公開。合計額は保有チップ以内。全0は不可（資金0の時のみ強制パス）。市場カード単位で高額入札者が落札。同額は双方失敗。落札した分だけ支払います。'),el('p','','特殊カードは3枚配布、1ラウンド1枚まで。双方が非公開で選択します。支払い不能時は高額支払い優先、同額は左側優先。無効入札の落札権を再判定します。'));
+ for(let k of C){let d=el('details');d.append(el('summary','',k+'｜'+JP[C.indexOf(k)]),el('p','',description(k)));b.append(d)}
+}
+function validCard(c){return c&&Number.isInteger(c.t)&&c.t>=0&&c.t<=3&&Number.isInteger(c.q)&&c.q>=1&&c.q<=5&&(c.t!==3||c.q===3)}
+function debugDialog(){
+ if(!DEBUG)return;let s=state.s;if(!s){start(randomSeed(),true);return}
+ let b=modal('デバッグ V4'),editable=state.phase==='bid';
+ b.append(el('p','small','状態変更はラウンド入札前のみ可能です。変更後は通常外データとして扱います。CPU指定はこのラウンドのみ入札前に反映します。'));
+ let obj={round:s.round,players:s.p.map(p=>({cash:p.cash,res:cp(p.res),dc:p.dc,hand:cp(p.hand)})),market:clone(s.market||state.rec?.market||[]),deck:clone(s.d)};
+ let t=el('textarea');t.value=JSON.stringify(obj,null,2);t.disabled=!editable;t.id='debugState';b.append(t);
+ const v=el('div','dbg-grid');let bi=seq.map(j=>{let l=el('label','','CPU入札 '+(j+1)),x=el('input');x.type='number';x.min='0';x.max='999';x.placeholder='auto';x.value=state.override.bids?.[j]??'';x.disabled=!editable;l.append(x);v.append(l);return x});b.append(v);
+ let cs=el('select');for(let k of ['auto','none',...C]){let o=el('option','',k);o.value=k;cs.append(o)}cs.value=state.override.card;cs.disabled=!editable;
+ let ts=el('select');for(let j of seq){let o=el('option','','市場 '+(j+1));o.value=j;ts.append(o)}ts.value=state.override.target;ts.disabled=!editable;
+ b.append(el('p','small','CPU特殊カード指定'),cs,ts);
+ let err=el('p','danger','');b.append(err);
+ b.append(button('状態・CPU指定を反映',()=>{
+  try{let x=JSON.parse(t.value),r=x.round;if(!Number.isInteger(r)||r<1||r>10||!Array.isArray(x.players)||x.players.length!==2||!Array.isArray(x.market)||x.market.length!==3||!x.market.every(validCard)||!Array.isArray(x.deck)||!x.deck.every(validCard)||x.deck.length<3*(10-r))throw Error('ROUND・市場3枚・山札の内容または残り枚数が不正');
+   for(let p of x.players)if(!Array.isArray(p.res)||p.res.length!==3||[p.cash,p.dc,...p.res].some(v=>!Number.isSafeInteger(v)||v<0)||!Array.isArray(p.hand)||p.hand.some(k=>!C.includes(k)))throw Error('チップ・資源・手札が不正');
+   if(new Set(x.players.flatMap(p=>p.hand)).size!==x.players.flatMap(p=>p.hand).length)throw Error('同一特殊カードの重複は不可');
+   let bids=bi.every(y=>y.value==='')?null:bi.map(y=>Number(y.value||0));if(bids)validateBids(bids,x.players[1].cash);
+   const card=cs.value,target=Number(ts.value);let actualChanged=JSON.stringify(x)!==JSON.stringify(obj);
+   let trial={p:x.players};if(card!=='auto'&&card!=='none'&&!bids&&['EDGE','BLUFF','HALF','LEAK','DOUBLE','BACKUP'].includes(card))throw Error('入札依存カードを指定する場合はCPU入札額も指定してください');if(card==='DIVEST'&&!sum(x.players[1].res))throw Error('売却可能な資源がありません');if(card!=='auto'&&card!=='none'&&(!x.players[1].hand.includes(card)||bids&&!validSpecial(trial,1,bids,card,target)))throw Error('CPU指定特殊カードが使用条件外');
+   if(actualChanged){s.round=r;s.market=clone(x.market);s.d=clone(x.deck);s.p=x.players.map(p=>({...clone(p),initial:cp(p.hand),events:{},spent:0,wins:0,used:0}));s.history=[];s.hist=[];s.revealed=[];s.discard=0;s.done=false;s.debug=true;}
+   state.override={bids,card,target};closeModal();begin();
+  }catch(e){err.textContent=e.message}
+ },'primary',!editable));
+ let t4=state.trace.finalRound;
+ if(t4){let d4=el('details');d4.open=true;d4.append(el('summary','','第10ラウンド CPU予測評価'),el('p','small','相手の最大入札 '+t4.opponentMax+' ／ 全候補 '+t4.totalCandidates+' ／ 詳細評価 '+t4.refinedCandidates),el('p','small',t4.reason),el('p','small','採用 '+t4.selected.bids.join('/')+'｜'+(t4.selected.plan.k||'通常入札')),el('p','small',t4.model),table(['入札','特殊案','勝','引分','負','予測DC P/C','チップ 自/相','DC差','阻止DC','支払'],t4.candidatePreview.map(a=>[a.bids.join('/'),a.plan.k||'なし',fmt(a.win*100)+'%',fmt(a.draw*100)+'%',fmt(a.loss*100)+'%',fmt(a.oppDC)+'/'+fmt(a.ownDC),fmt(a.ownCash)+'/'+fmt(a.oppCash),fmt(a.gap),fmt(a.denied),fmt(a.paid)])));b.append(d4)}
+ let d=el('details');d.append(el('summary','','CPU評価・現在の非公開思考（DEBUGのみ）'),el('pre','',JSON.stringify(state.trace,null,2)));b.append(d);
+ let e=el('details');e.append(el('summary','','公開履歴・過去5ラウンド'),el('pre','',JSON.stringify(s.hist.slice(-5),null,2)));b.append(e);
+ let f=el('details');f.append(el('summary','','使用済みカード・効果'),el('pre','',JSON.stringify(s.p.map(p=>p.events),null,2)));b.append(f);
+ if(state.rec){let g=el('details');g.append(el('summary','','最新処理ログ'),el('pre','',state.rec.log.join('\n')));b.append(g)}
+ b.append(button('自動対戦シミュレーション',simDialog,'choice'));
+}
+function metricRows(a){let z=statSummary(a);return [['試行数',z.games],['PLAYER側勝率',fmt(z.playerWin)+'%'],['CPU側勝率',fmt(z.cpuWin)+'%'],['引き分け率',fmt(z.draw)+'%'],['平均DC',fmt(z.dc)],['最大／最小DC',a.games?Math.max(...a.dcMax)+' / '+Math.min(...a.dcMin):'—'],['平均残存チップ',fmt(z.cash)],['平均支払チップ',fmt(z.paid)],['平均入札カード／ラウンド',fmt(z.bidCards)],['平均落札枚数／試合',fmt(z.wins)],['入札競合率',fmt(z.competition)+'%'],['同額失敗率',fmt(z.ties)+'%'],['強制パス率',fmt(z.pass)+'%'],['特殊カード使用率',fmt(z.used)+'%'],['劣勢からの逆転勝利率（全試合比）',fmt(z.reversal)+'%'],['第10R 平均支払',fmt(z.lastPaid)],['第10R 平均新規DC',fmt(z.lastBuilt)],['第10R 最終DC絶対差',fmt(z.lastGap)],['第10R開始劣勢件数',z.lastDeficit],['第10R開始劣勢から逆転勝利',fmt(z.lastReversal)+'%'],['第10R開始劣勢から非敗北',fmt(z.lastNonloss)+'%'],['エラー',a.errors]]}
+function cardRows(a){return C.map(k=>{let x=a.cards[k];return [k,x.dealt,x.used,fmt(pct(x.used,x.dealt)),fmt(pct(x.heldWin,x.dealt)),fmt(pct(x.usedWin,x.used)),fmt(pct(x.activated,x.used)),fmt(pct(x.impact,x.used)),fmt(pct(x.blocked,x.used)),fmt(pct(x.used-x.activated,x.used)),fmt(x.used?x.roundSum/x.used:0)]})}
+const simHead=['カード','配布','使用','使用%','保有勝率%','使用勝率%','発動%','結果変化%','BLOCK%','空振り%','平均使用R'];
+function csv(a,seed,mode='V4/V4'){
+ let rows=[['NEO CLOUD WARS V4','seed',seed,'CPU',mode],['項目','結果'],...metricRows(a),[],simHead,...cardRows(a),[],['資源','落札回数','平均価格'],...a.price.map((v,i)=>[R[i],v.count,fmt(v.count?v.paid/v.count:0)]),[],['ラウンド','平均入札額（企業あたり）','平均累計DC（企業あたり）'],...a.rounds.map((v,i)=>[i+1,fmt(v.games?v.bids/(v.games*2):0),fmt(v.games?v.dc/(v.games*2):0)])];
+ let txt='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),u=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));let link=el('a');link.href=u;link.download='NEO_CLOUD_WARS_V4_simulation.csv';link.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+function simDialog(){
+ if(!DEBUG)return;let b=modal('自動対戦シミュレーション V4',false);let prior=state.sim;
+ if(prior&&prior.running){b.append(el('p','','実行中。完了または中断までお待ちください。'));return}
+ b.append(el('p','small','V4の対戦エンジンを使用。描画なし。第10ラウンドは最終勝敗重視AI。'));
+ let row=el('div','dbg-grid'),l=el('label','','試行数'),n=el('select');for(let v of [1,10,100,1000,10000]){let o=el('option','',v);o.value=v;n.append(o)}n.value='100';l.append(n);
+ let l2=el('label','','乱数シード'),seed=el('input');seed.type='number';seed.value='20261225';l2.append(seed);let l3=el('label','','CPU組合せ'),mode=el('select');for(let v of ['V4/V4','V3/V3','V3/V4','V4/V3']){let o=el('option','',v);o.value=v;mode.append(o)}mode.value='V4/V4';l3.append(mode);row.append(l,l2,l3);b.append(row);
+ let progress=el('progress','progress');progress.max=1;progress.value=0;let status=el('p','small','準備完了');let out=el('div');let startB=button('実行',run,'primary'),stopB=button('中断',()=>{if(state.sim)state.sim.running=false},'',true);
+ b.append(el('div','foot'));b.lastChild.append(startB,stopB);b.append(progress,status,out);
+ if(prior?.a?.games)display(prior);
+ function display(z){out.replaceChildren();out.append(el('p','small','CPU組合せ：'+z.mode),table(['項目','結果'],metricRows(z.a)));let d=el('details');d.open=true;d.append(el('summary','','特殊カード別集計'),table(simHead,cardRows(z.a)));d.style.overflowX='auto';out.append(d);let e=el('details');e.append(el('summary','','資源別・ラウンド別集計'),table(['資源','平均落札価格'],z.a.price.map((v,i)=>[R[i],fmt(v.count?v.paid/v.count:0)])),table(['ラウンド','平均入札額','平均累計DC'],z.a.rounds.map((v,i)=>[i+1,fmt(v.games?v.bids/(v.games*2):0),fmt(v.games?v.dc/(v.games*2):0)])));out.append(e);out.append(button('CSVダウンロード',()=>csv(z.a,z.seed,z.mode),'choice'))}
+ function run(){const N=Number(n.value),sd=Number(seed.value)>>>0,rand=rng(sd),a=emptyStats(),selected=mode.value||'V4/V4',policies=selected.split('/').map(k=>k==='V3'?'v3':'aware'),z={a,seed:sd,mode:selected,running:true};state.sim=z;out.replaceChildren();startB.disabled=true;stopB.disabled=false;progress.value=0;let count=0;
+  function batch(){let until=performance.now()+40;while(z.running&&count<N&&performance.now()<until){try{collect(a,autoGame(Math.floor(rand()*4294967296),policies))}catch(e){a.errors++;console.error(e)}count++}progress.value=count/N;status.textContent=count+' / '+N+' 試合　エラー '+a.errors+'件';
+   if(z.running&&count<N){setTimeout(batch,0);return}z.running=false;startB.disabled=false;stopB.disabled=true;status.textContent+=(count===N?' 完了':' 中断');display(z);
+  }setTimeout(batch,0)
+ }
+}
+$('startBtn').onclick=()=>start();$('rulesBtn').onclick=rules;$('historyBtn').onclick=historyDialog;$('exitBtn').onclick=()=>{let b=modal('設定',false,true);b.append(button('ルール説明',rules,'choice'),button('タイトルに戻る',()=>{let k=modal('対戦終了しますか？');k.append(button('タイトルに戻る',exit,'choice'))},'choice'))};$('debugBtn').onclick=debugDialog;
+if(DEBUG){$('debugTitle').append(button('デバッグ',()=>start(randomSeed(),true),'choice'),button('自動対戦',simDialog,'choice'));$('debugTitle').style.display='grid';$('debugTitle').style.gap='7px';window.NCW_DEBUG={state,core:Core,start,debugDialog,simDialog}}
+})();
+
+</script>
+</body></html>
