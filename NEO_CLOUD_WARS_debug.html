@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08101e"><title>NEO CLOUD WARS | V4</title>
+<meta name="theme-color" content="#08101e"><title>NEO CLOUD WARS | V5 EXPERIMENTAL MC10 SPEED</title>
 <style>
 :root{color-scheme:dark;--bg:#080e19;--panel:#132132;--border:#3e566b;--ink:#eaf4ff;--muted:#90a9bb;--cyan:#72e2f1;--gold:#f4d282;--green:#79edb6;--red:#ff8e9a;--gap:7px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-size:14px}body{background:radial-gradient(ellipse at 50% 14%,#1c3348 0,#0d1726 37%,#080e19 77%);overscroll-behavior:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid #4a657c;border-radius:6px;background:linear-gradient(#263e54,#15263a);color:var(--ink);padding:7px 10px;min-height:36px;font-weight:700}button:disabled{opacity:.35;cursor:default}button.primary{border:1px solid #7be2f1;background:linear-gradient(110deg,#185c77,#1b829b);box-shadow:inset 0 1px #c2f0fa35,0 0 14px #3db9da20;color:#fff}button:focus-visible,input:focus-visible{outline:2px solid #f4d282;outline-offset:2px}[hidden]{display:none!important}
@@ -39,7 +39,7 @@ dialog.sheet{position:fixed; inset:auto 0 0 0;margin:0 auto; width:min(100vw,520
 </style>
 </head>
 <body>
-<div id="title"><div class="title-panel"><div class="title-emblem">▦</div><h1>NEO CLOUD<span>WARS</span></h1><div class="subtitle">ネオクラウド企業経営対戦カードゲーム</div><button id="startBtn" class="primary">ゲームスタート</button><button id="rulesBtn">ルール説明</button><div id="debugTitle"></div><span class="version">PROTOTYPE V4</span></div></div>
+<div id="title"><div class="title-panel"><div class="title-emblem">▦</div><h1>NEO CLOUD<span>WARS</span></h1><div class="subtitle">ネオクラウド企業経営対戦カードゲーム</div><button id="startBtn" class="primary">ゲームスタート</button><button id="rulesBtn">ルール説明</button><div id="debugTitle"></div><span class="version">V5 EXPERIMENTAL MC10 SPEED</span></div></div>
 <main id="game" hidden>
 <header><button id="historyBtn">履歴</button><b id="round">ROUND 01 / 10</b><div><button id="debugBtn" hidden>DEBUG</button><button id="exitBtn">設定</button></div></header>
 <section id="cpu" class="panel company" aria-label="CPU"></section>
@@ -70,6 +70,9 @@ function masks(m,p,round){let vals=[];for(let k=0;k<8;k++){let a=cp(p.res);for(l
 function predict(s,i,m,observed=null){let o=s.p[1-i], rank=ranks(o,m,s.round), templates=s.hist.slice(-5).map(h=>h.ranked[1-i]);if(!templates.length)templates=[[4,2,1],[6,0,0],[2,2,2],[1,1,1],[3,2,0]];
 return templates.map(pattern=>{let a=[0,0,0],budget=o.cash;for(let k of seq){let j=rank[k];a[j]=Math.min(pattern[k],budget);budget-=a[j]}if(observed){let [j,b]=observed;a[j]=b;let extra=sum(a)-o.cash;for(let k of rank.slice().reverse())if(k!==j&&extra>0){let d=Math.min(a[k],extra);a[k]-=d;extra-=d}}return a})}
 function bid(s,i,m,policy,observed=null,trace=null){
+ if(policy.startsWith('roll')){let old=genes;if(policy!=='roll2')genes=[3,.8,.18,1.35,.2,.05];try{return mcFast(s,i,m,+policy.slice(4),observed)}finally{genes=old}}
+ if(policy==='F'||policy==='F-retry'){let x=mcPlan(s,i,m,observed,trace,policy==='F-retry'||!!observed);mcCache.set(i,x);return x.b;}
+ if(v5mode(policy))return v5bid(s,i,m,policy,observed,trace);
  let legacy=policy==='v3'||policy==='legacy-adaptive';if(legacy)policy=policy==='v3'?'aware':'adaptive';
  if(!legacy&&s.round===10&&['aware','adaptive','reset-final'].includes(policy))return finalBid(s,i,m,policy,observed,trace);
  let p=s.p[i],o=s.p[1-i];if(!p.cash){if(trace)trace.bids=[0,0,0];return [0,0,0];}let left=11-s.round, w=weights(s,i), rank=ranks(p,m,s.round);
@@ -237,6 +240,9 @@ function expectedUtility(z,i,s){
  return u;
 }
 function choose(s,i,m,b,policy,trace=null){
+ if(policy.startsWith('roll'))return mcSpecial(s,i,m,b);
+ if(policy==='F'){let x=mcCache.get(i);return x&&x.b.join()===b.join()?x.e:mcSpecial(s,i,m,b);}
+ if(v5mode(policy))return v5choose(s,i,m,b,policy,trace);
  let legacy=policy==='v3'||policy==='legacy-adaptive';if(legacy)policy=policy==='v3'?'aware':'adaptive';
  if(!legacy&&s.round===10&&['aware','adaptive'].includes(policy))return finalChoose(s,i,m,b,trace);
  let p=s.p[i],o=s.p[1-i],r=s.round,left=11-r,pred=predict(s,i,m),pos=seq.filter(j=>b[j]>0),cash=p.cash;
@@ -296,7 +302,7 @@ const description=k=>DESC[C.indexOf(k)]||'使用しない';
 function makeGame(seed){let s=newGame(seed,true);s.seed=seed;s.revealed=[];s.history=[];s.events=[];s.market=s.d.splice(0,3);s.debug=false;s.done=false;return s}
 function publicView(s,i){
  let p=s.p.map((a,j)=>({cash:a.cash,res:cp(a.res),dc:a.dc,hand:j===i?cp(a.hand):Array(a.hand.length).fill(null)}));
- return {round:s.round,p,hist:clone(s.hist),revealed:clone(s.revealed),r:s.r};
+ return {round:s.round,p,hist:clone(s.hist),revealed:clone(s.revealed),known:[...s.p[i].initial,...s.history.flatMap(h=>h.originalSpecial.map(e=>e.k).filter(Boolean))],r:s.r};
 }
 function policyBid(s,i,m,policy,observed,trace){return bid(publicView(s,i),i,m,policy,observed,trace)}
 function policySpecial(s,i,m,b,policy,trace){return choose(publicView(s,i),i,m,b,policy,trace)}
@@ -373,22 +379,23 @@ function mark(s,i,k,active,impact=active){let e=s.p[i].events[k];if(e){e.active=
 function* roundEngine(s,opts={}){
  const human=opts.human??-1,policies=opts.policies||['aware','aware'],debug=opts.debug||null,trace=opts.trace||null;
  if(s.done||s.round<1||s.round>10||!s.market||s.market.length!==3)throw Error('round state');
- let m=clone(s.market),r=s.round,before=snapshot(s),log=[],B=[null,null],S=[nullE(),nullE()],firstMarket=clone(m),firstB=null,returned=null;
+ const lean=s.rollout===true&&human<0;let m=clone(s.market),r=s.round,before=snapshot(s),log=[],B=[null,null],S=[nullE(),nullE()],firstMarket=clone(m),firstB=null,returned=null;
  // Audit is generated by actual mutations, never by a second resolution in the UI.
  const audit={ledger:[],cards:[],effects:[],award:null,prebuild:null};
  function note(i,reason,old,detail='',stage='special'){
+  if(lean)return;
   let p=s.p[i],delta={cash:p.cash-old.cash,res:p.res.map((v,j)=>v-old.res[j]),dc:p.dc-old.dc};
   audit.ledger.push({side:i,reason,detail,stage,delta,before:old,after:cloneState(p)});
  }
- function mutation(i,reason,fn,detail='',stage='special'){let old=cloneState(s.p[i]);fn();note(i,reason,old,detail,stage)}
+ function mutation(i,reason,fn,detail='',stage='special'){if(lean){fn();return;}let old=cloneState(s.p[i]);fn();note(i,reason,old,detail,stage)}
  
  // Lock computer decisions based on strictly public views before receiving human input.
  for(let i=0;i<2;i++)if(i!==human){
   let d=debug&&i===1?debug:null;
-  B[i]=d&&Array.isArray(d.bids)?cp(d.bids):policyBid(s,i,m,policies[i],null,trace&&i===1?trace:null);
+  B[i]=opts.plans?cp(opts.plans.b[i]):d&&Array.isArray(d.bids)?cp(d.bids):policyBid(s,i,m,policies[i],null,trace&&i===1?trace:null);
   validateBids(B[i],s.p[i].cash);
   const o=d?parseOverride(s,i,d,B[i]):null;
-  S[i]=o||policySpecial(s,i,m,B[i],policies[i],trace&&i===1?trace:null);
+  S[i]=opts.plans?opts.plans.e[i]:o||policySpecial(s,i,m,B[i],policies[i],trace&&i===1?trace:null);
   if(S[i].k&&!validSpecial(s,i,B[i],S[i].k,S[i].t))throw Error('AI special invalid');
  }
  if(human>=0){
@@ -412,7 +419,7 @@ function* roundEngine(s,opts={}){
   use(s.p[reset],E[reset],r);mark(s,reset,'RESET',true);returned=S[1-reset].k;
   log.push(who(reset)+' RESET：市場・入札を再抽選'+(returned?'（相手特殊カード返却）':''));
   s.d.push(...m);shuffle(s.d,s.r);m=s.d.splice(0,3);s.market=clone(m);B=[null,null];
-  for(let i=0;i<2;i++)if(i!==human)B[i]=policyBid(s,i,m,policies[i]==='aware'?(r===10?'reset-final':'adaptive'):policies[i]==='v3'?'legacy-adaptive':policies[i],null,trace&&i===1?trace:null);
+  for(let i=0;i<2;i++)if(i!==human)B[i]=policyBid(s,i,m,policies[i]==='F'?'F-retry':policies[i]==='aware'?(r===10?'reset-final':'adaptive'):policies[i]==='v3'?'legacy-adaptive':policies[i],null,trace&&i===1?trace:null);
   if(human>=0)B[human]=s.p[human].cash?yield {kind:'rebid',side:human,market:clone(m),cash:s.p[human].cash,auto:[1,0,0],message:'RESET：市場再抽選。特殊カード使用不可。'}:[0,0,0];
   B.forEach((b,i)=>validateBids(b,s.p[i].cash));E=[nullE(),nullE()];
  }else{
@@ -479,7 +486,7 @@ function* roundEngine(s,opts={}){
    mutation(i,(mods.length?mods.join(' / ')+' ':'')+'資源獲得',()=>{p.res[t]+=a.q},R[t]+' '+a.card.q+'→'+a.q,'gain');log.push(who(i)+' 落札資源 '+R[t]+' ＋'+a.q+' / 支払 '+a.paid);
   }
  }
- audit.award=snapshot(s);
+ if(!lean)audit.award=snapshot(s);
  for(let i=0;i<2;i++){let p=s.p[i],k=E[i].k,j=['CHARGE','EXPAND','SUPPLY'].indexOf(k);if(j>=0){mutation(i,k,()=>{p.res[j]+=2},R[j]+' ＋2');mark(s,i,k,true);log.push(who(i)+' '+k+'：'+R[j]+' ＋2')}if(k==='BUNDLE'){mutation(i,k,()=>{p.res=p.res.map(x=>x+1)},'全資源＋1');mark(s,i,k,true);log.push(who(i)+' BUNDLE：全資源＋1')}}
  let swap=E.findIndex(e=>e.k==='SWAP');
  if(swap>=0&&sum(s.p[swap].res)>=1&&sum(s.p[1-swap].res)>=2){
@@ -498,9 +505,15 @@ function* roundEngine(s,opts={}){
    let t=yield*askChoice(i,human,'cancel',pickOpts(options,j=>R[j]+' '+o.res[j]+' → '+Math.max(0,o.res[j]-2)),cancel(o,r));let n=Math.min(o.res[t],2);mutation(1-i,'CANCEL',()=>{o.res[t]-=n},who(i)+' の契約破棄 '+R[t]+' −'+n);mark(s,i,'CANCEL',true);log.push(who(i)+' CANCEL：相手 '+R[t]+' −'+n);
   }
  }
- audit.prebuild=snapshot(s);
+ if(!lean)audit.prebuild=snapshot(s);
  let built=s.p.map((p,i)=>{let n=min(p.res);if(n)mutation(i,'DC建設',()=>{p.res=p.res.map(v=>v-n);p.dc+=n},'全資源 −'+n+'／DC ＋'+n,'build');return n});
  for(let i=0;i<2;i++)if(built[i])log.push(who(i)+' DC建設 ＋'+built[i]+'棟（全資源 −'+built[i]+'）');
+ if(lean){
+  s.revealed.push(...m);s.discard+=3;
+  let ranked=s.p.map((p,i)=>ranks({res:before[i].res},m,r).map(j=>B[i][j]));
+  s.hist.push({ranked,bids:B.map(cp),market:clone(m)});
+  let rec={originalSpecial};s.history.push(rec);s.market=null;assertState(s,0);if(r===10)s.done=true;return rec;
+ }
  let reasons=seq.map(j=>{
   if(A.canceled>>j&1)return 'DISRUPT：双方無効';
   if(A.winners[j]>=0)return who(A.winners[j])+' 落札'+((A.invalid[1-A.winners[j]]>>j&1)?'（相手支払い不能）':'');
@@ -711,6 +724,63 @@ function finalChoose(s,i,m,b,trace){
  return {k:best.k,t:best.t};
 }
 
+
+const V5_DEFAULT='F';
+const v5mode=k=>/^[BCD](?:-retry)?$/.test(k);
+let customWeights=null;
+function v5weights(s,i,k,m){let d=s.p[i].dc-s.p[1-i].dc,ix=s.round<=3?0:s.round<=7?1:d>0?2:d===0?3:4;
+ let w=cp((k[0]==='C'?[[65,5,20,10],[65,10,15,10],[60,15,20,5],[65,15,15,5],[75,10,10,5]]:[[55,10,25,10],[55,20,15,10],[45,30,20,5],[55,25,15,5],[65,20,10,5]])[ix]);
+ if(k[0]==='D'){let own=immediate(s.p[i],m,7,s.round),opp=immediate(s.p[1-i],m,7,s.round),shift=own>=2?8:0;if(new Set(m.map(c=>c.t)).size<3)shift+=5;if(opp>=3&&own===0)shift-=10;shift=cap(shift,-w[0]+10,w[1]);w[0]+=shift;w[1]-=shift;if(s.p[i].cash<11-s.round){w[0]-=5;w[2]+=5}}
+ if(customWeights)w=cp(customWeights);return w.map(x=>x/sum(w));}
+function v5pred(s,i,m,observed){let o=s.p[1-i],cash=o.cash,rank=ranks(o,m,s.round),out=[];let push=b=>{b=cp(b);if(observed)b[observed[0]]=observed[1];let over=sum(b)-cash;for(let j of rank.slice().reverse())if(!observed||j!==observed[0]){let z=Math.min(b[j],Math.max(0,over));b[j]-=z;over-=z}if(!sum(b)&&cash){let j=rank.find(j=>!observed||j!==observed[0]);if(j!==undefined)b[j]=1}if(sum(b)<=cash&&(!cash||sum(b))&&(!observed||b[observed[0]]===observed[1]))out.push(b)};
+ for(let b of predict(s,i,m,observed))push(b);let budget=Math.min(cash,Math.max(1,Math.ceil(cash/(11-s.round)*1.5)));for(let j of seq){let b=[0,0,0];b[j]=budget;push(b)}
+ for(let j of seq){let b=[0,0,0];b[j]=Math.ceil(budget*.6);b[(j+1)%3]=budget-b[j];push(b)}push([1,1,1]);let b=[0,0,0];b[rank[0]]=Math.ceil(budget*.65);b[rank[1]]=budget-b[rank[0]];push(b);return out.length?out:[[0,0,0]];}
+function v5compare(a,b){let x=[a.win,a.win+a.draw,a.gap,a.ownDC,-a.risk,-a.paid],y=[b.win,b.win+b.draw,b.gap,b.ownDC,-b.risk,-b.paid];for(let j=0;j<x.length;j++)if(Math.abs(x[j]-y[j])>1e-8)return Math.sign(x[j]-y[j]);return 0}
+function v5bid(s,i,m,k,observed,trace){let start=Date.now(),p=s.p[i],o=s.p[1-i],r=s.round,left=11-r;if(!p.cash)return [0,0,0];let pred=v5pred(s,i,m,observed),w=v5weights(s,i,k,m),own=range(8).map(z=>immediate(p,m,z,r)),opp=range(8).map(z=>immediate(o,m,z,r)),future=masks(m,p,r),enemy=masks(m,o,r),budget=r===10?p.cash:Math.min(p.cash,Math.max(3,Math.ceil(p.cash/left*1.65))),opts=seq.map(j=>[...new Set([0,1,2,3,budget,Math.ceil(budget/2),o.cash,o.cash+1,...pred.flatMap(y=>[y[j],y[j]+1])])].filter(x=>x<=budget)),records=[],top=null;
+ if(budget<=9)opts=seq.map(()=>range(budget+1));
+ let scale=Math.max(1,own[7],opp[7]),norm=Math.max(1,future[7]),price=Math.max(2,p.cash/left);
+ for(let a of opts[0])for(let b of opts[1])for(let c of opts[2]){let x=[a,b,c],t=a+b+c;if(!t||t>budget)continue;let z=terminalMetric(),self=0,deny=0,f=0,risk=0,blocked=0;
+ for(let y of pred){let A=0,B=0,Y=0,paid=0,op=0;for(let j of seq){if(y[j])Y|=1<<j;if(x[j]>y[j]){A|=1<<j;paid+=x[j]}else if(y[j]>x[j]){B|=1<<j;op+=y[j]}}let d=opp[Y]-opp[B];self+=own[A]/scale;deny+=d/scale;blocked+=d>0;f+=future[A]/norm;risk+=Math.max(0,o.dc+opp[B]-p.dc-own[A]);terminalAdd(z,p.dc+own[A],o.dc+opp[B],p.cash-paid,o.cash-op,paid,d)}
+ terminalAverage(z);let n=pred.length;z.risk=risk/n;let components=[self/n,deny/n,-z.paid/price*.32,f/n];let score=sum(components.map((v,j)=>v*w[j]));let rec={bids:x,...z,score,components,blockRate:blocked/n,plan:nullE()};if(trace)records.push(rec);if(!top||(r===10?v5compare(rec,top):Math.sign(score-top.score))>0)top=rec;
+ }
+ if(trace){trace.weights=w;trace.predictions=pred;trace.bids=top.bids;trace.budget=budget;trace.ms=Date.now()-start;trace.candidates=records.sort((a,b)=>r===10?v5compare(b,a):b.score-a.score).slice(0,50);trace.opportunityLoss=Math.max(...records.map(a=>a.ownDC))-top.ownDC;trace.reason='組合せDC・実効妨害・支払・将来価値';}return top.bids;}
+function v5choose(s,i,m,b,k,trace){let pred=v5pred(s,i,m,null),w=v5weights(s,i,k,m),p=s.p[i],o=s.p[1-i],r=s.round;
+ if(!p.hand.length)return nullE();let opts=terminalOptions(s,i,b),ranked=[];
+ for(let e of opts){let z=terminalMetric(),score=0;for(let y of pred){let B=i===0?[b,y]:[y,b],E=[nullE(),nullE()];E[i]=e;let a=settle(s,m,B,E,true),q=a.q,own=q[i],enemy=q[1-i];let u=(own.dc+min(own.res)),v=(enemy.dc+min(enemy.res));terminalAdd(z,u,v,own.cash,enemy.cash,p.cash-own.cash,0);score+=w[0]*(own.dc*3.1+value(own.res,r))-w[1]*(enemy.dc*3.1+value(enemy.res,r))+w[2]*.22*(own.cash-enemy.cash)}terminalAverage(z);z.risk=0;ranked.push({...e,...z,score:score/pred.length})}
+ ranked.sort((a,b)=>r===10?v5compare(b,a):b.score-a.score);let top=ranked[0],base=ranked.find(a=>!a.k);if(r<10&&top.score-base.score<.12+.025*(10-r))top=base;if(trace){trace.specialScores=ranked;trace.specialDecision=top.k||'温存';}return {k:top.k,t:top.t};}
+
+// Experimental information-set rollouts. Only public observations enter this planner.
+const mcCache=new Map();
+let genes=[2.648251697852309,0.8160006235539913,0.17651107271108776,1.2349311328596984,0.3217653962904629,0.07443887269294037]; function mcPotential(a,r){let x=a[0],y=a[1],z=a[2],t;if(x>y){t=x;x=y;y=t}if(y>z){t=y;y=z;z=t}if(x>y){t=x;x=y;y=t}return genes[0]*x+(10-r)/9*(genes[1]*Math.min(y,8)+genes[2]*Math.min(z,8))}
+function mcFast(s,i,m,style=0,observed=null){let p=s.p[i],o=s.p[1-i],b=[0,0,0],left=11-s.round;if(!p.cash)return b;let budget=Math.min(p.cash,Math.max(1,Math.round(p.cash/left*(style===5?.65:style===6&&left<=2?2:genes[3]))));let a=cp(p.res),z=cp(o.res),av=mcPotential(a,s.round),zv=mcPotential(z,s.round);let scores=seq.map(compute),score=j=>scores[j],rank=cp(seq).sort((j,k)=>score(k)-score(j));function compute(j){let x=cp(a),y=cp(z);add(x,m[j],m[j].q,s.round);add(y,m[j],m[j].q,s.round);return style===4?m[j].q:style===3?mcPotential(y,s.round)-zv:mcPotential(x,s.round)-av+genes[4]*(mcPotential(y,s.round)-zv)+genes[5]*m[j].q}if(style===0){for(let j of rank)if(p.cash>sum(b))b[j]=1;return b}if(style===8){rank=shuffle(rank,s.r)}if(style===1||style===3||style===4){b[rank[0]]=budget;return b}for(let n=0;n<budget;n++){let j=best(rank,j=>(score(j)+.3)/(b[j]+1)**2);b[j]++}return b}
+function mcSpecial(s,i,m,b){let p=s.p[i],opts=terminalOptions(s,i,b).filter(e=>!['RESET','LEAK','BLOCK','BACKUP'].includes(e.k));if(opts.length===1)return nullE();let y=mcFast(s,1-i,m,2),B=i?[y,b]:[b,y],base=settle(s,m,B,[nullE(),nullE()],true),f=q=>{let a=q[i],z=q[1-i],ad=Math.min(...a.res),zd=Math.min(...z.res),gap=a.dc+ad-z.dc-zd,cd=a.cash-z.cash;if(s.round===10)return 1000*Math.sign(gap||cd)+10*gap+.1*cd;return 3.8*(a.dc+ad)-2.8*(z.dc+zd)+mcPotential(a.res.map(v=>v-ad),s.round)-.6*mcPotential(z.res.map(v=>v-zd),s.round)+.15*cd};let top=nullE(),v=f(base.q)+(10-s.round)*.08;for(let e of opts){let E=[nullE(),nullE()];E[i]=e;let z=f(settle(s,m,B,E,true).q);if(z>v){v=z;top=e}}return top}
+function mcLearn(s,i,m){let o=s.p[1-i],h=s.hist.slice(-5),w=Array(9).fill(1);for(let t=0;t<h.length;t++){let a=h[t],b=a.bids?.[1-i],r=a.ranked?.[1-i];if(!b||!r||!sum(b))continue;let n=b.filter(Boolean).length,total=sum(b),peak=Math.max(...b)/total,weight=Math.pow(.72,h.length-1-t),q=a.market||m,hi=b.reduce((v,x,j)=>v+x*(q[j]?.q||0),0)/total;let evidence=[n>=2&&Math.max(...b)<=2?3:.15,peak>.7&&r[0]===Math.max(...b)?2:.3,r[0]>=r[2]?1.5:.4,r[2]>r[0]?1.4:.5,hi>=3?2:.4,total<=3?2:.3,total>=8?2:.3,n>=2&&total>3?1.6:.5,1];for(let k=0;k<9;k++)w[k]+=weight*evidence[k];}let z=sum(w);return w.map(x=>x/z)}
+function mcStyleDraw(w,r){let x=r();for(let k=0;k<w.length;k++){x-=w[k];if(x<0)return k}return 8}
+function mcOpponent(s,i,m,style,observed,r){let b=mcFast({...s,r},1-i,m,style),cash=s.p[1-i].cash;if(observed){let [j,v]=observed;b[j]=v;for(let k of seq)if(k!==j&&sum(b)>cash)b[k]-=Math.min(b[k],sum(b)-cash);if(!sum(b)&&cash)b[seq.find(k=>k!==j)]=1}return b}
+function mcPlan(s,i,m,observed,trace,retry=false){let start=Date.now(),p=s.p[i],o=s.p[1-i],key=JSON.stringify([s.round,i,s.p,s.hist,s.revealed,m,observed,retry]),seed=2166136261;for(let c of key)seed=Math.imul(seed^c.charCodeAt(0),16777619);let rand=rng(seed>>>0),pred=v5pred(s,i,m,observed),legacy=bid({...s,r:rng(seed>>>0)},i,m,retry?'reset-final':'aware',observed),left=11-s.round;
+let candidates=new Map(),push=b=>{if(sum(b)<=p.cash&&(sum(b)>0||!p.cash))candidates.set(b.join(','),b)};push(legacy);if(!p.cash)push([0,0,0]);let budget=Math.min(p.cash,Math.max(3,Math.ceil(p.cash/left*2)));if(left===1)budget=p.cash;let opts=seq.map(j=>[...new Set([0,1,2,3,budget,Math.ceil(budget/2),o.cash,o.cash+1,...pred.flatMap(y=>[y[j],y[j]+1])])].filter(x=>x<=budget));if(p.cash<=9)opts=seq.map(()=>range(p.cash+1));for(let a of opts[0])for(let b of opts[1])for(let c of opts[2])if(a+b+c<=p.cash)push([a,b,c]);
+let own=range(8).map(k=>{let a=cp(p.res);for(let j of seq)if(k>>j&1)add(a,m[j],m[j].q,s.round);return mcPotential(a,s.round)}),opp=range(8).map(k=>{let a=cp(o.res);for(let j of seq)if(k>>j&1)add(a,m[j],m[j].q,s.round);return mcPotential(a,s.round)});let ranked=[...candidates.values()].map(b=>{let score=0;for(let y of pred){let a=0,z=0,c=0;for(let j of seq){if(b[j]>y[j]){a|=1<<j;c+=b[j]}else if(y[j]>b[j])z|=1<<j}score+=own[a]-.65*opp[z]-.22*c}return {b,score:score/pred.length}}).sort((a,b)=>b.score-a.score);let shortlist=ranked.slice(0,8);if(!shortlist.some(x=>x.b.join()==legacy.join()))shortlist.push({b:legacy,score:0});for(let j of seq){let x=ranked.find(x=>x.b[j]>0&&x.b.filter(Boolean).length===1);if(x&&!shortlist.includes(x))shortlist.push(x)}
+// Every legal special/target enters the root screening, including RESET, LEAK and BLOCK.
+let plans=shortlist.flatMap(x=>(retry?[nullE()]:terminalOptions(s,i,x.b)).map(e=>({...x,e,n:0,w:0,d:0,g:0,dc:0,cash:0})));
+// Keep the best candidate for each card, plus ordinary bids and high scoring combinations.
+let quick=plans.map(x=>{let v=0;for(let y of pred.slice(0,4)){let B=i?[y,x.b]:[x.b,y],E=[nullE(),nullE()];E[i]=x.e;let q=settle(s,m,B,E,true).q,a=q[i],z=q[1-i],g=a.dc+min(a.res)-z.dc-min(z.res);v+=s.round===10?10*Math.sign(g||a.cash-z.cash)+g*.2+(a.cash-z.cash)*.01:3.8*a.dc-2.8*z.dc+mcPotential(a.res,s.round)-.65*mcPotential(z.res,s.round)+.22*(a.cash-z.cash)}return {...x,quick:v/Math.min(4,pred.length)}}).sort((a,b)=>b.quick-a.quick);
+let keep=new Set();plans=[];function retain(x){if(!x)return;let k=JSON.stringify([x.b,x.e]);if(!keep.has(k)){keep.add(k);plans.push(x)}}
+for(let k of [null,...p.hand])retain(quick.find(x=>x.e.k===k));for(let x of quick.slice(0,10))retain(x);retain(quick.find(x=>!x.e.k&&x.b.join()===legacy.join()));
+let deck=publicRemaining(s,m),known=new Set([...p.hand,...(s.known||[])]),pool=C.filter(k=>!known.has(k));let weights=mcLearn(s,i,m);let scenarios=range(128).map(n=>{let style=mcStyleDraw(weights,rand);return {seed:Math.floor(rand()*4294967296),style,hand:shuffle(cp(pool),rand).slice(0,o.hand.length),y:n%4===0?cp(pred[n%pred.length]):mcOpponent(s,i,m,style,observed,rand)}});
+function trial(x,n){let h=scenarios[n],r=rng(h.seed),q=s.p.map((a,j)=>({...cloneState(a),hand:j===i?cp(p.hand):cp(h.hand),initial:j===i?cp(p.hand):cp(h.hand),events:{},spent:0,wins:0,used:0}));let sim={round:s.round,p:q,r,d:shuffle(deck.map(c=>({...c})),r),hist:clone(s.hist),revealed:clone(s.revealed),history:[],events:[],market:clone(m),discard:0,debug:true,done:false,rollout:true};let y=h.y,es=retry?nullE():(h.rootSpecial??=mcSpecial(sim,1-i,m,y)),bs=i?[y,x.b]:[x.b,y],ee=i?[es,x.e]:[x.e,es];if(retry)ee=[nullE(),nullE()];drive(roundEngine(sim,{policies:['roll'+h.style,'roll'+h.style],plans:{b:bs,e:ee}}));while(!sim.done){advanceRound(sim);drive(roundEngine(sim,{policies:i?['roll'+h.style,'roll2']:['roll2','roll'+h.style]}))}let a=sim.p[i],b=sim.p[1-i],g=a.dc-b.dc,w=Math.sign(g||a.cash-b.cash);x.n++;x.w+=w>0;x.d+=w===0;x.g+=g;x.dc+=a.dc;x.cash+=a.cash}
+let score=x=>x.n?(x.w+.5*x.d)/x.n+.015*x.g/x.n+.001*x.cash/x.n:-Infinity;
+let error=0,completed=0,timedOut=false,allPlans=plans.slice();
+// Complete common-scenario batches atomically; never compare partial batches.
+for(let n=0;n<128;n++){
+ if(n===8||n===24||n===64){plans.sort((a,b)=>score(b)-score(a));let cap=n===8?8:n===24?5:3;let best=plans[0];plans=plans.filter((x,j)=>j<cap|| (j<cap+2 && score(best)-score(x)<Math.sqrt(1/n)*.35));}
+ if(n&&Date.now()-start>900){timedOut=true;break;}
+ let old=plans.map(x=>[x.n,x.w,x.d,x.g,x.dc,x.cash]);let failed=false;
+ for(let x of plans){try{trial(x,n)}catch(e){error++;failed=true;break;}}
+ if(failed){plans.forEach((x,j)=>[x.n,x.w,x.d,x.g,x.dc,x.cash]=old[j]);break;}completed++;
+}
+plans.sort((a,b)=>score(b)-score(a));let top=plans[0];if(!top?.n)top={b:legacy,e:nullE(),n:0};
+if(trace){trace.bids=top.b;trace.reason='公開情報から最終勝敗を仮想対戦で推定';trace.ms=Date.now()-start;trace.candidates=plans.map(x=>({bids:x.b,card:x.e.k,trials:x.n,win:x.w/x.n,draw:x.d/x.n,gap:x.g/x.n,ownDC:x.dc/x.n,cash:x.cash/x.n,score:score(x)}));trace.screenedPlans=quick.length;trace.screenedCards=[...new Set(quick.map(x=>x.e.k))];trace.rolloutErrors=error;trace.completedScenarios=completed;trace.timedOut=timedOut;trace.totalRollouts=allPlans.reduce((a,x)=>a+x.n,0);trace.predictions=pred;trace.strategyProbabilities=weights;trace.scenarioStyles=scenarios.map(h=>h.style)}return top}
+
 const Core={C,R,JP,DESC,SICON,makeGame,advanceRound,roundEngine,drive,autoGame,emptyStats,collect,statSummary,validSpecial,selectable,validateBids,assertState,winner,rng,publicView,policyBid,policySpecial,finishAuction,resolve,settle,nameCard,snapshot,description,pct,clone,seq,sum};
 if(typeof module!=='undefined')module.exports=Core;
 
@@ -733,7 +803,7 @@ $('modalClose').onclick=()=>{if(!state.modalLocked)closeModal()};
 $('modal').addEventListener('cancel',e=>{if(state.modalLocked)e.preventDefault();else closeModal()});
 const randomSeed=()=>Math.floor(Math.random()*4294967296);
 function start(seed=randomSeed(),openDebug=false){state.token++;clearFx();closeModal();state.s=makeGame(seed);state.trace={};state.override={card:'auto',target:0,bids:null};state.rec=null;state.shown=null;state.display=null;state.lock=false;$('title').hidden=true;$('game').hidden=false;begin();if(openDebug)debugDialog()}
-function begin(){state.token++;clearFx();closeModal();state.rec=null;state.shown=null;state.display=null;state.revealSnap=null;state.settled=false;state.showEffects=false;state.selected=null;state.fxStep='';state.trace={};state.lock=false;state.amounts=[0,0,0];let s=state.s;state.secret=snapshot(s);state.secretHand=cp(s.p[0].hand);state.gen=roundEngine(s,{human:0,trace:DEBUG?state.trace:null,debug:DEBUG?state.override:null});state.req=null;state.marketEnter=true;resume(undefined)}
+function begin(){state.token++;clearFx();closeModal();state.rec=null;state.shown=null;state.display=null;state.revealSnap=null;state.settled=false;state.showEffects=false;state.selected=null;state.fxStep='';state.trace={};state.lock=false;state.amounts=[0,0,0];let s=state.s;state.secret=snapshot(s);state.secretHand=cp(s.p[0].hand);state.gen=roundEngine(s,{human:0,policies:[V5_DEFAULT,DEBUG?(state.cpuPolicy||V5_DEFAULT):V5_DEFAULT],trace:DEBUG?state.trace:null,debug:DEBUG?state.override:null});state.req=null;state.marketEnter=true;resume(undefined)}
 function resume(value){
  if(state.lock)return;state.lock=true;const token=state.token;
  try{
@@ -887,13 +957,13 @@ function finalDialog(){let s=state.s,w=winner(s),b=modal('対戦終了'),banner=
  let f=el('div','foot');f.append(button('再戦',()=>start(),'primary'),button('タイトル',exit));b.append(f)
 }
 function historyDialog(){let s=state.s,b=modal('対戦履歴');if(!s.history.length){b.append(el('p','small','終了したラウンドはありません。'));return}for(let r of s.history.slice().reverse()){let d=el('details');d.append(el('summary','', 'ROUND '+r.round+' ｜ DC '+r.after[0].dc+' - '+r.after[1].dc));renderRec(d,r);b.append(d)}}
-function rules(){let b=modal('ルール説明 V4');b.append(el('p','','初期50チップ / 10ラウンド / 1対1。市場3枚への自由入札。資源3種類を各1消費してDCを自動建設。DC棟数、同点時は残存チップで勝敗を判定します。'),el('p','','入札は非公開。合計額は保有チップ以内。全0は不可（資金0の時のみ強制パス）。市場カード単位で高額入札者が落札。同額は双方失敗。落札した分だけ支払います。'),el('p','','特殊カードは3枚配布、1ラウンド1枚まで。双方が非公開で選択します。支払い不能時は高額支払い優先、同額は左側優先。無効入札の落札権を再判定します。'));
+function rules(){let b=modal('ルール説明 V5');b.append(el('p','','初期50チップ / 10ラウンド / 1対1。市場3枚への自由入札。資源3種類を各1消費してDCを自動建設。DC棟数、同点時は残存チップで勝敗を判定します。'),el('p','','入札は非公開。合計額は保有チップ以内。全0は不可（資金0の時のみ強制パス）。市場カード単位で高額入札者が落札。同額は双方失敗。落札した分だけ支払います。'),el('p','','特殊カードは3枚配布、1ラウンド1枚まで。双方が非公開で選択します。支払い不能時は高額支払い優先、同額は左側優先。無効入札の落札権を再判定します。'));
  for(let k of C){let d=el('details');d.append(el('summary','',k+'｜'+JP[C.indexOf(k)]),el('p','',description(k)));b.append(d)}
 }
 function validCard(c){return c&&Number.isInteger(c.t)&&c.t>=0&&c.t<=3&&Number.isInteger(c.q)&&c.q>=1&&c.q<=5&&(c.t!==3||c.q===3)}
 function debugDialog(){
  if(!DEBUG)return;let s=state.s;if(!s){start(randomSeed(),true);return}
- let b=modal('デバッグ V4'),editable=state.phase==='bid';
+ let b=modal('デバッグ V5'),editable=state.phase==='bid';
  b.append(el('p','small','状態変更はラウンド入札前のみ可能です。変更後は通常外データとして扱います。CPU指定はこのラウンドのみ入札前に反映します。'));
  let obj={round:s.round,players:s.p.map(p=>({cash:p.cash,res:cp(p.res),dc:p.dc,hand:cp(p.hand)})),market:clone(s.market||state.rec?.market||[]),deck:clone(s.d)};
  let t=el('textarea');t.value=JSON.stringify(obj,null,2);t.disabled=!editable;t.id='debugState';b.append(t);
@@ -913,7 +983,7 @@ function debugDialog(){
    state.override={bids,card,target};closeModal();begin();
   }catch(e){err.textContent=e.message}
  },'primary',!editable));
- let t4=state.trace.finalRound;
+ let ps=el('select');for(let k of ['aware','B','C','D','F']){let op=el('option','',k==='aware'?'A: V4':k);op.value=k;ps.append(op)}ps.value=state.cpuPolicy||V5_DEFAULT;ps.onchange=()=>{state.cpuPolicy=ps.value};b.append(el('p','small','CPU戦略（次ラウンドから）'),ps);let t4=state.trace.finalRound;
  if(t4){let d4=el('details');d4.open=true;d4.append(el('summary','','第10ラウンド CPU予測評価'),el('p','small','相手の最大入札 '+t4.opponentMax+' ／ 全候補 '+t4.totalCandidates+' ／ 詳細評価 '+t4.refinedCandidates),el('p','small',t4.reason),el('p','small','採用 '+t4.selected.bids.join('/')+'｜'+(t4.selected.plan.k||'通常入札')),el('p','small',t4.model),table(['入札','特殊案','勝','引分','負','予測DC P/C','チップ 自/相','DC差','阻止DC','支払'],t4.candidatePreview.map(a=>[a.bids.join('/'),a.plan.k||'なし',fmt(a.win*100)+'%',fmt(a.draw*100)+'%',fmt(a.loss*100)+'%',fmt(a.oppDC)+'/'+fmt(a.ownDC),fmt(a.ownCash)+'/'+fmt(a.oppCash),fmt(a.gap),fmt(a.denied),fmt(a.paid)])));b.append(d4)}
  let d=el('details');d.append(el('summary','','CPU評価・現在の非公開思考（DEBUGのみ）'),el('pre','',JSON.stringify(state.trace,null,2)));b.append(d);
  let e=el('details');e.append(el('summary','','公開履歴・過去5ラウンド'),el('pre','',JSON.stringify(s.hist.slice(-5),null,2)));b.append(e);
@@ -929,16 +999,16 @@ function csv(a,seed,mode='V4/V4'){
  let txt='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),u=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));let link=el('a');link.href=u;link.download='NEO_CLOUD_WARS_V4_simulation.csv';link.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
 function simDialog(){
- if(!DEBUG)return;let b=modal('自動対戦シミュレーション V4',false);let prior=state.sim;
+ if(!DEBUG)return;let b=modal('自動対戦シミュレーション V5',false);let prior=state.sim;
  if(prior&&prior.running){b.append(el('p','','実行中。完了または中断までお待ちください。'));return}
  b.append(el('p','small','V4の対戦エンジンを使用。描画なし。第10ラウンドは最終勝敗重視AI。'));
  let row=el('div','dbg-grid'),l=el('label','','試行数'),n=el('select');for(let v of [1,10,100,1000,10000]){let o=el('option','',v);o.value=v;n.append(o)}n.value='100';l.append(n);
- let l2=el('label','','乱数シード'),seed=el('input');seed.type='number';seed.value='20261225';l2.append(seed);let l3=el('label','','CPU組合せ'),mode=el('select');for(let v of ['V4/V4','V3/V3','V3/V4','V4/V3']){let o=el('option','',v);o.value=v;mode.append(o)}mode.value='V4/V4';l3.append(mode);row.append(l,l2,l3);b.append(row);
+ let l2=el('label','','乱数シード'),seed=el('input');seed.type='number';seed.value='20261225';l2.append(seed);let l3=el('label','','CPU組合せ'),mode=el('select');for(let v of ['F/F','A/F','F/A','B/F','F/B','B/B','A/A','A/B','B/A','A/C','C/A','A/D','D/A','B/C','C/B','B/D','D/B','C/D','D/C','C/C','D/D']){let o=el('option','',v);o.value=v;mode.append(o)}mode.value='A/F';l3.append(mode);row.append(l,l2,l3);b.append(row);
  let progress=el('progress','progress');progress.max=1;progress.value=0;let status=el('p','small','準備完了');let out=el('div');let startB=button('実行',run,'primary'),stopB=button('中断',()=>{if(state.sim)state.sim.running=false},'',true);
  b.append(el('div','foot'));b.lastChild.append(startB,stopB);b.append(progress,status,out);
  if(prior?.a?.games)display(prior);
  function display(z){out.replaceChildren();out.append(el('p','small','CPU組合せ：'+z.mode),table(['項目','結果'],metricRows(z.a)));let d=el('details');d.open=true;d.append(el('summary','','特殊カード別集計'),table(simHead,cardRows(z.a)));d.style.overflowX='auto';out.append(d);let e=el('details');e.append(el('summary','','資源別・ラウンド別集計'),table(['資源','平均落札価格'],z.a.price.map((v,i)=>[R[i],fmt(v.count?v.paid/v.count:0)])),table(['ラウンド','平均入札額','平均累計DC'],z.a.rounds.map((v,i)=>[i+1,fmt(v.games?v.bids/(v.games*2):0),fmt(v.games?v.dc/(v.games*2):0)])));out.append(e);out.append(button('CSVダウンロード',()=>csv(z.a,z.seed,z.mode),'choice'))}
- function run(){const N=Number(n.value),sd=Number(seed.value)>>>0,rand=rng(sd),a=emptyStats(),selected=mode.value||'V4/V4',policies=selected.split('/').map(k=>k==='V3'?'v3':'aware'),z={a,seed:sd,mode:selected,running:true};state.sim=z;out.replaceChildren();startB.disabled=true;stopB.disabled=false;progress.value=0;let count=0;
+ function run(){const N=Number(n.value),sd=Number(seed.value)>>>0,rand=rng(sd),a=emptyStats(),selected=mode.value||'B/B',policies=selected.split('/').map(k=>k==='A'?'aware':k),z={a,seed:sd,mode:selected,running:true};state.sim=z;out.replaceChildren();startB.disabled=true;stopB.disabled=false;progress.value=0;let count=0;
   function batch(){let until=performance.now()+40;while(z.running&&count<N&&performance.now()<until){try{collect(a,autoGame(Math.floor(rand()*4294967296),policies))}catch(e){a.errors++;console.error(e)}count++}progress.value=count/N;status.textContent=count+' / '+N+' 試合　エラー '+a.errors+'件';
    if(z.running&&count<N){setTimeout(batch,0);return}z.running=false;startB.disabled=false;stopB.disabled=true;status.textContent+=(count===N?' 完了':' 中断');display(z);
   }setTimeout(batch,0)
